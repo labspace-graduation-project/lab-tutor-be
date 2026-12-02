@@ -13,6 +13,7 @@ Current plan: recommend starting with managed Judge0 behind a backend adapter, s
 ## Working rules
 
 - Inspect the repository and relevant files before changing anything. Preserve existing work and explain material changes.
+- Keep commits small, focused, and easy to debug: each commit should represent one logical change, have a descriptive message, and be straightforward to review, revert, or bisect. Group related commits into deliberate batches, then push those batches separately after committing. Do not accumulate unrelated work into one large commit or send all work in one one-time push; push completed batches incrementally so each pushed change can be traced independently.
 - Follow conventions that actually exist. If none exist, propose a small consistent structure and document it; do not claim a formatter, test runner, migration tool, or command exists until configured.
 - Base docs and code on repository evidence. Distinguish implemented behavior, planned work, and open decisions.
 - Validate IDs, language choices, source code, prompts, and all other input; impose sensible size and rate limits. Handle provider failures and malformed responses safely.
