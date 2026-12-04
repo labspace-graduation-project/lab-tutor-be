@@ -4,7 +4,7 @@ Backend for a planned Data Structures and Algorithms programming-lab website. St
 
 ## What exists now
 
-The FastAPI starter lives in `backend/`. `backend/app/main.py` defines the application and its `GET /health` endpoint. `backend/requirements.txt` lists the runtime dependencies.
+`app/main.py` defines the FastAPI application and its `GET /health` endpoint. The root `requirements.txt` lists the runtime dependencies.
 
 The intended backend will use FastAPI and PostgreSQL. It will verify Google sign-in, serve course/problem data, send visible-example runs or full submissions to Judge0, return safe results, store learning progress, provide simple explainable recommendations, and request progressive hints from Gemini and one or more fine-tuned models. The planned frontend is Next.js with Monaco Editor. See [PLAN.md](PLAN.md) for the proposed design and phases.
 
@@ -13,7 +13,6 @@ The intended backend will use FastAPI and PostgreSQL. It will verify Google sign
 Use Python 3.12 or newer. From the repository root in PowerShell, run:
 
 ```powershell
-cd backend
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
@@ -22,7 +21,6 @@ py -m venv .venv
 From macOS or Linux, run:
 
 ```sh
-cd backend
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m uvicorn app.main:app --reload

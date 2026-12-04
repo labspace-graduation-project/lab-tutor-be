@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-The backend starter under `backend/` provides a FastAPI application and `GET /health`. See `README.md` for local startup instructions and the current implementation status. The product architecture and milestones below describe planned work.
+The backend starter provides a FastAPI application and `GET /health`. See `README.md` for local startup instructions and the current implementation status. The product architecture and milestones below describe planned work.
 
 The current target is a production-ready first release in about three months, built by two people. That is an ambitious schedule. The product scope is a Data Structures and Algorithms practice site. Prioritize a small course/problem library, code editing, separate visible-example runs and full-suite submissions, useful result feedback, on-demand progressive hints, and basic progress. Include explainable adaptive recommendations using simple topic/difficulty rules first. Agree on owners and reserve time for integration and deployment.
 
@@ -44,10 +44,10 @@ FastAPI owns authentication verification and application sessions, authorization
 
 ## Proposed backend structure
 
-The starter uses `backend/app/main.py` and `backend/requirements.txt`. The additional modules below describe the proposed layout as features are added.
+The starter uses `app/main.py` and the root `requirements.txt`. The additional modules below describe the proposed layout as features are added.
 
 ```text
-backend/
+lab-tutor-be/
   requirements.txt          # runtime dependencies
   app/
     main.py                 # FastAPI app and router registration

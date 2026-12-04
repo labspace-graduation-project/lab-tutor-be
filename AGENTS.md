@@ -27,4 +27,4 @@ Current plan: recommend starting with managed Judge0 behind a backend adapter, s
 
 ## Checks and documentation
 
-The FastAPI entry point and its dependencies are under `backend/`. No automated test command or database migration exists at bootstrap. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`. Local setup and implementation status are in `README.md`.
+The FastAPI entry point is `app/main.py` and dependencies are declared in the root `requirements.txt`. No automated test command or database migration exists at bootstrap. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`. Local setup and implementation status are in `README.md`.
