@@ -2,7 +2,7 @@
 
 ## Project goal and boundaries
 
-Build the backend for a university programming-lab website. The intended stack is FastAPI, PostgreSQL, Google OAuth, Judge0, and a model provider for progressive tutoring; the separate planned frontend uses Next.js and Monaco Editor. This repository currently contains only documentation. Treat all application capabilities as **planned** until source code proves they are implemented.
+Build the backend for a university programming-lab website. The intended stack is FastAPI, PostgreSQL, Google OAuth, Judge0, and a model provider for progressive tutoring; the separate planned frontend uses Next.js and Monaco Editor. Treat all application capabilities as **planned** until source code proves they are implemented.
 
 The project targets a first release in about three months for a two-person team. The first release should focus on Data Structures and Algorithms course/problem pages, Monaco editing, visible-example runs, full-suite submissions and safe results, Google sign-in, on-demand hint levels, basic progress, and simple explainable recommendations. Keep the course/language scope small and raise schedule risks early.
 
@@ -27,4 +27,4 @@ Current plan: recommend starting with managed Judge0 behind a backend adapter, s
 
 ## Checks and documentation
 
-No source code, test command, dependency manifest, migration, or check is present yet. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`; beginner setup/status notes are in `README.md`.
+The FastAPI entry point and its dependencies are under `backend/`. No automated test command or database migration exists at bootstrap. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`. Local setup and implementation status are in `README.md`.

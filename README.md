@@ -4,36 +4,31 @@ Backend for a planned Data Structures and Algorithms programming-lab website. St
 
 ## What exists now
 
-This repository currently contains only documentation (`README.md`, `PLAN.md`, and `AGENTS.md`). There is no backend application, frontend, database schema, migration, test suite, or working Google, Judge0, or AI integration here. The stack and steps below describe the **planned** system; they are not runnable setup instructions yet.
+The FastAPI starter lives in `backend/`. `backend/app/main.py` defines the application and its `GET /health` endpoint. `backend/requirements.txt` lists the runtime dependencies.
 
 The intended backend will use FastAPI and PostgreSQL. It will verify Google sign-in, serve course/problem data, send visible-example runs or full submissions to Judge0, return safe results, store learning progress, provide simple explainable recommendations, and request progressive hints from Gemini and one or more fine-tuned models. The planned frontend is Next.js with Monaco Editor. See [PLAN.md](PLAN.md) for the proposed design and phases.
 
-## Planned prerequisites
+## Local setup
 
-Once implementation begins, expect to install:
+Use Python 3.12 or newer. From the repository root in PowerShell, run:
 
-- Python (version to be selected when the backend is bootstrapped)
-- PostgreSQL (local or a hosted database)
-- Node.js for the separate Next.js frontend
-- Google OAuth client credentials
-- A Judge0 service account or self-hosted Judge0 deployment
-- Gemini API access for the tutor
-- A selected, evaluated, hosted, callable fine-tuned model (candidate families include Gemma and Qwen Coder; selection is open)
-- Approved project-created and external training data if a model is fine-tuned; check data rights, privacy, quality, and evaluation split before use
+```powershell
+cd backend
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
 
-Exact versions and commands must be added after the project files and tooling exist. Do not run setup commands from this plan as though they already exist.
+From macOS or Linux, run:
 
-## Planned local setup
+```sh
+cd backend
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn app.main:app --reload
+```
 
-The commands below are placeholders showing the expected sequence. There is no dependency manifest or application entry point yet, so these commands will not work until those files are created.
-
-1. Clone the repository and create/activate a Python virtual environment.
-2. Install dependencies from the dependency file that will be added (for example, `requirements.txt` or `pyproject.toml`).
-3. Copy `.env.example` to `.env` and fill in local values. **No `.env.example` exists yet.** Never commit `.env` or real credentials.
-4. Start PostgreSQL and create a local database/user with only the permissions the app needs.
-5. Apply database migrations using the migration tool selected during implementation (planned; no migrations exist yet).
-6. Start the FastAPI development server with the command documented when the app entry point is added (planned; no server command exists yet).
-7. Start the separate Next.js frontend and configure its backend URL when that application is available.
+Open `http://127.0.0.1:8000/health` for `{"status":"ok"}` or `http://127.0.0.1:8000/docs` for the interactive API docs. The starter runs with the Python dependencies above.
 
 ## Planned configuration
 
@@ -67,7 +62,7 @@ No tests or check commands currently exist in this repository. Once they are add
 
 ## Common problems to plan for
 
-There is no implementation yet to diagnose. When setup is added, document observed fixes here. Likely integration issues to check include:
+Likely integration issues to check as the planned services are added include:
 
 - OAuth origin/redirect mismatch or invalid client ID configuration.
 - Browser cookie, CORS, or CSRF settings that differ between local and deployed origins.
@@ -78,7 +73,7 @@ There is no implementation yet to diagnose. When setup is added, document observ
 
 ## Implementation status
 
-- **Implemented:** project documentation only; no application features yet.
-- **Planned:** FastAPI backend, PostgreSQL data and migrations, Google sign-in/session handling, Next.js/Monaco user flow, visible-example runs, full Judge0 submissions with hidden-test protection, saved attempts/solved status/hint counts/topic progress, explicit on-demand hint levels, and explainable rule-based recommendations.
+- **Implemented:** FastAPI starter, process health endpoint, and local startup instructions.
+- **Planned:** PostgreSQL data and migrations, course/problem APIs, Google sign-in/session handling, Next.js/Monaco user flow, visible-example runs, full Judge0 submissions with hidden-test protection, saved attempts/solved status/hint counts/topic progress, explicit on-demand hint levels, and explainable rule-based recommendations.
 - **Open decisions:** final provider/configuration for Judge0; Gemini version/access; fine-tuned model choice and serving; external training-data sources and permission; training/evaluation approach; deployment/hosting; supported courses/languages; student-data retention requirements.
 

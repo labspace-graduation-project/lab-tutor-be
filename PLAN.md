@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This repository currently contains project documentation only (`README.md`, `PLAN.md`, and `AGENTS.md`). No backend, frontend, database schema, migrations, endpoints, tests, or integrations are implemented here. Everything described below is **planned**, not a claim that it already works.
+The backend starter under `backend/` provides a FastAPI application and `GET /health`. See `README.md` for local startup instructions and the current implementation status. The product architecture and milestones below describe planned work.
 
 The current target is a production-ready first release in about three months, built by two people. That is an ambitious schedule. The product scope is a Data Structures and Algorithms practice site. Prioritize a small course/problem library, code editing, separate visible-example runs and full-suite submissions, useful result feedback, on-demand progressive hints, and basic progress. Include explainable adaptive recommendations using simple topic/difficulty rules first. Agree on owners and reserve time for integration and deployment.
 
@@ -12,7 +12,6 @@ The current target is a production-ready first release in about three months, bu
 - Required first-release capabilities: course/problem pages, code editing, visible-example runs, full-suite submissions and safe results, Google sign-in, on-demand hint levels, basic progress, and simple explainable recommendations.
 - Planned tutor training data: a project-created dataset combined with approved data gathered from external sources. Dataset contents, rights, privacy, and preparation are open decisions.
 - Target schedule: about three months.
-- No backend exists in this repository yet.
 
 ### Open decisions
 
@@ -45,10 +44,11 @@ FastAPI owns authentication verification and application sessions, authorization
 
 ## Proposed backend structure
 
-This is a suggested layout, not existing files. Adjust it after the repository is bootstrapped and conventions are established.
+The starter uses `backend/app/main.py` and `backend/requirements.txt`. The additional modules below describe the proposed layout as features are added.
 
 ```text
 backend/
+  requirements.txt          # runtime dependencies
   app/
     main.py                 # FastAPI app and router registration
     api/                    # HTTP routes and request/response schemas
@@ -64,7 +64,7 @@ backend/
   tests/                     # automated checks, when added
 ```
 
-Do not create or rely on this layout until it is agreed and implemented. Keep HTTP routes thin; put multi-step workflows in services and external provider calls behind adapters.
+Add the proposed modules as their features are agreed and implemented. Keep HTTP routes thin. Put multi-step workflows in services and external provider calls behind adapters.
 
 ## Proposed data model
 
