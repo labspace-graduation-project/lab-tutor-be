@@ -4,11 +4,11 @@
 
 Build the backend for a university programming-lab website. The intended stack is FastAPI, PostgreSQL, Google OAuth, Judge0, and a model provider for progressive tutoring; the separate planned frontend uses Next.js and Monaco Editor. This repository currently contains only documentation. Treat all application capabilities as **planned** until source code proves they are implemented.
 
-The project targets a first release in about three months for a two-person team. Required scope currently includes lab browsing, code submissions and judging, Google sign-in, saved progress, and AI hints. Keep the scope small and raise schedule risks early.
+The project targets a first release in about three months for a two-person team. The first release should focus on Data Structures and Algorithms course/problem pages, Monaco editing, visible-example runs, full-suite submissions and safe results, Google sign-in, on-demand hint levels, basic progress, and simple explainable recommendations. Keep the course/language scope small and raise schedule risks early.
 
 ## Decisions and open questions
 
-Current plan: recommend starting with managed Judge0 behind a backend adapter, subject to a production review of privacy, retention, quotas, language versions, and service guarantees. Gemini is being considered for hints. Gemma or Qwen Coder may be fine-tuned, but neither selection nor training/serving is confirmed. Hosting, exact model/provider, language/course scope, and student-data retention requirements remain open. Do not silently settle these choices or claim integrations work before they are implemented and verified.
+Current plan: recommend starting with managed Judge0 behind a backend adapter, subject to a production review of privacy, retention, quotas, language versions, and service guarantees. The tutor target combines Gemini with one or more fine-tuned models; Gemma and Qwen Coder are candidates, but model selection, training, evaluation, hosting, and callable endpoints are unconfirmed. The training data is planned to combine project-created material and external sources; source permissions, privacy, quality, and evaluation splits must be reviewed. Hosting, exact model/provider, language/course scope, and student-data retention requirements remain open. Do not silently settle these choices or claim integrations work before they are implemented and verified.
 
 ## Working rules
 
@@ -20,6 +20,9 @@ Current plan: recommend starting with managed Judge0 behind a backend adapter, s
 - Treat submitted code as untrusted. Send it only to the isolated judging service; never execute it inside the API process or expose hidden tests, expected outputs, Judge0 credentials, model keys, OAuth secrets, or session secrets to the frontend.
 - Enforce ownership checks for student submissions, hints, and progress. Avoid logging source code, hidden test data, credentials, or unnecessary personal data.
 - Give progressive AI hints that guide reasoning. Do not reveal a complete solution by default. Keep hidden tests and answer keys out of model context, treat generated content as untrusted, and provide a safe fallback if the model is unavailable.
+- Make hints explicitly student-triggered and level-based; after a failed submission, the UI may offer help but must not show a hint automatically. Never use hidden-test inputs or expected outputs as tutor context. Use simple topic/difficulty rules with a short explanation for initial recommendations; do not claim adaptive recommendations are implemented until they are.
+- Keep visible-example runs separate from full submissions. A Run request must execute visible examples only; a Submit request may execute hidden tests through the isolated judging service, with hidden inputs and expected answers kept private.
+- Before using external fine-tuning data, verify the source, usage rights, privacy constraints, quality, and evaluation split. Do not train on student submissions without an approved data policy.
 - Do not add or run tests unless the user asks to test or verify implementation. When asked, run only checks that exist or clearly identify any new check added.
 
 ## Checks and documentation

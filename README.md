@@ -1,12 +1,12 @@
 # lab-tutor-be
 
-Backend for a planned university programming-lab website where students solve course problems, submit code for judging, save progress, and ask an AI tutor for gradual hints.
+Backend for a planned Data Structures and Algorithms programming-lab website. Students will browse course topics and problems, run visible examples, submit code to the full test suite, track progress, request hint levels, and receive explainable practice recommendations.
 
 ## What exists now
 
-This repository currently contains only this project README. There is no backend application, frontend, database schema, migration, test suite, or working Google, Judge0, or AI integration in this repository. The stack and steps below describe the **planned** system; they are not runnable setup instructions yet.
+This repository currently contains only documentation (`README.md`, `PLAN.md`, and `AGENTS.md`). There is no backend application, frontend, database schema, migration, test suite, or working Google, Judge0, or AI integration here. The stack and steps below describe the **planned** system; they are not runnable setup instructions yet.
 
-The intended backend will use FastAPI and PostgreSQL. It will verify Google sign-in, serve course/problem data, send student submissions to Judge0, return safe test results, store progress, and request hints from a configured model provider. The planned frontend is Next.js with Monaco Editor. See [PLAN.md](PLAN.md) for the proposed design and phases.
+The intended backend will use FastAPI and PostgreSQL. It will verify Google sign-in, serve course/problem data, send visible-example runs or full submissions to Judge0, return safe results, store learning progress, provide simple explainable recommendations, and request progressive hints from Gemini and one or more fine-tuned models. The planned frontend is Next.js with Monaco Editor. See [PLAN.md](PLAN.md) for the proposed design and phases.
 
 ## Planned prerequisites
 
@@ -17,8 +17,9 @@ Once implementation begins, expect to install:
 - Node.js for the separate Next.js frontend
 - Google OAuth client credentials
 - A Judge0 service account or self-hosted Judge0 deployment
-- Gemini API access for the initial tutor integration, if selected
-- Credentials and hosting for a fine-tuned model only if one is selected and made callable
+- Gemini API access for the tutor
+- A selected, evaluated, hosted, callable fine-tuned model (candidate families include Gemma and Qwen Coder; selection is open)
+- Approved project-created and external training data if a model is fine-tuned; check data rights, privacy, quality, and evaluation split before use
 
 Exact versions and commands must be added after the project files and tooling exist. Do not run setup commands from this plan as though they already exist.
 
@@ -56,8 +57,9 @@ This is an illustrative list, not a file that exists or a final configuration co
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
 - **Google OAuth:** configure an OAuth client for the actual development and production origins. The backend must verify identity tokens and issue its own secure session; do not trust a client-provided email.
 - **Judge0:** choose a managed service or self-hosted deployment before integration. A managed service is the recommended starting point for a small beginner team, behind a backend adapter; confirm limits, privacy/retention, available languages, and production support before launch. Never expose Judge0 credentials to the browser.
-- **Gemini:** choose the model/version, obtain API access, set spending/rate limits, and keep the key server-side. Its availability and exact configuration are open decisions.
-- **Fine-tuned model:** Gemma or Qwen Coder is under consideration; selection, training, evaluation, hosting, and callable endpoint are not confirmed. Do not configure a fake endpoint or claim the model is integrated. Treat fine-tuning as a stretch goal unless the team confirms it fits the deadline.
+- **Gemini:** choose the model/version, obtain API access, set spending/rate limits, and keep the key server-side. Its exact configuration is an open decision.
+- **Fine-tuned model:** the target tutor combines Gemini with one or more fine-tuned models. Gemma or Qwen Coder are candidates; selection, training, evaluation, hosting, and callable endpoint are not confirmed. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
+- **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
 
 ## Tests and checks
 
@@ -76,7 +78,7 @@ There is no implementation yet to diagnose. When setup is added, document observ
 
 ## Implementation status
 
-- **Implemented:** repository name and this README only.
-- **Planned:** FastAPI backend, PostgreSQL data and migrations, Google sign-in/session handling, Judge0 submissions, visible/hidden tests, saved progress, and AI hints.
-- **Open decisions:** final provider/configuration for Judge0; Gemini model and access; Gemma/Qwen selection and fine-tuning; deployment/hosting; supported courses/languages; student-data retention requirements.
+- **Implemented:** project documentation only; no application features yet.
+- **Planned:** FastAPI backend, PostgreSQL data and migrations, Google sign-in/session handling, Next.js/Monaco user flow, visible-example runs, full Judge0 submissions with hidden-test protection, saved attempts/solved status/hint counts/topic progress, explicit on-demand hint levels, and explainable rule-based recommendations.
+- **Open decisions:** final provider/configuration for Judge0; Gemini version/access; fine-tuned model choice and serving; external training-data sources and permission; training/evaluation approach; deployment/hosting; supported courses/languages; student-data retention requirements.
 
