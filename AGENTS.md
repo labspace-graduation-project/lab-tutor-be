@@ -8,7 +8,7 @@ The project targets a first release in about three months for a two-person team.
 
 ## Decisions and open questions
 
-Current plan: recommend starting with managed Judge0 behind a backend adapter, subject to a production review of privacy, retention, quotas, language versions, and service guarantees. The tutor target combines Gemini with one or more fine-tuned models; Gemma and Qwen Coder are candidates, but model selection, training, evaluation, hosting, and callable endpoints are unconfirmed. The training data is planned to combine project-created material and external sources; source permissions, privacy, quality, and evaluation splits must be reviewed. Hosting, exact model/provider, language/course scope, and student-data retention requirements remain open. Do not silently settle these choices or claim integrations work before they are implemented and verified.
+The first Data Structures and Algorithms course supports C and C++. Published courses and problems are public. Current plan: recommend starting with managed Judge0 behind a backend adapter, subject to a production review of privacy, retention, quotas, language versions, and service guarantees. The tutor target combines Gemini with one or more fine-tuned models; Gemma and Qwen Coder are candidates, but model selection, training, evaluation, hosting, and callable endpoints are unconfirmed. The training data is planned to combine project-created material and external sources; source permissions, privacy, quality, and evaluation splits must be reviewed. Hosting, exact model/provider, compiler versions, course content, and student-data retention requirements remain open. Do not silently settle these choices or claim integrations work before they are implemented and verified.
 
 ## Working rules
 
@@ -27,4 +27,4 @@ Current plan: recommend starting with managed Judge0 behind a backend adapter, s
 
 ## Checks and documentation
 
-The FastAPI entry point is `app/main.py` and dependencies are declared in the root `requirements.txt`. No automated test command or database migration exists at bootstrap. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`. Local setup and implementation status are in `README.md`.
+The FastAPI entry point is `app/main.py` and dependencies are declared in the root `requirements.txt`. Database migrations live in `migrations/`. No automated test command is configured. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`. Local setup and implementation status are in `README.md`.

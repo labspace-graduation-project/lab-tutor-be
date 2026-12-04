@@ -26,15 +26,26 @@ python3 -m venv .venv
 .venv/bin/python -m uvicorn app.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/health` for `{"status":"ok"}` or `http://127.0.0.1:8000/docs` for the interactive API docs. The starter runs with the Python dependencies above.
+Open `http://127.0.0.1:8000/health` for `{"status":"ok"}` or `http://127.0.0.1:8000/docs` for the interactive API docs.
+
+## PostgreSQL and public catalog
+
+Create a local PostgreSQL database and role. Copy `.env.example` to `.env` and set `DATABASE_URL` to `postgresql+psycopg://USER:PASSWORD@localhost:5432/DBNAME` with your local values. URL-encode special characters in the username or password. Apply migrations from the repository root with `python -m alembic upgrade head` using the virtual environment. In PowerShell, use `./.venv/Scripts/python.exe -m alembic upgrade head` if the environment is inactive. In macOS or Linux, use `.venv/bin/python -m alembic upgrade head`.
+
+| Public endpoint | Response |
+| --- | --- |
+| `GET /api/v1/courses` | Published courses |
+| `GET /api/v1/courses/{course_id}/problems` | Published problems in a published course, with topic and difficulty |
+| `GET /api/v1/problems/{problem_id}` | Published problem statement, constraints, C and C++ starter code, and visible examples |
+
+Both list routes accept `limit` (default 25, maximum 100) and `offset` (default 0, maximum 10,000). Draft courses and problems are private. The initial migration creates an empty catalog for reviewed course content. The starter-code language keys are `c` and `cpp`.
 
 ## Planned configuration
 
-The eventual `.env.example` should use blank placeholders only, for example:
+The following illustrates planned settings for future integrations:
 
 ```dotenv
 APP_ENV=development
-DATABASE_URL=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 SESSION_SECRET=
@@ -45,7 +56,7 @@ TUTOR_MODEL=
 FRONTEND_ORIGIN=http://localhost:3000
 ```
 
-This is an illustrative list, not a file that exists or a final configuration contract. Use local-only secrets in `.env`; production secrets belong in the hosting provider's secret manager. Do not put server secrets in Next.js public environment variables or send them to browsers.
+Use local-only secrets in `.env`. Store production secrets in the hosting provider's secret manager. Keep server secrets out of Next.js public environment variables and browser responses.
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
 - **Google OAuth:** configure an OAuth client for the actual development and production origins. The backend must verify identity tokens and issue its own secure session; do not trust a client-provided email.
@@ -71,7 +82,7 @@ Likely integration issues to check as the planned services are added include:
 
 ## Implementation status
 
-- **Implemented:** FastAPI starter, process health endpoint, and local startup instructions.
-- **Planned:** PostgreSQL data and migrations, course/problem APIs, Google sign-in/session handling, Next.js/Monaco user flow, visible-example runs, full Judge0 submissions with hidden-test protection, saved attempts/solved status/hint counts/topic progress, explicit on-demand hint levels, and explainable rule-based recommendations.
-- **Open decisions:** final provider/configuration for Judge0; Gemini version/access; fine-tuned model choice and serving; external training-data sources and permission; training/evaluation approach; deployment/hosting; supported courses/languages; student-data retention requirements.
+- **Implemented in source:** FastAPI starter, process health endpoint, PostgreSQL catalog schema and migration, and public course/problem APIs for C and C++.
+- **Planned:** Google sign-in/session handling, Next.js/Monaco user flow, visible-example runs, full Judge0 submissions with hidden-test protection, saved attempts/solved status/hint counts/topic progress, explicit on-demand hint levels, and explainable rule-based recommendations.
+- **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and student-data retention requirements.
 

@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-The backend starter provides a FastAPI application and `GET /health`. See `README.md` for local startup instructions and the current implementation status. The product architecture and milestones below describe planned work.
+See `README.md` for local startup instructions and the current implementation status. The product architecture and milestones below include planned work.
 
 The current target is a production-ready first release in about three months, built by two people. That is an ambitious schedule. The product scope is a Data Structures and Algorithms practice site. Prioritize a small course/problem library, code editing, separate visible-example runs and full-suite submissions, useful result feedback, on-demand progressive hints, and basic progress. Include explainable adaptive recommendations using simple topic/difficulty rules first. Agree on owners and reserve time for integration and deployment.
 
@@ -12,6 +12,7 @@ The current target is a production-ready first release in about three months, bu
 - Required first-release capabilities: course/problem pages, code editing, visible-example runs, full-suite submissions and safe results, Google sign-in, on-demand hint levels, basic progress, and simple explainable recommendations.
 - Planned tutor training data: a project-created dataset combined with approved data gathered from external sources. Dataset contents, rights, privacy, and preparation are open decisions.
 - Target schedule: about three months.
+- The first Data Structures and Algorithms course supports C and C++. Published courses and problems are public.
 
 ### Open decisions
 
@@ -20,7 +21,7 @@ The current target is a production-ready first release in about three months, bu
 - Which fine-tuned model(s) to use (Gemma or Qwen Coder are candidates), how they will be trained and evaluated, and where they will be hosted and called.
 - Which external training-data sources may be used, their licenses/permissions, privacy constraints, quality, and how training/evaluation splits will avoid leakage.
 - Hosting provider, production domain, secrets management, and deployment arrangement.
-- Course authoring method, supported languages and versions, and the first course/problem set.
+- Course authoring method, C and C++ compiler versions, and the first course/problem set.
 - Whether student data or submissions have retention/deletion requirements imposed by the university.
 
 ## Responsibilities and main flows
@@ -85,16 +86,16 @@ Use foreign keys, unique constraints where appropriate, indexes for user/problem
 
 ## Proposed API surface
 
-All paths are proposals, not implemented endpoints. Version the API (for example `/api/v1`) and document request/response schemas before frontend integration.
+The public catalog routes below are implemented in source. See `README.md` for setup and live schema documentation. The remaining paths are proposals.
 
 | Method and path | Purpose | Access |
 | --- | --- | --- |
 | `POST /api/v1/auth/google` | Verify Google identity and start application session | Public, rate-limited |
 | `POST /api/v1/auth/logout` | End current session | Signed in |
 | `GET /api/v1/me` | Current user profile | Signed in |
-| `GET /api/v1/courses` | List published courses | Public or signed in, decide policy |
-| `GET /api/v1/courses/{course_id}/problems` | List published problems without hidden data | Public or signed in, decide policy |
-| `GET /api/v1/problems/{problem_id}` | Problem statement, starter code, visible examples | Public or signed in, decide policy |
+| `GET /api/v1/courses` | List published courses | Public |
+| `GET /api/v1/courses/{course_id}/problems` | List published problems without hidden data | Public |
+| `GET /api/v1/problems/{problem_id}` | Problem statement, C and C++ starter code, visible examples | Public |
 | `POST /api/v1/submissions` | Create submission and queue judging | Signed in, rate-limited |
 | `POST /api/v1/runs` | Run code against visible examples only | Signed in, rate-limited |
 | `GET /api/v1/submissions/{submission_id}` | Read status and permitted results | Owner (or authorized staff) only |
