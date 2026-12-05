@@ -42,8 +42,8 @@ Both list routes accept `limit` (default 25, maximum 100) and `offset` (default 
 
 ## Local Google sign-in
 
-1. Configure a Google OAuth **Web application** client with `http://localhost:5173` as an authorized JavaScript origin. Use that client ID in the frontend and set `GOOGLE_CLIENT_ID` to the same value in the backend `.env`. Apply the latest Alembic migration. [Google Identity Services setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
-2. Set `FRONTEND_ORIGIN=http://localhost:5173` and `SESSION_COOKIE_SECURE=false` in the backend `.env` for local HTTP. Use `http://localhost:8000` as the browser's API base URL so both hosts are `localhost`. For deployment, use HTTPS, keep secure cookies enabled, and configure the exact frontend origin. The session cookie uses `SameSite=Lax`, so deploy the browser app and API on the same site.
+1. Configure a Google OAuth **Web application** client with `http://localhost:3000` as an authorized JavaScript origin. Use that client ID in the frontend and set `GOOGLE_CLIENT_ID` to the same value in the backend `.env`. Apply the latest Alembic migration. [Google Identity Services setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+2. Set `FRONTEND_ORIGIN=http://localhost:3000` and `SESSION_COOKIE_SECURE=false` in the backend `.env` for local HTTP. Use `http://localhost:8000` as the browser's API base URL so both hosts are `localhost`. For deployment, use HTTPS, keep secure cookies enabled, and configure the exact frontend origin. The session cookie uses `SameSite=Lax`, so deploy the browser app and API on the same site.
 3. In the Google Identity Services JavaScript callback, send the returned `credential` to the backend as JSON. Set `credentials: "include"` on sign-in, profile, and logout requests. The browser manages the HTTP-only session cookie. [Google JavaScript callback reference](https://developers.google.com/identity/gsi/web/reference/js-reference#CredentialResponse)
 
 | Endpoint | Request and result |

@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     database_url: str | None = None
     google_client_id: str | None = None
-    frontend_origin: str = "http://localhost:5173"
+    frontend_origin: str = "http://localhost:3000"
     session_cookie_secure: bool = True
     judge0_base_url: AnyHttpUrl | None = None
     judge0_api_key: SecretStr | None = None
