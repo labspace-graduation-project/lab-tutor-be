@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.api.auth import Database, current_user, require_frontend_origin
+from app.api.auth import CurrentUser, Database, require_frontend_origin
 from app.core.config import get_settings
 from app.integrations.judge0 import Verdict
 from app.models.auth import User
@@ -16,7 +16,6 @@ from app.repositories import catalog, judging
 router = APIRouter(tags=["Judging"])
 MAX_SOURCE_BYTES = 32 * 1024
 MAX_BODY_BYTES = 200 * 1024
-CurrentUser = Annotated[User, Depends(current_user)]
 Status = Verdict | Literal["queued", "running"]
 
 

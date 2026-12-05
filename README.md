@@ -70,6 +70,12 @@ Both POSTs accept JSON with `problem_id`, `language` (`c` or `cpp`), and `source
 
 The queue accepts up to six attempts per user and 30 overall in the previous minute, with at most three active attempts per user and 40 overall. Queued work expires after ten minutes. The worker clears source from the queue when it claims an attempt or cleans up an expired entry. It runs provider work sequentially and expires interrupted attempts to `judging_error` without automatically repeating provider requests. Before release, review provider isolation, quotas, and source and test-data retention, including backups.
 
+## On-demand tutor hints
+
+Apply the latest Alembic migration. After a student chooses a level, send `POST /api/v1/problems/{problem_id}/hints` with `credentials: "include"` and JSON such as `{"level":1}`. Levels 1–3 each return one hint. Keep the hint request behind a student action, including after a failed submission.
+
+Use a trusted database connection to load reviewed hints into `problem_hints`, keyed by problem and level. When an authored hint is unavailable, the endpoint returns a general strategy for that level. The response includes `problem_id`, `level`, `hint`, and `source` (`authored` or `fallback`). Requests are limited to 8 per student and 120 overall per minute across API processes. A successful request records the student, problem, level, and time. The input contains only the selected level.
+
 ## Planned configuration
 
 The following illustrates planned settings for future integrations:
@@ -106,6 +112,7 @@ Likely integration issues to check as the planned services are added include:
 
 - **Implemented in source:** FastAPI starter, catalog and auth, judging migrations, Judge0 adapter and queue worker, and owner-scoped run and submission results.
 - **Pending integration:** frontend sign-in, Monaco Run and Submit controls, reviewed course content, and live verification with Google, PostgreSQL, and the chosen Judge0 instance.
-- **Planned:** attempt history, solved status, hint counts, topic progress, explicit on-demand hint levels, and explainable rule-based recommendations.
+- **Implemented in source for Phase 3:** explicit on-demand hint levels with authored guidance and a general fallback.
+- **Planned:** attempt history, solved status, hint counts, topic progress, model-backed hints, and explainable rule-based recommendations.
 - **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and student-data retention requirements.
 

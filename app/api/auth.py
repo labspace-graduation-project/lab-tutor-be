@@ -90,6 +90,9 @@ def current_user(request: Request, db: Database) -> User:
     return user
 
 
+CurrentUser = Annotated[User, Depends(current_user)]
+
+
 @router.post(
     "/auth/google",
     response_model=Profile,
@@ -146,7 +149,7 @@ def google_login(
 
 
 @router.get("/me", response_model=Profile)
-def me(response: Response, user: Annotated[User, Depends(current_user)]) -> Profile:
+def me(response: Response, user: CurrentUser) -> Profile:
     response.headers["Cache-Control"] = "no-store"
     return Profile.model_validate(user)
 

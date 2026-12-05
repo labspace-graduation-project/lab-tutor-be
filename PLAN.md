@@ -41,9 +41,11 @@ A checked item is implemented in this backend repository or confirmed by the pro
 
 - [ ] Add `GET /api/v1/me/submissions` for own recent attempts and `GET /api/v1/me/progress` for solved problems, hint counts, and topic progress.
 - [ ] Add `GET /api/v1/me/recommendations` with simple topic and difficulty rules and a short explanation for each suggestion.
-- [ ] Add `POST /api/v1/problems/{problem_id}/hints` and a user-scoped hint record with the selected level and only approved metadata.
+- [x] Add `POST /api/v1/problems/{problem_id}/hints` and record only the user, problem, requested level, and time.
 - [ ] Wire the frontend to offer help after a failed attempt and wait for the student to select a hint level before fetching it.
-- [ ] Validate hint inputs and provider output, limit request size and frequency, and return one progressive hint with a safe fallback.
+- [x] Validate explicitly selected levels, cap request sizes and frequency, and return a reviewed hint or a level-specific fallback.
+- [ ] Load reviewed problem-specific hints and verify the endpoint, rate limits, and level selection from the frontend.
+- [ ] Validate generated hints and use the local fallback when a model is unavailable or returns an unsuitable response.
 - [ ] Build tutor context from approved problem guidance, current code, an optional student question, and safe feedback. Keep hidden cases, answers, proprietary solutions, secrets, and other students’ data out of model context.
 - [ ] Choose the Gemini model and budget, then implement and verify the provider adapter.
 - [ ] Verify external training-data provenance, usage rights, privacy, quality, and evaluation splits. Obtain approval before any training on student submissions.
