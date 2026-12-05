@@ -19,6 +19,12 @@ class QueueLimitExceeded(Exception):
     pass
 
 
+def effective_status(status: str, deadline_at: datetime) -> str:
+    if status in ACTIVE_STATUSES and deadline_at <= datetime.now(timezone.utc):
+        return "judging_error"
+    return status
+
+
 def enqueue(
     db: Session, user_id: int, problem_id: int, kind: str, language: str, source_code: str
 ) -> Attempt:

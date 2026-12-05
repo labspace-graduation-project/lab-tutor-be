@@ -39,8 +39,9 @@ A checked item is implemented in this backend repository or confirmed by the pro
 
 ## Phase 3 · Progress, recommendations, and tutor (weeks 7–8)
 
-- [ ] Add `GET /api/v1/me/submissions` for own recent attempts and `GET /api/v1/me/progress` for solved problems, hint counts, and topic progress.
-- [ ] Add `GET /api/v1/me/recommendations` with simple topic and difficulty rules and a short explanation for each suggestion.
+- [x] Add `GET /api/v1/me/submissions` for own recent attempts and `GET /api/v1/me/progress` for solved problems, hint counts, and topic progress.
+- [x] Add `GET /api/v1/me/recommendations` with simple topic and difficulty rules and a short explanation for each suggestion.
+- [ ] Connect frontend attempt history, course progress, and recommendations and verify them against live judging and hint activity.
 - [x] Add `POST /api/v1/problems/{problem_id}/hints` and record only the user, problem, requested level, and time.
 - [ ] Wire the frontend to offer help after a failed attempt and wait for the student to select a hint level before fetching it.
 - [x] Validate explicitly selected levels, cap request sizes and frequency, and return a reviewed hint or a level-specific fallback.

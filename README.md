@@ -76,6 +76,18 @@ Apply the latest Alembic migration. After a student chooses a level, send `POST 
 
 Use a trusted database connection to load reviewed hints into `problem_hints`, keyed by problem and level. When an authored hint is unavailable, the endpoint returns a general strategy for that level. The response includes `problem_id`, `level`, `hint`, and `source` (`authored` or `fallback`). Requests are limited to 8 per student and 120 overall per minute across API processes. A successful request records the student, problem, level, and time. The input contains only the selected level.
 
+## Student progress and recommendations
+
+Send `credentials: "include"` on these requests. Each route uses the signed-in student's session.
+
+| Endpoint | Response |
+| --- | --- |
+| `GET /api/v1/me/submissions` | Paginated run and submission summaries, newest first. Accepts `limit` and `offset` with the same bounds as catalog lists. |
+| `GET /api/v1/me/progress` | Published problem count, full submission count, solved problem IDs, hint count, and the same counts by topic. |
+| `GET /api/v1/me/recommendations` | Up to three unsolved published problems with a short reason for each suggestion. |
+
+Progress and recommendations accept an optional `course_id` filter. An accepted full submission solves a problem. A visible run appears in history and does not count toward solving. Recommendations prioritize related practice after an unsuccessful full submission, build on solved topics, and use easier unsolved problems when there is little history.
+
 ## Planned configuration
 
 The following illustrates planned settings for future integrations:
@@ -112,7 +124,7 @@ Likely integration issues to check as the planned services are added include:
 
 - **Implemented in source:** FastAPI starter, catalog and auth, judging migrations, Judge0 adapter and queue worker, and owner-scoped run and submission results.
 - **Pending integration:** frontend sign-in, Monaco Run and Submit controls, reviewed course content, and live verification with Google, PostgreSQL, and the chosen Judge0 instance.
-- **Implemented in source for Phase 3:** explicit on-demand hint levels with authored guidance and a general fallback.
-- **Planned:** attempt history, solved status, hint counts, topic progress, model-backed hints, and explainable rule-based recommendations.
+- **Implemented in source for Phase 3:** attempt history, solved status, hint counts, topic progress, rule-based recommendations, and explicit hint levels with authored guidance and a general fallback.
+- **Pending for Phase 3:** reviewed problem hints, frontend integration and live verification, model selection and integration, and training data review.
 - **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and student-data retention requirements.
 

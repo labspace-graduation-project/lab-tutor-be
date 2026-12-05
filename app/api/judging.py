@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -69,9 +68,7 @@ async def read_code(request: Request) -> CodeRequest:
 
 
 def attempt_response(attempt: Attempt) -> AttemptResponse:
-    status = attempt.status
-    if status in judging.ACTIVE_STATUSES and attempt.deadline_at <= datetime.now(timezone.utc):
-        status = "judging_error"
+    status = judging.effective_status(attempt.status, attempt.deadline_at)
     hidden = None
     if attempt.kind == "submission" and attempt.hidden_total is not None and attempt.hidden_passed is not None:
         hidden = HiddenSummary(total=attempt.hidden_total, passed=attempt.hidden_passed)
