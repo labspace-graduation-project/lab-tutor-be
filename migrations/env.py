@@ -2,7 +2,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from app.core.config import get_settings
-from app.models import catalog
+from app.models import auth, catalog
 from app.models.base import Base
 
 

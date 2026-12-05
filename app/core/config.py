@@ -1,14 +1,36 @@
 from functools import lru_cache
+from urllib.parse import urlsplit
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_ignore_empty=True, extra="ignore", hide_input_in_errors=True
+    )
 
     database_url: str | None = None
+    google_client_id: str | None = None
+    frontend_origin: str = "http://localhost:5173"
+    session_cookie_secure: bool = True
+
+    @model_validator(mode="after")
+    def validate_browser_settings(self) -> "Settings":
+        parsed = urlsplit(self.frontend_origin)
+        local_http = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        if (
+            not parsed.hostname
+            or parsed.username is not None
+            or self.frontend_origin != f"{parsed.scheme}://{parsed.netloc}"
+            or (parsed.scheme != "https" and not local_http)
+        ):
+            raise ValueError("FRONTEND_ORIGIN must be an HTTPS origin or a local HTTP origin.")
+        if not self.session_cookie_secure and not local_http:
+            raise ValueError("An insecure session cookie is allowed only for a local HTTP origin.")
+        return self
 
     def postgres_url(self) -> URL:
         if self.database_url is None:

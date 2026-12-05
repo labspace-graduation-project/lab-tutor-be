@@ -86,12 +86,12 @@ Use foreign keys, unique constraints where appropriate, indexes for user/problem
 
 ## Proposed API surface
 
-The public catalog routes below are implemented in source. See `README.md` for setup and live schema documentation. The remaining paths are proposals.
+The public catalog, Google sign-in, profile, and logout routes below are implemented in source. See `README.md` for setup and the browser contract. The remaining paths are proposals.
 
 | Method and path | Purpose | Access |
 | --- | --- | --- |
 | `POST /api/v1/auth/google` | Verify Google identity and start application session | Public, rate-limited |
-| `POST /api/v1/auth/logout` | End current session | Signed in |
+| `POST /api/v1/auth/logout` | End current session if present | Configured frontend origin |
 | `GET /api/v1/me` | Current user profile | Signed in |
 | `GET /api/v1/courses` | List published courses | Public |
 | `GET /api/v1/courses/{course_id}/problems` | List published problems without hidden data | Public |

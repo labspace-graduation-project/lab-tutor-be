@@ -6,7 +6,7 @@ Backend for a planned Data Structures and Algorithms programming-lab website. St
 
 `app/main.py` defines the FastAPI application and its `GET /health` endpoint. The root `requirements.txt` lists the runtime dependencies.
 
-The intended backend will use FastAPI and PostgreSQL. It will verify Google sign-in, serve course/problem data, send visible-example runs or full submissions to Judge0, return safe results, store learning progress, provide simple explainable recommendations, and request progressive hints from Gemini and one or more fine-tuned models. The planned frontend is Next.js with Monaco Editor. See [PLAN.md](PLAN.md) for the proposed design and phases.
+The backend contains PostgreSQL-backed course and problem browsing and a Google sign-in API. The remaining product features are described in [PLAN.md](PLAN.md).
 
 ## Local setup
 
@@ -40,26 +40,35 @@ Create a local PostgreSQL database and role. Copy `.env.example` to `.env` and s
 
 Both list routes accept `limit` (default 25, maximum 100) and `offset` (default 0, maximum 10,000). Draft courses and problems are private. The initial migration creates an empty catalog for reviewed course content. The starter-code language keys are `c` and `cpp`.
 
+## Local Google sign-in
+
+1. Configure a Google OAuth **Web application** client with `http://localhost:5173` as an authorized JavaScript origin. Use that client ID in the frontend and set `GOOGLE_CLIENT_ID` to the same value in the backend `.env`. Apply the latest Alembic migration. [Google Identity Services setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+2. Set `FRONTEND_ORIGIN=http://localhost:5173` and `SESSION_COOKIE_SECURE=false` in the backend `.env` for local HTTP. Use `http://localhost:8000` as the browser's API base URL so both hosts are `localhost`. For deployment, use HTTPS, keep secure cookies enabled, and configure the exact frontend origin. The session cookie uses `SameSite=Lax`, so deploy the browser app and API on the same site.
+3. In the Google Identity Services JavaScript callback, send the returned `credential` to the backend as JSON. Set `credentials: "include"` on sign-in, profile, and logout requests. The browser manages the HTTP-only session cookie. [Google JavaScript callback reference](https://developers.google.com/identity/gsi/web/reference/js-reference#CredentialResponse)
+
+| Endpoint | Request and result |
+| --- | --- |
+| `POST /api/v1/auth/google` | Send `{"credential":"<Google ID token>"}`. Returns `id`, `email`, and `display_name`, and creates a 12-hour session. |
+| `GET /api/v1/me` | Returns the signed-in profile or `401` when the session is missing, expired, or revoked. |
+| `POST /api/v1/auth/logout` | Revokes the current session, clears the cookie, and returns `204`. |
+
+Both auth POSTs require the configured browser origin. Sign-in limits requests to 15 attempts per client and 120 total each minute per backend process. Before a multi-process deployment, apply a shared rate limit at the ingress. An expired session can't authenticate. Signing in again clears that account's expired session records.
+
 ## Planned configuration
 
 The following illustrates planned settings for future integrations:
 
 ```dotenv
 APP_ENV=development
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-SESSION_SECRET=
 JUDGE0_BASE_URL=
 JUDGE0_API_KEY=
 GEMINI_API_KEY=
 TUTOR_MODEL=
-FRONTEND_ORIGIN=http://localhost:3000
 ```
 
 Use local-only secrets in `.env`. Store production secrets in the hosting provider's secret manager. Keep server secrets out of Next.js public environment variables and browser responses.
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
-- **Google OAuth:** configure an OAuth client for the actual development and production origins. The backend must verify identity tokens and issue its own secure session; do not trust a client-provided email.
 - **Judge0:** choose a managed service or self-hosted deployment before integration. A managed service is the recommended starting point for a small beginner team, behind a backend adapter; confirm limits, privacy/retention, available languages, and production support before launch. Never expose Judge0 credentials to the browser.
 - **Gemini:** choose the model/version, obtain API access, set spending/rate limits, and keep the key server-side. Its exact configuration is an open decision.
 - **Fine-tuned model:** the target tutor combines Gemini with one or more fine-tuned models. Gemma or Qwen Coder are candidates; selection, training, evaluation, hosting, and callable endpoint are not confirmed. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
@@ -82,7 +91,8 @@ Likely integration issues to check as the planned services are added include:
 
 ## Implementation status
 
-- **Implemented in source:** FastAPI starter, process health endpoint, PostgreSQL catalog schema and migration, and public course/problem APIs for C and C++.
-- **Planned:** Google sign-in/session handling, Next.js/Monaco user flow, visible-example runs, full Judge0 submissions with hidden-test protection, saved attempts/solved status/hint counts/topic progress, explicit on-demand hint levels, and explainable rule-based recommendations.
+- **Implemented in source:** FastAPI starter, process health endpoint, PostgreSQL catalog and auth migrations, public course/problem APIs for C and C++, and Google ID token verification with browser sessions.
+- **Pending integration:** Google sign-in from the frontend and live verification with Google and PostgreSQL.
+- **Planned:** Monaco user flow, visible-example runs, full Judge0 submissions with hidden-test protection, saved attempts/solved status/hint counts/topic progress, explicit on-demand hint levels, and explainable rule-based recommendations.
 - **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and student-data retention requirements.
 
