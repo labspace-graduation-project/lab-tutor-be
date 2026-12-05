@@ -18,7 +18,8 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Serve published courses and problems through the public catalog API, including difficulty, topic, starter code for both languages, and visible examples.
 - [x] Verify Google ID tokens on the backend and identify users by their Google subject.
 - [x] Issue expiring HTTP-only sessions, store session token hashes, restrict authentication writes to the configured browser origin, and add profile and logout routes.
-- [ ] Configure the Google OAuth web client for port 3000 and connect the frontend sign-in, profile, and logout flows.
+- [x] Configure the local Google OAuth web client and set `GOOGLE_CLIENT_ID` in the backend, as confirmed by the project owner.
+- [ ] Connect the frontend sign-in, profile, and logout flows.
 - [ ] Load reviewed course content and connect frontend course and problem browsing to the backend.
 - [ ] Apply the migrations and verify sign-in, logout, session expiry, browser cookies, and public browsing against a running PostgreSQL instance.
 
