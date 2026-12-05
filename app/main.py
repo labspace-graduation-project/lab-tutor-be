@@ -5,6 +5,7 @@ from sqlalchemy.exc import OperationalError
 
 from app.api.auth import router as auth_router
 from app.api.catalog import router as catalog_router
+from app.api.judging import router as judging_router
 from app.core.config import get_settings
 
 
@@ -15,9 +16,11 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
+    expose_headers=["Location", "Retry-After"],
 )
 app.include_router(catalog_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(judging_router, prefix="/api/v1")
 
 
 @app.exception_handler(OperationalError)

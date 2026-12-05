@@ -16,6 +16,12 @@ Verdict = Literal[
 ]
 TOKEN = re.compile(r"[A-Za-z0-9_-]{1,128}")
 MAX_RESPONSE_BYTES = 128 * 1024
+VERDICTS: dict[int, Verdict] = {
+    3: "accepted",
+    4: "wrong_answer",
+    5: "time_limit",
+    6: "compile_error",
+}
 
 
 class JudgeUnavailable(Exception):
@@ -114,11 +120,7 @@ class Judge0:
                 sleep(max(0, min(0.75, deadline - monotonic())))
                 continue
 
-            verdicts: dict[int, Verdict] = {3: "accepted", 4: "wrong_answer", 5: "time_limit", 6: "compile_error"}
-            if 7 <= code <= 12:
-                verdict: Verdict = "runtime_error"
-            else:
-                verdict = verdicts.get(code, "judging_error")
+            verdict: Verdict = "runtime_error" if 7 <= code <= 12 else VERDICTS.get(code, "judging_error")
             stdout = result.get("stdout")
             if stdout is not None and not isinstance(stdout, str):
                 raise JudgeUnavailable

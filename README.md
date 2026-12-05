@@ -6,7 +6,7 @@ Backend for a planned Data Structures and Algorithms programming-lab website. St
 
 `app/main.py` defines the FastAPI application and its `GET /health` endpoint. The root `requirements.txt` lists the runtime dependencies.
 
-The backend contains PostgreSQL-backed course and problem browsing and a Google sign-in API. The remaining product features are described in [PLAN.md](PLAN.md).
+The backend contains PostgreSQL-backed course and problem browsing, Google sign-in, and a C/C++ judging queue and worker. The phase checklist is in [PLAN.md](PLAN.md).
 
 ## Local setup
 
@@ -54,14 +54,28 @@ Both list routes accept `limit` (default 25, maximum 100) and `offset` (default 
 
 Both auth POSTs require the configured browser origin. Sign-in limits requests to 15 attempts per client and 120 total each minute per backend process. Before a multi-process deployment, apply a shared rate limit at the ingress. An expired session can't authenticate. Signing in again clears that account's expired session records.
 
+## Local C and C++ judging
+
+1. Set `JUDGE0_BASE_URL` to the approved Judge0 HTTPS endpoint and configure `JUDGE0_C_LANGUAGE_ID` and `JUDGE0_CPP_LANGUAGE_ID` using that instance's active language list. Set `JUDGE0_API_KEY` if the endpoint requires a key. Use `JUDGE0_AUTH_MODE=judge0` for `X-Auth-Token` or `JUDGE0_AUTH_MODE=rapidapi` for the RapidAPI key and host headers. [Judge0 API documentation](https://ce.judge0.com/)
+2. Apply the latest Alembic migration. Load reviewed cases into `visible_examples` and `hidden_tests` using a trusted PostgreSQL connection. Use at least one visible example per runnable problem and at least one hidden case per submittable problem. Each attempt evaluates up to 20 cases total. Input and expected output are each limited to 64 KiB per case.
+3. Keep the API running and start a separate worker from the repository root. In PowerShell run `./.venv/Scripts/python.exe -m app.worker`. On macOS or Linux run `.venv/bin/python -m app.worker`.
+
+| Endpoint | Request and result |
+| --- | --- |
+| `POST /api/v1/runs` | Queue a visible-example run. |
+| `POST /api/v1/submissions` | Queue a full submission against visible and hidden cases. |
+| `GET /api/v1/submissions/{attempt_id}` | Read the result of either operation. Only the owner can read it. |
+
+Both POSTs accept JSON with `problem_id`, `language` (`c` or `cpp`), and `source_code` (up to 32 KiB in UTF-8). Use `credentials: "include"` for all three endpoints. A successful POST returns `202`, the attempt `id`, and a `Location` header for polling. Poll every couple of seconds while `status` is `queued` or `running`. Render visible `stdout` as text. Example results expose up to 4 KiB of stdout per case. Full submissions also return `hidden_summary` with passed and total counts after judging completes. The worker sends source and test input to Judge0 and compares output with expected answers in the backend. It normalizes CRLF line endings and ignores trailing whitespace at the end of output.
+
+The queue accepts up to six attempts per user and 30 overall in the previous minute, with at most three active attempts per user and 40 overall. Queued work expires after ten minutes. The worker clears source from the queue when it claims an attempt or cleans up an expired entry. It runs provider work sequentially and expires interrupted attempts to `judging_error` without automatically repeating provider requests. Before release, review provider isolation, quotas, and source and test-data retention, including backups.
+
 ## Planned configuration
 
 The following illustrates planned settings for future integrations:
 
 ```dotenv
 APP_ENV=development
-JUDGE0_BASE_URL=
-JUDGE0_API_KEY=
 GEMINI_API_KEY=
 TUTOR_MODEL=
 ```
@@ -69,7 +83,6 @@ TUTOR_MODEL=
 Use local-only secrets in `.env`. Store production secrets in the hosting provider's secret manager. Keep server secrets out of Next.js public environment variables and browser responses.
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
-- **Judge0:** choose a managed service or self-hosted deployment before integration. A managed service is the recommended starting point for a small beginner team, behind a backend adapter; confirm limits, privacy/retention, available languages, and production support before launch. Never expose Judge0 credentials to the browser.
 - **Gemini:** choose the model/version, obtain API access, set spending/rate limits, and keep the key server-side. Its exact configuration is an open decision.
 - **Fine-tuned model:** the target tutor combines Gemini with one or more fine-tuned models. Gemma or Qwen Coder are candidates; selection, training, evaluation, hosting, and callable endpoint are not confirmed. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
 - **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
@@ -91,8 +104,8 @@ Likely integration issues to check as the planned services are added include:
 
 ## Implementation status
 
-- **Implemented in source:** FastAPI starter, process health endpoint, PostgreSQL catalog and auth migrations, public course/problem APIs for C and C++, and Google ID token verification with browser sessions.
-- **Pending integration:** Google sign-in from the frontend and live verification with Google and PostgreSQL.
-- **Planned:** Monaco user flow, visible-example runs, full Judge0 submissions with hidden-test protection, saved attempts/solved status/hint counts/topic progress, explicit on-demand hint levels, and explainable rule-based recommendations.
+- **Implemented in source:** FastAPI starter, catalog and auth, judging migrations, Judge0 adapter and queue worker, and owner-scoped run and submission results.
+- **Pending integration:** frontend sign-in, Monaco Run and Submit controls, reviewed course content, and live verification with Google, PostgreSQL, and the chosen Judge0 instance.
+- **Planned:** attempt history, solved status, hint counts, topic progress, explicit on-demand hint levels, and explainable rule-based recommendations.
 - **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and student-data retention requirements.
 
