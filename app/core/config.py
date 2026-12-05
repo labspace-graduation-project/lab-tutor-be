@@ -1,7 +1,8 @@
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import model_validator
+from pydantic import AnyHttpUrl, PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
@@ -16,6 +17,31 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     frontend_origin: str = "http://localhost:5173"
     session_cookie_secure: bool = True
+    judge0_base_url: AnyHttpUrl | None = None
+    judge0_api_key: SecretStr | None = None
+    judge0_auth_mode: Literal["judge0", "rapidapi"] = "judge0"
+    judge0_c_language_id: PositiveInt | None = None
+    judge0_cpp_language_id: PositiveInt | None = None
+
+    @model_validator(mode="after")
+    def validate_judge_settings(self) -> "Settings":
+        url = self.judge0_base_url
+        if url is not None:
+            if url.scheme != "https" or any((url.username, url.password, url.query, url.fragment)):
+                raise ValueError("JUDGE0_BASE_URL must use HTTPS and contain no credentials, query or fragment.")
+            if self.judge0_auth_mode == "rapidapi" and self.judge0_api_key is None:
+                raise ValueError("JUDGE0_API_KEY is required with RapidAPI authentication.")
+        return self
+
+    def judge_language_ids(self) -> dict[str, int]:
+        if (
+            self.judge0_base_url is None
+            or self.judge0_c_language_id is None
+            or self.judge0_cpp_language_id is None
+            or self.judge0_c_language_id == self.judge0_cpp_language_id
+        ):
+            raise ValueError("Configure the Judge0 URL and distinct C and C++ language IDs.")
+        return {"c": self.judge0_c_language_id, "cpp": self.judge0_cpp_language_id}
 
     @model_validator(mode="after")
     def validate_browser_settings(self) -> "Settings":
