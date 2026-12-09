@@ -14,6 +14,7 @@ The first Data Structures and Algorithms course supports C and C++. Published co
 
 - Inspect the repository and relevant files before changing anything. Preserve existing work and explain material changes.
 - Keep commits small, focused, and easy to debug: each commit should represent one logical change, have a descriptive message, and be straightforward to review, revert, or bisect. Group related commits into deliberate batches, then push those batches separately after committing. Do not accumulate unrelated work into one large commit or send all work in one one-time push; push completed batches incrementally so each pushed change can be traced independently.
+- When a phase or feature is complete or an agreement is reached, commit and push the completed work to the active project branch.
 - Follow conventions that actually exist. If none exist, propose a small consistent structure and document it; do not claim a formatter, test runner, migration tool, or command exists until configured.
 - Base docs and code on repository evidence. Distinguish implemented behavior, planned work, and open decisions.
 - Validate IDs, language choices, source code, prompts, and all other input; impose sensible size and rate limits. Handle provider failures and malformed responses safely.
@@ -26,5 +27,7 @@ The first Data Structures and Algorithms course supports C and C++. Published co
 - Do not add or run tests unless the user asks to test or verify implementation. When asked, run only checks that exist or clearly identify any new check added.
 
 ## Checks and documentation
+
+Record significant decisions, agreements, milestones, changes of direction, and accepted trade-offs in a new `docs/NNN-short-name.md` file. Check `docs/` and use the next three-digit number with a lowercase, hyphen-separated name. Never reuse a number or overwrite an existing entry. Use `# NNN - Title`, a `YYYY-MM-DD` date, a type of `Decision`, `Agreement`, or `Milestone`, and sections titled `Summary`, `Context`, and `Outcome / Next steps`. Skip minor edits, small fixes, and routine progress. Tell the project owner the new filename in one line so they can confirm or correct it.
 
 The FastAPI entry point is `app/main.py` and dependencies are declared in the root `requirements.txt`. Database migrations live in `migrations/`. No automated test command is configured. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`. Local setup and implementation status are in `README.md`.
