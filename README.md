@@ -30,7 +30,11 @@ Open `http://127.0.0.1:8000/health` for `{"status":"ok"}` or `http://127.0.0.1:8
 
 ## PostgreSQL and public catalog
 
-Create a local PostgreSQL database and role. Copy `.env.example` to `.env` and set `DATABASE_URL` to `postgresql+psycopg://USER:PASSWORD@localhost:5432/DBNAME` with your local values. URL-encode special characters in the username or password. Apply migrations from the repository root with `python -m alembic upgrade head` using the virtual environment. In PowerShell, use `./.venv/Scripts/python.exe -m alembic upgrade head` if the environment is inactive. In macOS or Linux, use `.venv/bin/python -m alembic upgrade head`.
+For Docker Compose, copy `.env.example` to `.env` if needed and set `LAB_TUTOR_POSTGRES_PASSWORD` to a local password. Set `DATABASE_URL` to `postgresql+psycopg://lab_tutor:PASSWORD@127.0.0.1:5433/lab_tutor` using that same password. URL-encode special characters in the URL only. Run `docker compose up -d --wait db` from the repository root. The Compose service binds to loopback on port `5433` and keeps its data in a named volume. The image uses the password to initialize a new volume.
+
+If you already have a PostgreSQL database and role, set `DATABASE_URL` to `postgresql+psycopg://USER:PASSWORD@localhost:5432/DBNAME` with your local values and use that instance.
+
+Apply migrations from the repository root with `python -m alembic upgrade head` using the virtual environment. If the environment is inactive, use `./.venv/Scripts/python.exe -m alembic upgrade head` in PowerShell or `.venv/bin/python -m alembic upgrade head` on macOS or Linux.
 
 | Public endpoint | Response |
 | --- | --- |
@@ -39,6 +43,12 @@ Create a local PostgreSQL database and role. Copy `.env.example` to `.env` and s
 | `GET /api/v1/problems/{problem_id}` | Published problem statement, constraints, C and C++ starter code, and visible examples |
 
 Both list routes accept `limit` (default 25, maximum 100) and `offset` (default 0, maximum 10,000). Draft courses and problems are private. The initial migration creates an empty catalog for reviewed course content. The starter-code language keys are `c` and `cpp`.
+
+## Database schema and record timestamps
+
+The [proposed database schema and DBML](docs/001-database-schema.md) describe the target design. Alembic revision `0005_record_timestamps` gives current application tables a timezone-aware `created_at` and adds `updated_at` to courses, topics, problems, visible examples, hidden tests, users, and judging attempts. PostgreSQL refreshes `updated_at` when those rows are updated and preserves their original `created_at`. Existing rows without a recorded creation time use the migration time. The revision also enforces allowed judging statuses and the bounds on hidden-test totals and passes.
+
+Tutoring messages and hint requests retain their creation times as activity records. A tutoring session's latest activity can be read from its messages. The timestamps identify when a row was created or last changed. An edit history with previous values or the person who made a change would require an audit log.
 
 ## Local Google sign-in
 
@@ -53,6 +63,20 @@ Both list routes accept `limit` (default 25, maximum 100) and `offset` (default 
 | `POST /api/v1/auth/logout` | Revokes the current session, clears the cookie, and returns `204`. |
 
 Both auth POSTs require the configured browser origin. Sign-in limits requests to 15 attempts per client and 120 total each minute per backend process. Before a multi-process deployment, apply a shared rate limit at the ingress. An expired session can't authenticate. Signing in again clears that account's expired session records.
+
+## Planned username and password sign-in
+
+Students can create an account with a username and password or continue to sign in with Google. An existing Google user can add a username and password after signing in and confirming the same Google identity again. Both methods then use the same Lab Tutor user ID, submissions, and progress. Account linking requires a verified Google subject and an authenticated session. A matching email alone never links accounts.
+
+The planned PostgreSQL schema makes `users.google_subject` and `users.email` nullable for password-only accounts. Usernames are stored in lowercase, are unique, and allow 3–32 ASCII letters, digits, or underscores. Each username has an Argon2id `password_hash`. A user must have a Google subject, a username and password hash, or both. The backend accepts passwords of 15–128 characters and preserves spaces and case. [OWASP authentication and password guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) · [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+
+| Proposed route | Request and result |
+| --- | --- |
+| `POST /api/v1/auth/register` | Takes `username`, `password`, and proof of control of the recovery email, creates an account, and starts a browser session. |
+| `POST /api/v1/auth/login` | Takes `username` and `password`, verifies the credentials, and starts a browser session. Invalid credentials get a generic `401` response. |
+| `POST /api/v1/auth/password/setup` | Requires a signed-in Google account and takes `username`, `password`, and a fresh Google ID token in `credential`. Adds password sign-in to the existing user. |
+
+Registration and login use the same HTTP-only session cookie, profile endpoint, and logout route as Google sign-in. The proposed profile adds nullable `username` and allows nullable `email` for accounts without password sign-in. Apply the configured origin checks and shared rate limits to password authentication. Keep plaintext passwords and password hashes out of responses and logs. Require a verified recovery address before enabling password sign-in. Later Google sign-ins must preserve the verified recovery address.
 
 ## Local C and C++ judging
 
@@ -87,6 +111,16 @@ Send `credentials: "include"` on these requests. Each route uses the signed-in s
 | `GET /api/v1/me/recommendations` | Up to three unsolved published problems with a short reason for each suggestion. |
 
 Progress and recommendations accept an optional `course_id` filter. An accepted full submission solves a problem. A visible run appears in history and does not count toward solving. Recommendations prioritize related practice after an unsuccessful full submission, build on solved topics, and use easier unsolved problems when there is little history.
+
+## Planned tutoring, submission history, and audit events
+
+Any signed-in student can attempt a published problem. Full submissions will retain the exact source sent for judging so their owner can reopen it from history. Visible-only runs will keep source only as needed for judging. The retention period for saved submissions and tutor conversations is open.
+
+Students can reopen their tutor conversations and continue them across signed-in devices. Each student has 10 code-specific hints per problem, shared across conversations and submissions, with no automatic reset. Save a quota slot and its tutor reply together after successful generation. A retry for the same saved reply must reuse that reply. Conceptual tutoring and generation failures use no slots. The new flow does not require a hint level to consume a slot.
+
+Record user actions and automated domain changes such as judge status transitions in `audit_events`. Each event stores the actor type, actor when available, target, action, affected field names, and time. Keep credentials, secrets, student source code, and private test values out of audit events.
+
+A signed-in password-first user will be able to link a verified Google identity to their existing account and keep using password sign-in. Verify both the user's existing session and Google identity before linking. For Forgot password, accept the username and give the same response regardless of account existence. Send a single-use, expiring link to the stored verified email. Store only a hash of the link token, check that the verified email is still current, and consume the token atomically with the password change. Revoke existing browser sessions after a successful reset. [OWASP Forgot Password guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
 
 ## Planned configuration
 

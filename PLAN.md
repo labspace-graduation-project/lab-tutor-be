@@ -18,6 +18,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Serve published courses and problems through the public catalog API, including difficulty, topic, starter code for both languages, and visible examples.
 - [x] Verify Google ID tokens on the backend and identify users by their Google subject.
 - [x] Issue expiring HTTP-only sessions, store session token hashes, restrict authentication writes to the configured browser origin, and add profile and logout routes.
+- [ ] Add username registration, password verification, and password setup for existing Google accounts. Reuse browser sessions and preserve existing user IDs. Implement and verify the [proposed authentication design](README.md#planned-username-and-password-sign-in).
 - [x] Configure the local Google OAuth web client and set `GOOGLE_CLIENT_ID` in the backend, as confirmed by the project owner.
 - [ ] Connect the frontend sign-in, profile, and logout flows.
 - [ ] Load reviewed course content and connect frontend course and problem browsing to the backend.
