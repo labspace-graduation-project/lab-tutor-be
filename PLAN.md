@@ -8,7 +8,8 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Bootstrap FastAPI at the repository root with dependencies, environment examples, local startup instructions, and a process health endpoint.
 - [x] Publish the starter to `main` and use `develop` for feature work.
 - [x] Set the local frontend origin to `http://localhost:3000`.
-- [ ] Confirm the launch course and problem set, the authoring or import process, and who owns content review.
+- [x] Confirm the first course and lab with the frontend project. The Data Structures and Algorithms course begins with finding the maximum value in an array.
+- [ ] Confirm the rest of the launch problem set, the release authoring and import process, and who owns content review.
 - [ ] Confirm production hosting, domains, secrets management, and who owns frontend integration and deployment.
 - [ ] Agree with the university on student data access, retention, and deletion, including submissions, hint records, and provider copies.
 
@@ -20,10 +21,13 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Issue expiring HTTP-only sessions, store session token hashes, restrict authentication writes to the configured browser origin, and add profile and logout routes.
 - [ ] Add username registration, password verification, and password setup for existing Google accounts. Reuse browser sessions and preserve existing user IDs. Implement and verify the [proposed authentication design](README.md#planned-username-and-password-sign-in).
 - [x] Configure the local Google OAuth web client and set `GOOGLE_CLIENT_ID` in the backend, as confirmed by the project owner.
-- [ ] Connect the frontend sign-in, profile, and logout flows.
-- [ ] Load reviewed course content and connect frontend course and problem browsing to the backend.
+- [x] Connect the frontend sign-in, profile, and logout flows.
+- [x] Connect frontend course and problem browsing to the backend and load the agreed first lab in local PostgreSQL.
+- [ ] Approve and load reviewed course content for release.
 - [x] Apply migrations to the local Docker PostgreSQL instance and verify that `GET /api/v1/courses` returns HTTP 200 for an empty catalog.
-- [ ] Verify browsing with published content, as well as sign-in, logout, session expiry, and browser cookies against a running PostgreSQL instance.
+- [x] Verify public course list, problem list, and problem detail through the API and the local browser.
+- [x] Verify API profile lookup, logout, and expired-session rejection against PostgreSQL using synthetic accounts.
+- [ ] Verify Google sign-in, cookie handling, and logout in the browser with an authorized test account.
 
 ## Phase 2 · Judging (weeks 4–6)
 
@@ -34,20 +38,24 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Add a separate worker process that claims queued work, drops source from the queue upon claim, compares output against server-side answers, and expires interrupted attempts without automatic replay.
 - [x] Add owner-only `GET /api/v1/submissions/{attempt_id}` for both operation types. Return bounded visible stdout and aggregate hidden counts.
 - [ ] Select a Judge0 instance and confirm the C and C++ compiler versions, active language IDs, execution limits, quotas, privacy, retention, and service guarantees. A managed instance is the proposed starting point.
-- [ ] Load reviewed visible examples and hidden tests through a controlled import.
-- [ ] Connect Monaco and the frontend Run, Submit, polling, and result views. Render stdout as plain text.
+- [x] Load the first development lab's visible examples and private cases through a transactional import.
+- [ ] Review visible examples and hidden tests for release before loading them into the release database.
+- [x] Connect Monaco and the frontend Run, Submit, polling, and result views. Render stdout as plain text.
 - [ ] Verify judging live with both languages, compile and runtime errors, timeouts, provider failures, worker restarts, and a check that visible runs execute only visible examples.
-- [ ] Verify that other users cannot retrieve attempts and that browser responses and routine logs omit hidden case details, source, and credentials.
+- [x] Verify that a second account cannot retrieve another account's attempt and that the API exposes aggregate hidden results for the owner.
+- [ ] Verify browser responses and routine logs during live judging for hidden case details, source, and credentials.
 
 ## Phase 3 · Progress, recommendations, and tutor (weeks 7–8)
 
 - [x] Add `GET /api/v1/me/submissions` for own recent attempts and `GET /api/v1/me/progress` for solved problems, hint counts, and topic progress.
 - [x] Add `GET /api/v1/me/recommendations` with simple topic and difficulty rules and a short explanation for each suggestion.
-- [ ] Connect frontend attempt history, course progress, and recommendations and verify them against live judging and hint activity.
+- [x] Connect frontend attempt history, course progress, and recommendations. Verify their API endpoints with local synthetic activity.
+- [ ] Verify the frontend history, progress, and recommendations against live judging and hint activity.
 - [x] Add `POST /api/v1/problems/{problem_id}/hints` and record only the user, problem, requested level, and time.
-- [ ] Wire the frontend to offer help after a failed attempt and wait for the student to select a hint level before fetching it.
+- [x] Wire the frontend to offer help after a failed attempt and wait for the student to request the next hint level.
 - [x] Validate explicitly selected levels, cap request sizes and frequency, and return a reviewed hint or a level-specific fallback.
-- [ ] Load reviewed problem-specific hints and verify the endpoint, rate limits, and level selection from the frontend.
+- [x] Load the first lab's three development hints and verify their responses and request limit through the API.
+- [ ] Review authored hints for release and verify level selection from the signed-in frontend.
 - [ ] Validate generated hints and use the local fallback when a model is unavailable or returns an unsuitable response.
 - [ ] Build tutor context from approved problem guidance, current code, an optional student question, and safe feedback. Keep hidden cases, answers, proprietary solutions, secrets, and other students’ data out of model context.
 - [ ] Choose the Gemini model and budget, then implement and verify the provider adapter.

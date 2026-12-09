@@ -44,6 +44,8 @@ Apply migrations from the repository root with `python -m alembic upgrade head` 
 
 Both list routes accept `limit` (default 25, maximum 100) and `offset` (default 0, maximum 10,000). Draft courses and problems are private. The initial migration creates an empty catalog for reviewed course content. The starter-code language keys are `c` and `cpp`.
 
+To load the first Thai-language development lab, activate the virtual environment and run `python -m app.seed_first_lab` after applying migrations. The command uses a direct local database connection. It publishes the Data Structures and Algorithms course and the maximum-value lab with C and C++ starters, two visible examples, three generated private judging cases, and three authored hints. Rerunning it preserves a matching lab. The starter format is a full program that reads standard input and writes one result to standard output. Review the wording, cases, and starter code before using this content for release.
+
 ## Database schema and record timestamps
 
 The [proposed database schema and DBML](docs/001-database-schema.md) describe the target design. Alembic revision `0005_record_timestamps` gives current application tables a timezone-aware `created_at` and adds `updated_at` to courses, topics, problems, visible examples, hidden tests, users, and judging attempts. PostgreSQL refreshes `updated_at` when those rows are updated and preserves their original `created_at`. Existing rows without a recorded creation time use the migration time. The revision also enforces allowed judging statuses and the bounds on hidden-test totals and passes.
