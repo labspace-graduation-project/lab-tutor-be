@@ -1,12 +1,10 @@
-from datetime import datetime
-
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base
+from app.models.base import Base, CreatedAtMixin
 
 
-class ProblemHint(Base):
+class ProblemHint(CreatedAtMixin, Base):
     __tablename__ = "problem_hints"
     __table_args__ = (
         CheckConstraint("level BETWEEN 1 AND 3", name="ck_problem_hints_level"),
@@ -18,7 +16,7 @@ class ProblemHint(Base):
     hint: Mapped[str] = mapped_column(String(600))
 
 
-class HintRequest(Base):
+class HintRequest(CreatedAtMixin, Base):
     __tablename__ = "hint_requests"
     __table_args__ = (
         CheckConstraint("level BETWEEN 1 AND 3", name="ck_hint_requests_level"),
@@ -30,4 +28,3 @@ class HintRequest(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"))
     level: Mapped[int]
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

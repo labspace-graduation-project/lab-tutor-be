@@ -1,14 +1,14 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base
+from app.models.base import Base, RecordTimestampsMixin
 
 
-class HiddenTest(Base):
+class HiddenTest(RecordTimestampsMixin, Base):
     __tablename__ = "hidden_tests"
     __table_args__ = (UniqueConstraint("problem_id", "position", name="uq_hidden_tests_problem_position"),)
 
@@ -19,11 +19,22 @@ class HiddenTest(Base):
     expected_output: Mapped[str] = mapped_column(Text)
 
 
-class Attempt(Base):
+class Attempt(RecordTimestampsMixin, Base):
     __tablename__ = "judging_attempts"
     __table_args__ = (
         CheckConstraint("kind IN ('run', 'submission')", name="ck_judging_attempts_kind"),
         CheckConstraint("language IN ('c', 'cpp')", name="ck_judging_attempts_language"),
+        CheckConstraint(
+            "status IN ('queued', 'running', 'accepted', 'wrong_answer', 'time_limit', "
+            "'compile_error', 'runtime_error', 'judging_error')",
+            name="ck_judging_attempts_status",
+        ),
+        CheckConstraint(
+            "(hidden_passed IS NULL AND hidden_total IS NULL) OR "
+            "(kind = 'submission' AND hidden_passed IS NOT NULL AND hidden_total IS NOT NULL "
+            "AND hidden_passed BETWEEN 0 AND hidden_total)",
+            name="ck_judging_attempts_hidden_counts",
+        ),
         Index("ix_judging_attempts_user_created", "user_id", "created_at"),
         Index("ix_judging_attempts_status_deadline", "status", "deadline_at"),
     )
@@ -35,7 +46,6 @@ class Attempt(Base):
     language: Mapped[str] = mapped_column(String(3))
     source_code: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     deadline_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     visible_results: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
     hidden_total: Mapped[int | None]

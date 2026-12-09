@@ -9,10 +9,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base
+from app.models.base import Base, RecordTimestampsMixin
 
 
-class Course(Base):
+class Course(RecordTimestampsMixin, Base):
     __tablename__ = "courses"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -22,7 +22,7 @@ class Course(Base):
     position: Mapped[int] = mapped_column(server_default="0")
 
 
-class Topic(Base):
+class Topic(RecordTimestampsMixin, Base):
     __tablename__ = "topics"
     __table_args__ = (UniqueConstraint("course_id", "id", name="uq_topics_course_id"),)
 
@@ -31,7 +31,7 @@ class Topic(Base):
     name: Mapped[str] = mapped_column(String(120))
 
 
-class Problem(Base):
+class Problem(RecordTimestampsMixin, Base):
     __tablename__ = "problems"
     __table_args__ = (
         ForeignKeyConstraint(
@@ -55,7 +55,7 @@ class Problem(Base):
     position: Mapped[int] = mapped_column(server_default="0")
 
 
-class VisibleExample(Base):
+class VisibleExample(RecordTimestampsMixin, Base):
     __tablename__ = "visible_examples"
     __table_args__ = (
         UniqueConstraint("problem_id", "position", name="uq_visible_examples_problem_position"),
