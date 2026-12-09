@@ -64,7 +64,7 @@ Tutoring messages and hint requests retain their creation times as activity reco
 | `GET /api/v1/me` | Returns the signed-in profile or `401` when the session is missing, expired, or revoked. |
 | `POST /api/v1/auth/logout` | Revokes the current session, clears the cookie, and returns `204`. |
 
-Both auth POSTs require the configured browser origin. Sign-in limits requests to 15 attempts per client and 120 total each minute per backend process. Before a multi-process deployment, apply a shared rate limit at the ingress. An expired session can't authenticate. Signing in again clears that account's expired session records.
+Both auth POSTs require the configured browser origin. After migration `0006_shared_login_limits`, sign-in allows up to 15 attempts per client address and 120 total per fixed 60-second window across all API processes using the same database. Rejected requests receive `429` with `Retry-After`. Configure trusted proxy addresses when deploying behind an ingress so the API can identify the client address correctly. An expired session can't authenticate. Signing in again clears that account's expired session records.
 
 ## Planned username and password sign-in
 

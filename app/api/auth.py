@@ -50,12 +50,12 @@ def require_frontend_origin(request: Request, settings: AuthSettings) -> None:
         raise HTTPException(status_code=403, detail="Origin not allowed")
 
 
-async def read_google_login(request: Request) -> GoogleLogin:
+def limit_google_login(request: Request, db: Database) -> None:
     if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
         raise HTTPException(status_code=415, detail="Expected application/json")
 
     client = request.client.host if request.client else "unknown"
-    wait = retry_after(client)
+    wait = retry_after(db, client)
     if wait is not None:
         raise HTTPException(
             status_code=429,
@@ -63,6 +63,10 @@ async def read_google_login(request: Request) -> GoogleLogin:
             headers={"Retry-After": str(wait)},
         )
 
+
+async def read_google_login(
+    request: Request, _rate_limit: Annotated[None, Depends(limit_google_login)]
+) -> GoogleLogin:
     body = bytearray()
     async for chunk in request.stream():
         if len(body) + len(chunk) > MAX_LOGIN_BODY:

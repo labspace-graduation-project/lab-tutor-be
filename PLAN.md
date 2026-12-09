@@ -66,7 +66,8 @@ A checked item is implemented in this backend repository or confirmed by the pro
 
 - [ ] Verify the browser flow end to end across sign-in, course browsing, editing, visible runs, full submissions, hints, progress, and recommendations.
 - [ ] Verify authentication, ownership, CSRF protections, input limits, hidden-test privacy, and judge isolation with realistic student workloads.
-- [ ] Set shared authentication rate limits, provider budgets and concurrency limits, and safe monitoring for abuse and outages.
+- [x] Set shared PostgreSQL-backed Google sign-in rate limits and verify the per-client limit across two API processes.
+- [ ] Confirm provider budgets and concurrency limits, and configure safe monitoring for abuse and outages.
 - [ ] Verify migrations, encrypted storage and transport, backups and restores, error handling, and logs that omit credentials, code, hidden data, and unnecessary personal information.
 - [ ] Review accessibility and usability. Reserve time for integration fixes, especially OAuth configuration, judging quotas, and tutor readiness.
 
@@ -83,5 +84,12 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [ ] Revisit broader course and language coverage, instructor authoring, and administrative tools after the first release.
 - [ ] Consider Judge0 callbacks, provider token recovery, per-hidden-case internal diagnostics, and richer timing or memory feedback if the team needs them.
 - [ ] Consider advanced recommendations, additional model routing, analytics, leaderboards, plagiarism detection, and collaborative editing after the MVP.
+
+## What is needed to continue
+
+- Password registration and setup require a verified recovery-email flow and an approved delivery service. Live Google authentication requires an authorized test account and the matching frontend web client ID.
+- Live C and C++ judging requires an approved Judge0 endpoint, configured language IDs and credentials where needed, and a running worker. Review the first lab and its cases and hints before using them for release. The full browser flow depends on these live integrations.
+- Generated tutoring requires a selected model and budget, an approved policy for sending student code, and reviewed training sources and evaluation criteria.
+- Release checks need approved hosting and domains, production database and provider arrangements, and the university's privacy and retention decisions.
 
 The schedule assumes two people and roughly three months. If it slips, reduce course breadth or defer optional features while preserving isolation, hidden-test privacy, and authorization.

@@ -1,32 +1,44 @@
-from threading import Lock
-from time import monotonic
+from datetime import timedelta
+from hashlib import sha256
+from math import ceil
+
+from sqlalchemy import delete, func, select, text
+from sqlalchemy.orm import Session
+
+from app.models.auth import LoginRateCounter
 
 
 WINDOW_SECONDS = 60
 MAX_PER_CLIENT = 15
 MAX_TOTAL = 120
-
-_lock = Lock()
-_counts: dict[str, int] = {}
-_attempts = 0
-_window_end = 0.0
+TOTAL_KEY = "global"
 
 
-def retry_after(client: str) -> int | None:
-    """Reserve a login attempt in a per-process, fixed-minute window."""
-    global _attempts, _window_end
+def retry_after(db: Session, client: str) -> int | None:
+    """Reserve a slot across API processes before checking the credential."""
+    client_key = sha256(client.encode("utf-8")).hexdigest()
+    db.execute(text("SELECT pg_advisory_xact_lock(429541304)"))
+    now = db.scalar(select(func.clock_timestamp()))
+    db.execute(delete(LoginRateCounter).where(LoginRateCounter.expires_at <= now))
+    counters = {
+        counter.key: counter
+        for counter in db.scalars(
+            select(LoginRateCounter).where(LoginRateCounter.key.in_((TOTAL_KEY, client_key)))
+        )
+    }
+    total = counters.get(TOTAL_KEY)
+    expires_at = total.expires_at if total else now + timedelta(seconds=WINDOW_SECONDS)
+    for key, maximum in ((TOTAL_KEY, MAX_TOTAL), (client_key, MAX_PER_CLIENT)):
+        counter = counters.get(key)
+        if counter is not None and counter.attempts >= maximum:
+            db.commit()
+            return max(1, ceil((expires_at - now).total_seconds()))
 
-    with _lock:
-        now = monotonic()
-        if now >= _window_end:
-            _counts.clear()
-            _attempts = 0
-            _window_end = now + WINDOW_SECONDS
-
-        count = _counts.get(client, 0)
-        if _attempts >= MAX_TOTAL or count >= MAX_PER_CLIENT:
-            return max(1, int(_window_end - now + 0.999))
-
-        _counts[client] = count + 1
-        _attempts += 1
-        return None
+    for key in (TOTAL_KEY, client_key):
+        counter = counters.get(key)
+        if counter is None:
+            db.add(LoginRateCounter(key=key, expires_at=expires_at, attempts=1))
+        else:
+            counter.attempts += 1
+    db.commit()
+    return None
