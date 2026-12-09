@@ -22,7 +22,8 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Configure the local Google OAuth web client and set `GOOGLE_CLIENT_ID` in the backend, as confirmed by the project owner.
 - [ ] Connect the frontend sign-in, profile, and logout flows.
 - [ ] Load reviewed course content and connect frontend course and problem browsing to the backend.
-- [ ] Apply the migrations and verify sign-in, logout, session expiry, browser cookies, and public browsing against a running PostgreSQL instance.
+- [x] Apply migrations to the local Docker PostgreSQL instance and verify that `GET /api/v1/courses` returns HTTP 200 for an empty catalog.
+- [ ] Verify browsing with published content, as well as sign-in, logout, session expiry, and browser cookies against a running PostgreSQL instance.
 
 ## Phase 2 · Judging (weeks 4–6)
 
