@@ -13,8 +13,6 @@ The first Data Structures and Algorithms course supports C and C++. Published co
 ## Working rules
 
 - Inspect the repository and relevant files before changing anything. Preserve existing work and explain material changes.
-- Keep commits small, focused, and easy to debug: each commit should represent one logical change, have a descriptive message, and be straightforward to review, revert, or bisect. Group related commits into deliberate batches, then push those batches separately after committing. Do not accumulate unrelated work into one large commit or send all work in one one-time push; push completed batches incrementally so each pushed change can be traced independently.
-- When a phase or feature is complete or an agreement is reached, commit and push the completed work to the active project branch.
 - Follow conventions that actually exist. If none exist, propose a small consistent structure and document it; do not claim a formatter, test runner, migration tool, or command exists until configured.
 - Base docs and code on repository evidence. Distinguish implemented behavior, planned work, and open decisions.
 - Validate IDs, language choices, source code, prompts, and all other input; impose sensible size and rate limits. Handle provider failures and malformed responses safely.
@@ -24,7 +22,15 @@ The first Data Structures and Algorithms course supports C and C++. Published co
 - Make hints explicitly student-triggered and level-based; after a failed submission, the UI may offer help but must not show a hint automatically. Never use hidden-test inputs or expected outputs as tutor context. Use simple topic/difficulty rules with a short explanation for initial recommendations; do not claim adaptive recommendations are implemented until they are.
 - Keep visible-example runs separate from full submissions. A Run request must execute visible examples only; a Submit request may execute hidden tests through the isolated judging service, with hidden inputs and expected answers kept private.
 - Before using external fine-tuning data, verify the source, usage rights, privacy constraints, quality, and evaluation split. Do not train on student submissions without an approved data policy.
-- Do not add or run tests unless the user asks to test or verify implementation. When asked, run only checks that exist or clearly identify any new check added.
+- Run the project's configured tests and lint before opening a pull request. Add tests when the user asks or the repository requires them. State which checks are unavailable and identify any new checks.
+
+## Git workflow
+
+- Reserve `main` for stable releases and `develop` for integration through pull requests. Never commit directly to or push directly to either branch.
+- Before any feature, fix, or other change, fetch the latest `develop` and create a dedicated branch from it. Name it `type/short-description` in lowercase with hyphens, using a type such as `feature`, `fix`, `docs`, `refactor`, or `chore`. Keep unrelated work on separate branches.
+- Make small, focused commits with clear messages, such as `feat: add login form validation`.
+- After the configured tests and lint pass, push the work branch and open a pull request into `develop`. Use a short title and describe what changed, why, and how to test it. Link the related issue or documentation when available. Leave the pull request open for the project owner to review and share the branch name and pull request link in one line.
+- Open a single release pull request from `develop` into `main` only after the project owner says the first version is ready. Wait for the owner to review it.
 
 ## Checks and documentation
 
