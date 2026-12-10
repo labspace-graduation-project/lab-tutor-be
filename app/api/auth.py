@@ -2,7 +2,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from secrets import token_urlsafe
-from typing import Annotated
+from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -12,6 +12,7 @@ from app.core.config import Settings, get_settings
 from app.core.login_limit import retry_after
 from app.db.session import get_db
 from app.integrations.google import (
+    GoogleIdentity,
     GoogleVerificationUnavailable,
     InvalidGoogleCredential,
     verify_google_credential,
@@ -28,21 +29,25 @@ COOKIE_PATH = "/api/v1"
 SESSION_LIFETIME = timedelta(hours=12)
 MAX_LOGIN_BODY = 16_384
 SESSION_TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
+AuthBody = TypeVar("AuthBody", bound=BaseModel)
+GoogleCredential = Annotated[str, Field(
+    max_length=12_288, pattern=r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$",
+)]
 
 
 class GoogleLogin(BaseModel):
-    credential: str = Field(
-        max_length=12_288,
-        pattern=r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$",
-    )
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    credential: GoogleCredential = Field(repr=False)
 
 
 class Profile(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    email: str
+    email: str | None
     display_name: str | None
+    username: str | None
 
 
 def require_frontend_origin(request: Request, settings: AuthSettings) -> None:
@@ -50,7 +55,7 @@ def require_frontend_origin(request: Request, settings: AuthSettings) -> None:
         raise HTTPException(status_code=403, detail="Origin not allowed")
 
 
-def limit_google_login(request: Request, db: Database) -> None:
+def limit_auth_request(request: Request, db: Database) -> None:
     if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
         raise HTTPException(status_code=415, detail="Expected application/json")
 
@@ -59,24 +64,30 @@ def limit_google_login(request: Request, db: Database) -> None:
     if wait is not None:
         raise HTTPException(
             status_code=429,
-            detail="Too many sign-in attempts",
+            detail="Too many authentication requests",
             headers={"Retry-After": str(wait)},
         )
 
 
-async def read_google_login(
-    request: Request, _rate_limit: Annotated[None, Depends(limit_google_login)]
-) -> GoogleLogin:
-    body = bytearray()
-    async for chunk in request.stream():
-        if len(body) + len(chunk) > MAX_LOGIN_BODY:
-            raise HTTPException(status_code=413, detail="Sign-in request too large")
-        body.extend(chunk)
+def auth_body(model: type[AuthBody]):
+    async def read_body(
+        request: Request, _rate_limit: Annotated[None, Depends(limit_auth_request)]
+    ) -> AuthBody:
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > MAX_LOGIN_BODY:
+                raise HTTPException(status_code=413, detail="Authentication request too large")
+            body.extend(chunk)
+        try:
+            return model.model_validate_json(body)
+        except ValidationError:
+            raise HTTPException(status_code=422, detail="Invalid authentication request") from None
 
-    try:
-        return GoogleLogin.model_validate_json(body)
-    except ValidationError:
-        raise HTTPException(status_code=422, detail="Invalid sign-in request") from None
+    return read_body
+
+
+def auth_request_schema(model: type[BaseModel]) -> dict:
+    return {"requestBody": {"required": True, "content": {"application/json": {"schema": model.model_json_schema()}}}}
 
 
 def cookie_token_hash(request: Request) -> str | None:
@@ -97,37 +108,19 @@ def current_user(request: Request, db: Database) -> User:
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
-@router.post(
-    "/auth/google",
-    response_model=Profile,
-    dependencies=[Depends(require_frontend_origin)],
-    openapi_extra={
-        "requestBody": {
-            "required": True,
-            "content": {"application/json": {"schema": GoogleLogin.model_json_schema()}},
-        }
-    },
-)
-def google_login(
-    request: Request,
-    response: Response,
-    login: Annotated[GoogleLogin, Depends(read_google_login)],
-    settings: AuthSettings,
-    db: Database,
-) -> Profile:
+def verify_google(credential: str, settings: Settings) -> GoogleIdentity:
     if not settings.google_client_id:
         raise HTTPException(status_code=503, detail="Google sign-in is not configured")
 
     try:
-        identity = verify_google_credential(login.credential, settings.google_client_id)
+        return verify_google_credential(credential, settings.google_client_id)
     except InvalidGoogleCredential:
         raise HTTPException(status_code=401, detail="Invalid Google credential") from None
     except GoogleVerificationUnavailable:
         raise HTTPException(status_code=503, detail="Google sign-in temporarily unavailable") from None
 
-    user = auth.upsert_active_user(db, identity.subject, identity.email, identity.display_name)
-    if user is None:
-        raise HTTPException(status_code=403, detail="Account unavailable")
+
+def start_session(request: Request, response: Response, settings: Settings, db: Session, user: User) -> Profile:
 
     previous_hash = cookie_token_hash(request)
     if previous_hash is not None:
@@ -150,6 +143,26 @@ def google_login(
         samesite="lax",
     )
     return profile
+
+
+@router.post(
+    "/auth/google",
+    response_model=Profile,
+    dependencies=[Depends(require_frontend_origin)],
+    openapi_extra=auth_request_schema(GoogleLogin),
+)
+def google_login(
+    request: Request,
+    response: Response,
+    login: Annotated[GoogleLogin, Depends(auth_body(GoogleLogin))],
+    settings: AuthSettings,
+    db: Database,
+) -> Profile:
+    identity = verify_google(login.credential, settings)
+    user = auth.upsert_active_user(db, identity.subject, identity.email, identity.display_name)
+    if user is None:
+        raise HTTPException(status_code=403, detail="Account unavailable")
+    return start_session(request, response, settings, db, user)
 
 
 @router.get("/me", response_model=Profile)

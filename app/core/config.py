@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import AnyHttpUrl, PositiveInt, SecretStr, model_validator
+from pydantic import AnyHttpUrl, EmailStr, Field, PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
@@ -17,11 +17,25 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     frontend_origin: str = "http://localhost:3000"
     session_cookie_secure: bool = True
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=465, ge=1, le=65535)
+    smtp_security: Literal["ssl", "starttls"] = "ssl"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: EmailStr | None = None
     judge0_base_url: AnyHttpUrl | None = None
     judge0_api_key: SecretStr | None = None
     judge0_auth_mode: Literal["judge0", "rapidapi"] = "judge0"
     judge0_c_language_id: PositiveInt | None = None
     judge0_cpp_language_id: PositiveInt | None = None
+
+    @model_validator(mode="after")
+    def validate_mail_settings(self) -> "Settings":
+        if bool(self.smtp_host) != bool(self.smtp_from):
+            raise ValueError("Configure both SMTP_HOST and SMTP_FROM for email delivery.")
+        if bool(self.smtp_username) != bool(self.smtp_password):
+            raise ValueError("Configure both SMTP_USERNAME and SMTP_PASSWORD for authenticated SMTP.")
+        return self
 
     @model_validator(mode="after")
     def validate_judge_settings(self) -> "Settings":

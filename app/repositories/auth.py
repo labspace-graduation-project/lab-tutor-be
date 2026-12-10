@@ -1,10 +1,14 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models.auth import BrowserSession, User
+from app.models.auth import BrowserSession, EmailAuthToken, User
+
+
+EMAIL_TOKEN_LIFETIME = timedelta(minutes=15)
+EMAIL_COOLDOWN_SECONDS = 90
 
 
 def upsert_active_user(
@@ -14,9 +18,51 @@ def upsert_active_user(
     return db.scalar(
         new_user.on_conflict_do_update(
             index_elements=[User.google_subject],
-            set_={"email": new_user.excluded.email, "display_name": new_user.excluded.display_name},
+            set_={
+                "email": case((User.email_verified_at.is_not(None), User.email), else_=new_user.excluded.email),
+                "display_name": new_user.excluded.display_name,
+            },
             where=User.active.is_(True),
         ).returning(User)
+    )
+
+
+def start_email_verification(db: Session, email: str, token_hash: str, user_id: int | None) -> bool:
+    db.execute(text("SELECT pg_advisory_xact_lock(429541305)"))
+    now = db.scalar(select(func.clock_timestamp()))
+    db.execute(delete(EmailAuthToken).where(EmailAuthToken.expires_at <= now))
+    cutoff = now - timedelta(seconds=EMAIL_COOLDOWN_SECONDS)
+    recent = select(EmailAuthToken.token_hash).where(
+        func.lower(EmailAuthToken.email) == email.lower(), EmailAuthToken.created_at > cutoff
+    ).limit(1)
+    if db.scalar(recent) is not None:
+        return False
+    db.add(EmailAuthToken(
+        token_hash=token_hash, user_id=user_id, email=email, purpose="verify_email",
+        created_at=now, expires_at=now + EMAIL_TOKEN_LIFETIME,
+    ))
+    return True
+
+
+def lock_email_verification(db: Session, token_hash: str, user_id: int | None) -> EmailAuthToken | None:
+    return db.scalar(
+        select(EmailAuthToken).where(
+            EmailAuthToken.token_hash == token_hash,
+            EmailAuthToken.user_id == user_id,
+            EmailAuthToken.purpose == "verify_email",
+            EmailAuthToken.expires_at > func.clock_timestamp(),
+            EmailAuthToken.consumed_at.is_(None),
+        ).with_for_update()
+    )
+
+
+def insert_password_user(
+    db: Session, username: str, password_hash: str, email: str, verified_at: datetime
+) -> User | None:
+    return db.scalar(
+        insert(User).values(
+            username=username, password_hash=password_hash, email=email, email_verified_at=verified_at,
+        ).on_conflict_do_nothing(index_elements=[User.username]).returning(User)
     )
 
 

@@ -60,25 +60,27 @@ Tutoring messages and hint requests retain their creation times as activity reco
 
 | Endpoint | Request and result |
 | --- | --- |
-| `POST /api/v1/auth/google` | Send `{"credential":"<Google ID token>"}`. Returns `id`, `email`, and `display_name`, and creates a 12-hour session. |
+| `POST /api/v1/auth/google` | Send `{"credential":"<Google ID token>"}`. Returns `id`, `email`, `display_name`, and `username`, and creates a 12-hour session. |
 | `GET /api/v1/me` | Returns the signed-in profile or `401` when the session is missing, expired, or revoked. |
 | `POST /api/v1/auth/logout` | Revokes the current session, clears the cookie, and returns `204`. |
 
-Both auth POSTs require the configured browser origin. After migration `0006_shared_login_limits`, sign-in allows up to 15 attempts per client address and 120 total per fixed 60-second window across all API processes using the same database. Rejected requests receive `429` with `Retry-After`. Configure trusted proxy addresses when deploying behind an ingress so the API can identify the client address correctly. An expired session can't authenticate. Signing in again clears that account's expired session records.
+Auth POSTs require the configured browser origin. Sign-in, registration, and account setup share a limit of 15 requests per client address and 120 total per fixed 60-second window across API processes using the same database. Rejected requests receive `429` with `Retry-After`. Configure trusted proxy addresses when deploying behind an ingress so the API can identify the client address correctly. An expired session can't authenticate. Signing in again clears that account's expired session records.
 
-## Planned username and password sign-in
+## Username and password sign-in
 
-Students can create an account with a username and password or continue to sign in with Google. An existing Google user can add a username and password after signing in and confirming the same Google identity again. Both methods then use the same Lab Tutor user ID, submissions, and progress. Account linking requires a verified Google subject and an authenticated session. A matching email alone never links accounts.
+Apply migration `0007_password_accounts`. For recovery email delivery, configure `SMTP_HOST` and `SMTP_FROM` in the backend environment. The defaults are implicit TLS on port `465`. For a provider that requires STARTTLS, set `SMTP_SECURITY=starttls` and the provider's port. Set `SMTP_USERNAME` and `SMTP_PASSWORD` if the provider requires authentication. Keep SMTP credentials on the backend. Existing Google sign-in and password login work without SMTP. Registration and Google password setup need SMTP to deliver the recovery code.
 
-The planned PostgreSQL schema makes `users.google_subject` and `users.email` nullable for password-only accounts. Usernames are stored in lowercase, are unique, and allow 3–32 ASCII letters, digits, or underscores. Each username has an Argon2id `password_hash`. A user must have a Google subject, a username and password hash, or both. The backend accepts passwords of 15–128 characters and preserves spaces and case. [OWASP authentication and password guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) · [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+Usernames are case-insensitive and accept 3–32 ASCII letters, digits, or underscores. Passwords accept 15–128 characters and preserve spaces and case. The backend stores Argon2id password hashes and hashes of recovery codes. A code expires after 15 minutes and can be used once. Allow 90 seconds before requesting another code for the same address. [OWASP authentication guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) · [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 
-| Proposed route | Request and result |
+| Route | Request and result |
 | --- | --- |
-| `POST /api/v1/auth/register` | Takes `username`, `password`, and proof of control of the recovery email, creates an account, and starts a browser session. |
+| `POST /api/v1/auth/register/email` | Send `email` to receive a registration code. Returns `202`. |
+| `POST /api/v1/auth/register` | Send `username`, `password`, and the emailed code as `email_token`. Returns `201` with the profile and starts a browser session. |
 | `POST /api/v1/auth/login` | Takes `username` and `password`, verifies the credentials, and starts a browser session. Invalid credentials get a generic `401` response. |
-| `POST /api/v1/auth/password/setup` | Requires a signed-in Google account and takes `username`, `password`, and a fresh Google ID token in `credential`. Adds password sign-in to the existing user. |
+| `POST /api/v1/auth/password/setup/email` | While signed into a Google account, send `email` to receive a code tied to that Lab Tutor user. Returns `202`. |
+| `POST /api/v1/auth/password/setup` | While signed in, send `username`, `password`, the emailed code as `email_token`, and a new Google ID token as `credential`. The Google subject must match the signed-in account and the token must be issued within the previous five minutes. Returns the updated profile and rotates the current session. |
 
-Registration and login use the same HTTP-only session cookie, profile endpoint, and logout route as Google sign-in. The proposed profile adds nullable `username` and allows nullable `email` for accounts without password sign-in. Apply the configured origin checks and shared rate limits to password authentication. Keep plaintext passwords and password hashes out of responses and logs. Require a verified recovery address before enabling password sign-in. Later Google sign-ins must preserve the verified recovery address.
+Use `credentials: "include"` and JSON on these requests. Registration, login, and Google setup share the existing HTTP-only cookie, profile endpoint, and logout route. The profile schema allows nullable `email` and `username`. Adding password sign-in preserves the Google user's ID, submissions, and progress. Future Google sign-ins preserve the verified recovery address. The Google subject identifies the account independently of the email address. An unavailable username or an account with password sign-in already enabled returns `409`. An invalid or expired recovery code returns `422`.
 
 ## Local C and C++ judging
 

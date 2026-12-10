@@ -20,6 +20,7 @@ class GoogleIdentity:
     subject: str
     email: str
     display_name: str | None
+    issued_at: int
 
 
 def verify_google_credential(credential: str, client_id: str) -> GoogleIdentity:
@@ -34,6 +35,7 @@ def verify_google_credential(credential: str, client_id: str) -> GoogleIdentity:
 
     subject = claims.get("sub")
     email = claims.get("email")
+    issued_at = claims.get("iat")
     if (
         not isinstance(subject, str)
         or not 1 <= len(subject) <= 255
@@ -44,6 +46,7 @@ def verify_google_credential(credential: str, client_id: str) -> GoogleIdentity:
         or "@" not in email
         or not email.isprintable()
         or claims.get("email_verified") is not True
+        or type(issued_at) is not int
     ):
         raise InvalidGoogleCredential
 
@@ -51,4 +54,4 @@ def verify_google_credential(credential: str, client_id: str) -> GoogleIdentity:
     display_name = None
     if isinstance(name, str) and name.strip().isprintable():
         display_name = name.strip()[:200]
-    return GoogleIdentity(subject=subject, email=email, display_name=display_name)
+    return GoogleIdentity(subject=subject, email=email, display_name=display_name, issued_at=issued_at)
