@@ -106,6 +106,8 @@ Apply the latest Alembic migration. After a student chooses a level, send `POST 
 
 Use a trusted database connection to load reviewed hints into `problem_hints`, keyed by problem and level. When an authored hint is unavailable, the endpoint returns a general strategy for that level. The response includes `problem_id`, `level`, `hint`, and `source` (`authored` or `fallback`). Requests are limited to 8 per student and 120 overall per minute across API processes. A successful request records the student, problem, level, and time. The input contains only the selected level.
 
+The [Qwen evaluation service](docs/011-qwen-tutor-evaluation-service.md) loads the Colab LoRA export with the pinned base model, tokenizer chat template, and exact exported tutor system prompt. It runs separately for synthetic prompt evaluation. The student hint API uses authored hints and its existing fallback.
+
 ## Student progress and recommendations
 
 Send `credentials: "include"` on these requests. Each route uses the signed-in student's session.

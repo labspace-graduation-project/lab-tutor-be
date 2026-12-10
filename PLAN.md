@@ -63,7 +63,10 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [ ] Build tutor context from approved problem guidance, current code, an optional student question, and safe feedback. Keep hidden cases, answers, proprietary solutions, secrets, and other students’ data out of model context.
 - [ ] Choose the Gemini model and budget, then implement and verify the provider adapter.
 - [ ] Verify external training-data provenance, usage rights, privacy, quality, and evaluation splits. Obtain approval before any training on student submissions.
-- [ ] Evaluate a fine-tuned candidate such as Gemma or Qwen Coder. Integrate it only after quality, hosting, callable endpoints, and the release schedule are confirmed.
+- [x] Prepare the [Qwen tutor evaluation service](docs/011-qwen-tutor-evaluation-service.md) using the pinned notebook tokenizer and exported system prompt.
+- [x] Load Colab checkpoint 70 on a CUDA runtime and [verify a live Thai hint](docs/012-qwen-checkpoint-70-live-inference.md) using the notebook prompt and chat template.
+- [ ] Evaluate hint quality across all levels and representative student scenarios.
+- [ ] Agree how the notebook's four C++ hint levels map to the app's three levels, and integrate after quality, hosting, privacy, and callable endpoints are confirmed.
 
 ## Phase 4 · Integration and hardening (weeks 9–10)
 
