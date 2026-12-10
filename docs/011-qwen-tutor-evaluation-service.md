@@ -36,4 +36,4 @@ The Colab inference code renders the system and user messages with the pinned to
      http://127.0.0.1:8001/v1/hints
    ```
 
-The checkpoint and the prompt export are needed to verify live inference. The service listens on loopback for development evaluation. Before wiring it to the student tutor, agree on how the four C++ hint levels map to the application's three levels and review generated hints and the data allowed into model context.
+See the [checkpoint 70 live inference check](012-qwen-checkpoint-70-live-inference.md) for the first GPU result. The service listens on loopback for development evaluation. Before wiring it to the student tutor, agree on how the four C++ hint levels map to the application's three levels and review generated hints and the data allowed into model context.
