@@ -5,7 +5,9 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Tex
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.models.auth import User
 from app.models.base import Base, RecordTimestampsMixin
+from app.models.catalog import Problem
 
 
 class HiddenTest(RecordTimestampsMixin, Base):
@@ -13,7 +15,7 @@ class HiddenTest(RecordTimestampsMixin, Base):
     __table_args__ = (UniqueConstraint("problem_id", "position", name="uq_hidden_tests_problem_position"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id"))
+    problem_id: Mapped[int] = mapped_column(ForeignKey(Problem.id))
     position: Mapped[int]
     input: Mapped[str] = mapped_column(Text)
     expected_output: Mapped[str] = mapped_column(Text)
@@ -40,8 +42,8 @@ class Attempt(RecordTimestampsMixin, Base):
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey(User.id, ondelete="CASCADE"))
+    problem_id: Mapped[int] = mapped_column(ForeignKey(Problem.id))
     kind: Mapped[str] = mapped_column(String(10))
     language: Mapped[str] = mapped_column(String(3))
     source_code: Mapped[str | None] = mapped_column(Text)

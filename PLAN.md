@@ -41,7 +41,9 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Load visible examples and private cases for the five development problems through a transactional import.
 - [ ] Review visible examples and hidden tests for release before loading them into the release database.
 - [x] Connect Monaco and the frontend Run, Submit, polling, and result views. Render stdout as plain text.
-- [ ] Verify judging live with both languages, compile and runtime errors, timeouts, provider failures, worker restarts, and a check that visible runs execute only visible examples.
+- [x] Verify a C Run, a C++ full Submit, and a compile error through FastAPI, PostgreSQL, the standalone worker, and live Judge0 using synthetic development data.
+- [x] Verify that Run sends only visible examples using a sample program that would fail on every private fixture.
+- [ ] Verify runtime errors, timeouts, provider failures, and worker restarts on the selected instance.
 - [x] Verify that a second account cannot retrieve another account's attempt and that the API exposes aggregate hidden results for the owner.
 - [ ] Verify browser responses and routine logs during live judging for hidden case details, source, and credentials.
 
@@ -88,7 +90,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 ## What is needed to continue
 
 - Password registration and setup require a verified recovery-email flow and an approved delivery service. Live Google authentication requires an authorized test account and the matching frontend web client ID.
-- Live C and C++ judging requires an approved Judge0 endpoint, configured language IDs and credentials where needed, and a running worker. Review the Arrays unit and its cases and hints before using them for release. The full browser flow depends on these live integrations.
+- The Judge0 smoke check used a public endpoint with synthetic data. Student judging requires an approved endpoint, configured language IDs and credentials where needed, and a running worker. Review the Arrays unit and its cases and hints before using them for release.
 - Generated tutoring requires a selected model and budget, an approved policy for sending student code, and reviewed training sources and evaluation criteria.
 - Release checks need approved hosting and domains, production database and provider arrangements, and the university's privacy and retention decisions.
 

@@ -86,6 +86,8 @@ Registration and login use the same HTTP-only session cookie, profile endpoint, 
 2. Apply the latest Alembic migration. Load reviewed cases into `visible_examples` and `hidden_tests` using a trusted PostgreSQL connection. Use at least one visible example per runnable problem and at least one hidden case per submittable problem. Each attempt evaluates up to 20 cases total. Input and expected output are each limited to 64 KiB per case.
 3. Keep the API running and start a separate worker from the repository root. In PowerShell run `./.venv/Scripts/python.exe -m app.worker`. On macOS or Linux run `.venv/bin/python -m app.worker`.
 
+For a development smoke check with synthetic code and fixtures, the public Judge0 CE endpoint at `https://ce.judge0.com` accepted `JUDGE0_AUTH_MODE=judge0`, `JUDGE0_C_LANGUAGE_ID=103`, and `JUDGE0_CPP_LANGUAGE_ID=105` without a key. Set those values and `JUDGE0_BASE_URL` for both the API and the worker in the dedicated test environment. Verify the active language list before reusing these IDs. Use the approved provider for student code. [Judge0 CE active languages](https://ce.judge0.com/languages)
+
 | Endpoint | Request and result |
 | --- | --- |
 | `POST /api/v1/runs` | Queue a visible-example run. |
