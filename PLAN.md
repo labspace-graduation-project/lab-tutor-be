@@ -22,7 +22,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [ ] Add username registration, password verification, and password setup for existing Google accounts. Reuse browser sessions and preserve existing user IDs. Implement and verify the [proposed authentication design](README.md#planned-username-and-password-sign-in).
 - [x] Configure the local Google OAuth web client and set `GOOGLE_CLIENT_ID` in the backend, as confirmed by the project owner.
 - [x] Connect the frontend sign-in, profile, and logout flows.
-- [x] Connect frontend course and problem browsing to the backend and load the agreed first lab in local PostgreSQL.
+- [x] Connect frontend course and problem browsing to the backend and load all five Arrays problems in local PostgreSQL.
 - [ ] Approve and load reviewed course content for release.
 - [x] Apply migrations to the local Docker PostgreSQL instance and verify that `GET /api/v1/courses` returns HTTP 200 for an empty catalog.
 - [x] Verify public course list, problem list, and problem detail through the API and the local browser.
@@ -38,7 +38,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Add a separate worker process that claims queued work, drops source from the queue upon claim, compares output against server-side answers, and expires interrupted attempts without automatic replay.
 - [x] Add owner-only `GET /api/v1/submissions/{attempt_id}` for both operation types. Return bounded visible stdout and aggregate hidden counts.
 - [ ] Select a Judge0 instance and confirm the C and C++ compiler versions, active language IDs, execution limits, quotas, privacy, retention, and service guarantees. A managed instance is the proposed starting point.
-- [x] Load the first development lab's visible examples and private cases through a transactional import.
+- [x] Load visible examples and private cases for the five development problems through a transactional import.
 - [ ] Review visible examples and hidden tests for release before loading them into the release database.
 - [x] Connect Monaco and the frontend Run, Submit, polling, and result views. Render stdout as plain text.
 - [ ] Verify judging live with both languages, compile and runtime errors, timeouts, provider failures, worker restarts, and a check that visible runs execute only visible examples.
@@ -54,7 +54,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Add `POST /api/v1/problems/{problem_id}/hints` and record only the user, problem, requested level, and time.
 - [x] Wire the frontend to offer help after a failed attempt and wait for the student to request the next hint level.
 - [x] Validate explicitly selected levels, cap request sizes and frequency, and return a reviewed hint or a level-specific fallback.
-- [x] Load the first lab's three development hints and verify their responses and request limit through the API.
+- [x] Load all three development hint levels for the five problems. Verify hint responses and the request limit on the first lab.
 - [ ] Review authored hints for release and verify level selection from the signed-in frontend.
 - [ ] Validate generated hints and use the local fallback when a model is unavailable or returns an unsuitable response.
 - [ ] Build tutor context from approved problem guidance, current code, an optional student question, and safe feedback. Keep hidden cases, answers, proprietary solutions, secrets, and other students’ data out of model context.
@@ -88,7 +88,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 ## What is needed to continue
 
 - Password registration and setup require a verified recovery-email flow and an approved delivery service. Live Google authentication requires an authorized test account and the matching frontend web client ID.
-- Live C and C++ judging requires an approved Judge0 endpoint, configured language IDs and credentials where needed, and a running worker. Review the first lab and its cases and hints before using them for release. The full browser flow depends on these live integrations.
+- Live C and C++ judging requires an approved Judge0 endpoint, configured language IDs and credentials where needed, and a running worker. Review the Arrays unit and its cases and hints before using them for release. The full browser flow depends on these live integrations.
 - Generated tutoring requires a selected model and budget, an approved policy for sending student code, and reviewed training sources and evaluation criteria.
 - Release checks need approved hosting and domains, production database and provider arrangements, and the university's privacy and retention decisions.
 
