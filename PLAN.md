@@ -8,8 +8,8 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Bootstrap FastAPI at the repository root with dependencies, environment examples, local startup instructions, and a process health endpoint.
 - [x] Publish the starter to `main` and use `develop` for feature work.
 - [x] Set the local frontend origin to `http://localhost:3000`.
-- [x] Confirm the first course and lab with the frontend project. The Data Structures and Algorithms course begins with finding the maximum value in an array.
-- [ ] Confirm the rest of the launch problem set, the release authoring and import process, and who owns content review.
+- [x] Agree on the [first five Arrays problems](docs/006-first-five-array-problems.md) for the Data Structures and Algorithms course.
+- [ ] Confirm whether launch includes additional problems, agree on the release authoring and import process, and assign content review.
 - [ ] Confirm production hosting, domains, secrets management, and who owns frontend integration and deployment.
 - [ ] Agree with the university on student data access, retention, and deletion, including submissions, hint records, and provider copies.
 
