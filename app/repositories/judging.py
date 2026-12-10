@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, select, text, update
@@ -11,6 +12,7 @@ from app.models.judging import Attempt, HiddenTest
 ACTIVE_STATUSES = ("queued", "running")
 QUEUE_TTL = timedelta(minutes=10)
 WORKER_LEASE = timedelta(minutes=2)
+TUTOR_FEEDBACK_TTL = timedelta(minutes=30)
 MAX_CASES = 20
 MAX_CASE_BYTES = 64 * 1024
 
@@ -26,7 +28,8 @@ def effective_status(status: str, deadline_at: datetime) -> str:
 
 
 def enqueue(
-    db: Session, user_id: int, problem_id: int, kind: str, language: str, source_code: str
+    db: Session, user_id: int, problem_id: int, kind: str, language: str, source_code: str,
+    *, track_tutor_feedback: bool = False,
 ) -> Attempt:
     # Serialize the count-and-insert so concurrent API processes share the same limits.
     db.execute(text("SELECT pg_advisory_xact_lock(429541301)"))
@@ -52,6 +55,7 @@ def enqueue(
         kind=kind,
         language=language,
         source_code=source_code,
+        tutor_source_digest=sha256(source_code.encode("utf-8")).hexdigest() if track_tutor_feedback else None,
         status="queued",
         deadline_at=now + QUEUE_TTL,
     )
@@ -68,11 +72,35 @@ def get_owned_attempt(db: Session, attempt_id: UUID, user_id: int) -> Attempt | 
     )
 
 
+def tutor_visible_feedback(
+    db: Session, attempt_id: UUID, user_id: int, problem_id: int, source_code: str
+) -> list[dict]:
+    return db.scalar(
+        select(Attempt.visible_results).where(
+            Attempt.id == attempt_id,
+            Attempt.user_id == user_id,
+            Attempt.problem_id == problem_id,
+            Attempt.language == "cpp",
+            Attempt.status.not_in(ACTIVE_STATUSES),
+            Attempt.created_at > func.statement_timestamp() - TUTOR_FEEDBACK_TTL,
+            Attempt.tutor_source_digest == sha256(source_code.encode("utf-8")).hexdigest(),
+        )
+    ) or []
+
+
 def expire_attempts(db: Session) -> None:
     db.execute(
         update(Attempt)
         .where(Attempt.status.in_(ACTIVE_STATUSES), Attempt.deadline_at <= func.now())
         .values(status="judging_error", source_code=None)
+    )
+    db.execute(
+        update(Attempt)
+        .where(
+            Attempt.tutor_source_digest.is_not(None),
+            Attempt.created_at <= func.statement_timestamp() - TUTOR_FEEDBACK_TTL,
+        )
+        .values(tutor_source_digest=None)
     )
 
 

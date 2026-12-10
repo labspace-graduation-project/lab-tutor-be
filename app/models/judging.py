@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -39,6 +39,10 @@ class Attempt(RecordTimestampsMixin, Base):
         ),
         Index("ix_judging_attempts_user_created", "user_id", "created_at"),
         Index("ix_judging_attempts_status_deadline", "status", "deadline_at"),
+        Index(
+            "ix_judging_attempts_tutor_digest_expiry", "created_at",
+            postgresql_where=text("tutor_source_digest IS NOT NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
@@ -47,6 +51,7 @@ class Attempt(RecordTimestampsMixin, Base):
     kind: Mapped[str] = mapped_column(String(10))
     language: Mapped[str] = mapped_column(String(3))
     source_code: Mapped[str | None] = mapped_column(Text)
+    tutor_source_digest: Mapped[str | None] = mapped_column(String(64), deferred=True)
     status: Mapped[str] = mapped_column(String(20))
     deadline_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     visible_results: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))

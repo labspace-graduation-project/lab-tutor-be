@@ -102,11 +102,17 @@ The queue accepts up to six attempts per user and 30 overall in the previous min
 
 ## On-demand tutor hints
 
-Apply the latest Alembic migration. After a student chooses a level, send `POST /api/v1/problems/{problem_id}/hints` with `credentials: "include"` and JSON such as `{"level":1}`. Levels 1–3 each return one hint. Keep the hint request behind a student action, including after a failed submission.
+Apply the latest Alembic migration. After a student chooses a level, send `POST /api/v1/problems/{problem_id}/hints` with `credentials: "include"`. Levels 1–3 each return one hint. Keep the hint request behind a student action, including after a failed submission.
 
-Use a trusted database connection to load reviewed hints into `problem_hints`, keyed by problem and level. When an authored hint is unavailable, the endpoint returns a general strategy for that level. The response includes `problem_id`, `level`, `hint`, and `source` (`authored` or `fallback`). Requests are limited to 8 per student and 120 overall per minute across API processes. A successful request records the student, problem, level, and time. The input contains only the selected level.
+Use a trusted database connection to load reviewed hints into `problem_hints`, keyed by problem and level. The standard flow accepts `{"level":1}` or `{"level":1,"language":"c"}` and returns `problem_id`, `level`, `hint`, and `source` (`authored` or `fallback`). Successful hints are limited to 8 per student and 120 overall per minute across API processes.
 
-The [Qwen evaluation service](docs/011-qwen-tutor-evaluation-service.md) loads the Colab LoRA export with the pinned base model, tokenizer chat template, and exact exported tutor system prompt. It runs separately for synthetic prompt evaluation. The student hint API uses authored hints and its existing fallback.
+### Local Qwen C++ pilot
+
+Run the [Qwen service](docs/011-qwen-tutor-evaluation-service.md) on `127.0.0.1:8001`, apply `0008_qwen_hint_pilot`, and start FastAPI with `QWEN_CPP_PILOT=true` and a local HTTP frontend origin. The pilot defaults to off. The frontend checks `GET /api/v1/tutor/capabilities` for `qwen_cpp_pilot`. An enabled backend requires the editor language on every hint request.
+
+For C++, send `{"level":1,"language":"cpp","source_code":"<current editor code>","attempt_id":"<optional matching UUID>"}`. The pilot accepts up to 3,800 code characters. If the same signed-in user has a completed attempt for the same problem and exact code, the backend supplies visible verdicts and bounded wrong-answer stdout excerpts. The worker clears matching digests after 30 minutes. Compiler feedback is the public `compile_error` verdict. The model request contains the published problem statement, editor code, selected level, and that visible feedback.
+
+Successful pilot responses return `source: "qwen"` and `quota_remaining`. The 10 code hints per student per problem are shared across the three levels. A model outage or a reply that fails validation returns `503` with `AI hint unavailable. Please try again.` and consumes no quota. C requests continue to use authored hints and the generic fallback. [Pilot agreement](docs/013-local-qwen-cpp-pilot.md)
 
 ## Student progress and recommendations
 

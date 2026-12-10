@@ -1,15 +1,20 @@
 from typing import Annotated, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.api.auth import CurrentUser, Database, require_frontend_origin
+from app.api.auth import AuthSettings, CurrentUser, Database, require_frontend_origin
 from app.api.catalog import CatalogId
-from app.repositories import catalog, tutor
+from app.integrations import qwen_tutor
+from app.repositories import catalog, judging, tutor
 
 
 router = APIRouter(tags=["Tutor"])
-MAX_HINT_BODY = 512
+MAX_HINT_BODY = 32_768
+MAX_EDITOR_CHARS = 3800
+AI_HINT_UNAVAILABLE = "AI hint unavailable. Please try again."
+VISIBLE_VERDICTS = {"accepted", "wrong_answer", "time_limit", "compile_error", "runtime_error"}
 FALLBACK_HINTS = {
     1: "Trace a visible example by hand. Write down what the input gives you and what the output must contain.",
     2: "Break your approach into steps. For each step, identify what information you need to track and when it should change.",
@@ -21,13 +26,17 @@ class HintSelection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     level: int = Field(strict=True, ge=1, le=3)
+    language: Literal["c", "cpp"] | None = None
+    source_code: str | None = Field(default=None, min_length=1, max_length=MAX_EDITOR_CHARS, repr=False)
+    attempt_id: UUID | None = None
 
 
 class HintResponse(BaseModel):
     problem_id: int
     level: int
     hint: str
-    source: Literal["authored", "fallback"]
+    source: Literal["authored", "fallback", "qwen"]
+    quota_remaining: int | None = None
 
 
 async def read_hint_selection(request: Request) -> HintSelection:
@@ -41,11 +50,39 @@ async def read_hint_selection(request: Request) -> HintSelection:
     try:
         return HintSelection.model_validate_json(body)
     except ValidationError:
-        raise HTTPException(status_code=422, detail="Select hint level 1, 2, or 3") from None
+        raise HTTPException(status_code=422, detail="Invalid hint level, editor code, or attempt ID") from None
+
+
+@router.get("/tutor/capabilities")
+def tutor_capabilities(settings: AuthSettings) -> dict[str, bool]:
+    return {"qwen_cpp_pilot": settings.qwen_cpp_pilot}
+
+
+def public_feedback(rows: list[dict]) -> list[dict]:
+    feedback = []
+    stdout_budget = 320
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        example = row.get("example")
+        status = row.get("status")
+        if type(example) is not int or not 1 <= example <= judging.MAX_CASES:
+            continue
+        if not isinstance(status, str) or status not in VISIBLE_VERDICTS:
+            continue
+        entry = {"visible_example": example, "status": status}
+        stdout = row.get("stdout")
+        if isinstance(stdout, str) and stdout and status == "wrong_answer" and stdout_budget:
+            excerpt = stdout[:min(160, stdout_budget)]
+            entry["stdout_excerpt"] = excerpt
+            stdout_budget -= len(excerpt)
+        feedback.append(entry)
+    return feedback
 
 
 @router.post(
     "/problems/{problem_id}/hints",
+    response_model_exclude_none=True,
     dependencies=[Depends(require_frontend_origin)],
     openapi_extra={"requestBody": {
         "required": True,
@@ -58,21 +95,59 @@ def request_hint(
     selection: Annotated[HintSelection, Depends(read_hint_selection)],
     db: Database,
     response: Response,
+    settings: AuthSettings,
 ) -> HintResponse:
-    if catalog.get_problem(db, problem_id) is None:
+    result = catalog.get_problem(db, problem_id)
+    if result is None:
         raise HTTPException(status_code=404, detail="Problem not found")
+    if settings.qwen_cpp_pilot and selection.language is None:
+        raise HTTPException(status_code=422, detail="Select C or C++ for a hint")
+
+    use_qwen = settings.qwen_cpp_pilot and selection.language == "cpp"
+    if not use_qwen and (selection.source_code is not None or selection.attempt_id is not None):
+        raise HTTPException(
+            status_code=503 if selection.language == "cpp" else 422,
+            detail=AI_HINT_UNAVAILABLE if selection.language == "cpp" else "Editor context is only accepted for C++",
+        )
+
     level = selection.level
+    user_id = user.id
     try:
-        tutor.record_request(db, user.id, problem_id, level)
+        if use_qwen:
+            code = selection.source_code
+            if not code or not code.strip() or "\x00" in code:
+                raise HTTPException(status_code=422, detail="Enter C++ code before requesting a hint")
+            tutor.check_request_limit(db, user_id)
+            tutor.next_quota_slot(db, user_id, problem_id)
+            problem, _ = result
+            rows = []
+            if selection.attempt_id is not None:
+                rows = judging.tutor_visible_feedback(db, selection.attempt_id, user_id, problem_id, code)
+            feedback = public_feedback(rows)
+            context = qwen_tutor.hint_context(level, problem.statement, code, feedback)
+            db.rollback()  # Release the read transaction during inference.
+            hint = qwen_tutor.generate_hint(level, context, code, feedback)
+            source = "qwen"
+        else:
+            authored = tutor.authored_hint(db, problem_id, level)
+            hint = authored or FALLBACK_HINTS[level]
+            source = "authored" if authored else "fallback"
+        quota_remaining = tutor.record_request(db, user_id, problem_id, level, code_hint=use_qwen)
     except tutor.HintLimitExceeded:
         raise HTTPException(status_code=429, detail="Hint request limit reached", headers={"Retry-After": "60"}) from None
+    except tutor.HintQuotaExceeded:
+        raise HTTPException(status_code=429, detail="AI hint quota exhausted for this problem") from None
+    except qwen_tutor.AiHintUnavailable:
+        raise HTTPException(
+            status_code=503, detail=AI_HINT_UNAVAILABLE, headers={"Cache-Control": "no-store"},
+        ) from None
 
-    hint = tutor.authored_hint(db, problem_id, level)
     db.commit()
     response.headers["Cache-Control"] = "no-store"
     return HintResponse(
         problem_id=problem_id,
         level=level,
-        hint=hint or FALLBACK_HINTS[level],
-        source="authored" if hint else "fallback",
+        hint=hint,
+        source=source,
+        quota_remaining=quota_remaining,
     )
