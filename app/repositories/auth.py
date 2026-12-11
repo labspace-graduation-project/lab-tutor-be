@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from sqlalchemy import case, delete, func, select, text
+from sqlalchemy import case, delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -89,3 +89,44 @@ def authenticated_user(db: Session, token_hash: str) -> User | None:
             User.active.is_(True),
         )
     )
+
+
+def start_password_reset(db: Session, user_id: int, email: str, token_hash: str) -> bool:
+    db.execute(text("SELECT pg_advisory_xact_lock(429541305)"))
+    now = db.scalar(select(func.clock_timestamp()))
+    db.execute(delete(EmailAuthToken).where(EmailAuthToken.expires_at <= now))
+    recent = select(EmailAuthToken.token_hash).where(
+        EmailAuthToken.user_id == user_id,
+        EmailAuthToken.purpose == "reset_password",
+        EmailAuthToken.created_at > now - timedelta(seconds=EMAIL_COOLDOWN_SECONDS),
+    ).limit(1)
+    if db.scalar(recent) is not None:
+        return False
+    db.add(EmailAuthToken(
+        token_hash=token_hash, user_id=user_id, email=email, purpose="reset_password",
+        created_at=now, expires_at=now + EMAIL_TOKEN_LIFETIME,
+    ))
+    return True
+
+
+def lock_password_reset(db: Session, token_hash: str) -> EmailAuthToken | None:
+    return db.scalar(
+        select(EmailAuthToken).where(
+            EmailAuthToken.token_hash == token_hash,
+            EmailAuthToken.purpose == "reset_password",
+            EmailAuthToken.expires_at > func.clock_timestamp(),
+            EmailAuthToken.consumed_at.is_(None),
+        ).with_for_update()
+    )
+
+
+def finish_password_reset(db: Session, user: User, password_hash: str, now: datetime) -> None:
+    user.password_hash = password_hash
+    # Consume every outstanding reset link and end all browser sessions.
+    db.execute(
+        update(EmailAuthToken)
+        .where(EmailAuthToken.user_id == user.id, EmailAuthToken.purpose == "reset_password",
+               EmailAuthToken.consumed_at.is_(None))
+        .values(consumed_at=now)
+    )
+    db.execute(delete(BrowserSession).where(BrowserSession.user_id == user.id))

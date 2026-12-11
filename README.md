@@ -93,6 +93,15 @@ Usernames are case-insensitive and accept 3–32 ASCII letters, digits, or under
 | `POST /api/v1/auth/password/setup/email` | While signed into a Google account, send `email` to receive a code tied to that Lab Tutor user. Returns `202`. |
 | `POST /api/v1/auth/password/setup` | While signed in, send `username`, `password`, the emailed code as `email_token`, and a new Google ID token as `credential`. The Google subject must match the signed-in account and the token must be issued within the previous five minutes. Returns the updated profile and rotates the current session. |
 
+### Forgot password
+
+| Route | Request and result |
+| --- | --- |
+| `POST /api/v1/auth/password/forgot` | Send `username`. Always returns `202` with the same empty response, whether or not the account exists or has a verified recovery email. Needs the same SMTP settings. |
+| `POST /api/v1/auth/password/reset` | Send `token` from the emailed link and a new `password`. Returns `204`, or `422` for an unknown, used, expired, or no-longer-valid link. |
+
+The email links to `FRONTEND_ORIGIN/reset-password?token=<token>`, so the frontend needs a page at that path that posts the token. Links expire after 15 minutes, work once, and are sent at most once per 90 seconds per account. The backend stores only a hash of the token and sends the email after responding. A reset fails if the account's verified email changed after the link was issued. A successful reset consumes all of the account's outstanding links and revokes all of its browser sessions; it does not sign the user in.
+
 Use `credentials: "include"` and JSON on these requests. Registration, login, and Google setup share the existing HTTP-only cookie, profile endpoint, and logout route. The profile schema allows nullable `email` and `username`. Adding password sign-in preserves the Google user's ID, submissions, and progress. Future Google sign-ins preserve the verified recovery address. The Google subject identifies the account independently of the email address. An unavailable username or an account with password sign-in already enabled returns `409`. An invalid or expired recovery code returns `422`.
 
 ## Local C and C++ judging
@@ -149,7 +158,7 @@ Students can reopen their tutor conversations and continue them across signed-in
 
 Record user actions and automated domain changes such as judge status transitions in `audit_events`. Each event stores the actor type, actor when available, target, action, affected field names, and time. Keep credentials, secrets, student source code, and private test values out of audit events.
 
-A signed-in password-first user will be able to link a verified Google identity to their existing account and keep using password sign-in. Verify both the user's existing session and Google identity before linking. For Forgot password, accept the username and give the same response regardless of account existence. Send a single-use, expiring link to the stored verified email. Store only a hash of the link token, check that the verified email is still current, and consume the token atomically with the password change. Revoke existing browser sessions after a successful reset. [OWASP Forgot Password guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
+A signed-in password-first user will be able to link a verified Google identity to their existing account and keep using password sign-in. Verify both the user's existing session and Google identity before linking. Forgot password is implemented; see [Forgot password](#forgot-password).
 
 ## Planned configuration
 
@@ -170,7 +179,7 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 ## Tests and checks
 
-Install `requirements-dev.txt` and run `python -m pytest` from the repository root. The suite in `tests/` covers the judging verdict logic (with a fake Judge0) and the recommendation rules. API tests start a throwaway `postgres:18` container on `127.0.0.1:55432`, apply the migrations, and exercise judging routes: authentication and origin checks, attempt ownership, queue limits, visible-only Run versus hidden-case Submit, and hidden data and source never appearing in responses. They need a running Docker engine and skip if Docker is unavailable. They never touch your `.env` database. Auth tests cover Google and password sign-in, sessions, recovery codes, password setup, and sign-in rate limits, with Google and SMTP faked. Progress tests cover history, progress, and recommendation routes. Catalog and tutor routes are not yet covered. No linter or formatter is configured.
+Install `requirements-dev.txt` and run `python -m pytest` from the repository root. The suite in `tests/` covers the judging verdict logic (with a fake Judge0) and the recommendation rules. API tests start a throwaway `postgres:18` container on `127.0.0.1:55432`, apply the migrations, and exercise judging routes: authentication and origin checks, attempt ownership, queue limits, visible-only Run versus hidden-case Submit, and hidden data and source never appearing in responses. They need a running Docker engine and skip if Docker is unavailable. They never touch your `.env` database. Auth tests cover Google and password sign-in, sessions, recovery codes, password setup, password reset, and sign-in rate limits, with Google and SMTP faked. Progress tests cover history, progress, and recommendation routes. Catalog and tutor routes are not yet covered. No linter or formatter is configured.
 
 ## Common problems to plan for
 

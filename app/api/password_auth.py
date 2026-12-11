@@ -6,7 +6,7 @@ from typing import Annotated
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -17,7 +17,7 @@ from app.api.auth import (
     require_frontend_origin, start_session, verify_google,
 )
 from app.core.config import Settings
-from app.integrations.recovery_email import EmailDeliveryUnavailable, send_verification
+from app.integrations.recovery_email import EmailDeliveryUnavailable, send_password_reset, send_verification
 from app.models.auth import EmailAuthToken, User
 from app.repositories import auth
 
@@ -44,6 +44,24 @@ class PasswordLogin(BaseModel):
     @classmethod
     def normalize_username(cls, value: str) -> str:
         return value.lower()
+
+
+class ForgotPassword(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    username: str = Field(pattern=r"^[A-Za-z0-9_]{3,32}$")
+
+    @field_validator("username")
+    @classmethod
+    def normalize_username(cls, value: str) -> str:
+        return value.lower()
+
+
+class ResetPassword(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    token: VerificationCode = Field(repr=False)
+    password: str = Field(min_length=15, max_length=128, repr=False)
 
 
 class Register(PasswordLogin):
@@ -177,3 +195,54 @@ def setup(
         db.rollback()
         raise HTTPException(status_code=409, detail="Username unavailable") from None
     return start_session(request, response, settings, db, user)
+
+
+def deliver_reset(settings: Settings, email: str, token: str) -> None:
+    try:
+        send_password_reset(settings, email, token)
+    except EmailDeliveryUnavailable:
+        pass  # The response must not reveal whether the account exists or delivery failed.
+
+
+@router.post("/password/forgot", status_code=202, openapi_extra=auth_request_schema(ForgotPassword))
+def forgot_password(
+    body: Annotated[ForgotPassword, Depends(auth_body(ForgotPassword))],
+    response: Response, background: BackgroundTasks, settings: AuthSettings, db: Database,
+) -> None:
+    if not settings.smtp_host or not settings.smtp_from:
+        raise HTTPException(status_code=503, detail="Password reset email is not configured")
+    response.headers["Cache-Control"] = "no-store"
+    user = db.scalar(select(User).where(
+        User.username == body.username, User.active.is_(True),
+        User.password_hash.is_not(None), User.email_verified_at.is_not(None),
+    ))
+    if user is None or user.email is None:
+        return
+    token = token_urlsafe(32)
+    if auth.start_password_reset(db, user.id, user.email, token_digest(token)):
+        db.commit()
+        # Send after responding so timing does not reveal whether the username exists.
+        background.add_task(deliver_reset, settings, user.email, token)
+
+
+@router.post("/password/reset", status_code=204, openapi_extra=auth_request_schema(ResetPassword))
+def reset_password(
+    body: Annotated[ResetPassword, Depends(auth_body(ResetPassword))], db: Database,
+) -> Response:
+    invalid = HTTPException(status_code=422, detail="Invalid or expired password reset link")
+    reset = auth.lock_password_reset(db, token_digest(body.token))
+    if reset is None or reset.user_id is None:
+        raise invalid
+    user = db.scalar(
+        select(User).where(User.id == reset.user_id, User.active.is_(True))
+        .with_for_update().execution_options(populate_existing=True)
+    )
+    # The link only works while it still targets the account's current verified email.
+    if (
+        user is None or user.password_hash is None or user.email is None
+        or user.email_verified_at is None or user.email.lower() != reset.email.lower()
+    ):
+        raise invalid
+    auth.finish_password_reset(db, user, hasher.hash(body.password), datetime.now(timezone.utc))
+    db.commit()
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
