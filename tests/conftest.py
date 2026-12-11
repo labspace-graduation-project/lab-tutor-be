@@ -73,6 +73,9 @@ def db(database):
             "TRUNCATE hint_requests, email_auth_tokens, judging_attempts, hidden_tests, visible_examples, problems, topics, courses, "
             "browser_sessions, users, login_rate_counters RESTART IDENTITY CASCADE"
         ))
+        # The v2 catalog is derived from the legacy rows; the seeded DSA subject stays but is unpublished.
+        conn.execute(text("TRUNCATE learning_paths, skills, learning_units CASCADE"))
+        conn.execute(text("UPDATE subjects SET published_at = NULL"))
 
 
 @pytest.fixture
@@ -126,3 +129,15 @@ def make_user(db):
         return token
 
     return make
+
+
+@pytest.fixture
+def import_catalog(db):
+    """Publish legacy rows into the v2 catalog the way the migration function does."""
+    from sqlalchemy import text
+
+    def run():
+        db.execute(text("SELECT platform_import_missing_dsa_catalog()"))
+        db.commit()
+
+    return run
