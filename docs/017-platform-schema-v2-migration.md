@@ -1,4 +1,4 @@
-# 016 - Platform schema v2 migration
+# 017 - Platform schema v2 migration
 
 - Date: 2026-12-11
 - Type: Milestone

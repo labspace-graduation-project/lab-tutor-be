@@ -4,7 +4,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 
 ## Platform schema migration
 
-- [x] Add the [v2 DBML, PostgreSQL migration, and DSA history backfill](docs/016-platform-schema-v2-migration.md).
+- [x] Add the [v2 DBML, PostgreSQL migration, and DSA history backfill](docs/017-platform-schema-v2-migration.md).
 - [ ] Reconcile writes after the snapshot and switch live catalog, judging, and tutoring to the v2 tables while preserving the frontend API.
 
 ## Phase 0 · Scope and bootstrap (week 1)
