@@ -170,7 +170,14 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 ## Tests and checks
 
-No tests or check commands currently exist in this repository. Once they are added, document the exact commands here and run the existing checks before release. Do not report test results until commands have actually been run.
+A small pytest suite covers the publication rule and the code-hint contract. It needs PostgreSQL: it starts a throwaway `postgres:18` container through Docker, or uses `TEST_DATABASE_URL` if set (point it at a disposable database; the suite truncates its tables).
+
+```sh
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+```
+
+No linter is configured. Do not report test results until the commands have actually been run.
 
 ## Common problems to plan for
 
