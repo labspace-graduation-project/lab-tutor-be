@@ -1,6 +1,17 @@
 # lab-tutor-be
 
-Backend for a planned Data Structures and Algorithms programming-lab website. Students will browse course topics and problems, run visible examples, submit code to the full test suite, track progress, request hint levels, and receive explainable practice recommendations.
+Backend for the current Data Structures and Algorithms tutoring-lab MVP. The product is a tutoring platform, not a school administration or class-management system. Students should be able to choose subjects and learn through paths, lessons, practice activities, and projects, with an AI tutor that guides understanding and feedback without giving away answers immediately.
+
+The long-term direction includes multiple subjects, shared learning and progress capabilities, skill levels, milestone badges, and explainable recommendations. Activities and evaluation must fit the subject: DSA code can be checked against visible and hidden tests; a Flutter app challenge may need UI or behavior checks and possibly screen comparisons; other subjects may use projects, quizzes, or rubrics. These are product goals, not claims about implemented support. The current MVP and evaluator remain focused on DSA and C/C++; cross-subject activity support, Flutter evaluation, skill mastery levels, and badges are future work.
+
+Correctness should be decided by suitable tests or rubrics for the activity, not by an AI model alone. Keep submitted source and hidden tests private, route untrusted code only through an isolated judging service, and keep credentials and model secrets server-side.
+
+## Product scope and implementation status
+
+- **Long-term vision:** a multi-subject tutoring platform with subject catalogs and learning paths, lessons, activities and projects, subject-appropriate evaluators, tutor conversations and progressive hints, progress, skill levels, milestone badges, and explainable next-practice recommendations.
+- **Current MVP:** DSA programming labs with C/C++ submissions, visible-example runs, full-suite evaluation through Judge0, student-triggered progressive hints, and basic progress and recommendations. The selected production judging service and model strategy still require review.
+- **Implemented and verified in this backend:** see [Implementation status](#implementation-status) and the API sections below for source-backed catalog, authentication, judging, hint, progress, and recommendation behavior. Some live checks use synthetic development content and do not establish production readiness.
+- **Planned or undecided:** generic multi-subject activity support, Flutter evaluation, mastery-based skill levels, badges, reviewed release content, production provider choices and reviews, tutor model selection/serving, training-data review, hosting, and student-data retention.
 
 ## What exists now
 
