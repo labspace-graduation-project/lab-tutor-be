@@ -41,6 +41,8 @@ Open `http://127.0.0.1:8000/health` for `{"status":"ok"}` or `http://127.0.0.1:8
 
 ## PostgreSQL and public catalog
 
+The [platform v2 database migration](docs/017-platform-schema-v2-migration.md) creates the new PostgreSQL tables and snapshots the existing DSA data. The current API and worker continue to use the legacy DSA tables during the transition.
+
 For Docker Compose, copy `.env.example` to `.env` if needed and set `LAB_TUTOR_POSTGRES_PASSWORD` to a local password. Set `DATABASE_URL` to `postgresql+psycopg://lab_tutor:PASSWORD@127.0.0.1:5433/lab_tutor` using that same password. URL-encode special characters in the URL only. Run `docker compose up -d --wait db` from the repository root. The Compose service binds to loopback on port `5433` and keeps its data in a named volume. The image uses the password to initialize a new volume.
 
 If you already have a PostgreSQL database and role, set `DATABASE_URL` to `postgresql+psycopg://USER:PASSWORD@localhost:5432/DBNAME` with your local values and use that instance.

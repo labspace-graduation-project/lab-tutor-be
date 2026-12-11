@@ -8,6 +8,11 @@ Different subjects may need different activity types and evaluators. DSA code ma
 
 A checked item is implemented in this backend repository or confirmed by the project owner. Live verification and work in the separate frontend repository have their own checklist items. See [README.md](README.md) for setup and the current API contract.
 
+## Platform schema migration
+
+- [x] Add the [v2 DBML, PostgreSQL migration, and DSA history backfill](docs/017-platform-schema-v2-migration.md).
+- [ ] Reconcile writes after the snapshot and switch live catalog, judging, and tutoring to the v2 tables while preserving the frontend API.
+
 ## Phase 0 · Scope and bootstrap (week 1)
 
 - [x] Start with a small Data Structures and Algorithms course, public browsing, and C and C++ support.
