@@ -170,7 +170,7 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 ## Tests and checks
 
-No tests or check commands currently exist in this repository. Once they are added, document the exact commands here and run the existing checks before release. Do not report test results until commands have actually been run.
+Install `requirements-dev.txt` and run `python -m pytest` from the repository root. The suite in `tests/` covers the judging verdict logic (with a fake Judge0, no network or database) and the recommendation rules. It does not yet cover API routes, ownership checks, or the database layer. No linter or formatter is configured.
 
 ## Common problems to plan for
 
