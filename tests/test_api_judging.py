@@ -83,3 +83,36 @@ def test_worker_drops_source_when_claiming(client, problem_id, make_user, db):
     take_work()
     db.expire_all()
     assert db.query(Attempt).one().source_code is None
+
+
+def test_interrupted_attempt_expires_without_replay_and_drops_source(client, problem_id, make_user, db):
+    from sqlalchemy import text
+
+    from app.models.judging import Attempt
+
+    token = make_user("a")
+    created = post(client, "/api/v1/submissions", token, problem_id)
+    assert take_work() is not None  # claimed: running, source cleared
+    # The worker died mid-attempt; its lease passes.
+    db.execute(text("UPDATE judging_attempts SET deadline_at = now() - interval '1 second'"))
+    db.commit()
+    url = created.headers["Location"]
+    assert client.get(url, cookies={"lab_tutor_session": token}).json()["status"] == "judging_error"
+    assert take_work() is None  # nothing to claim again
+    db.expire_all()
+    attempt = db.query(Attempt).one()
+    assert attempt.status == "judging_error" and attempt.source_code is None
+
+
+def test_queued_attempt_that_outlives_its_deadline_is_never_judged(client, problem_id, make_user, db):
+    from sqlalchemy import text
+
+    from app.models.judging import Attempt
+
+    post(client, "/api/v1/runs", make_user("a"), problem_id)
+    db.execute(text("UPDATE judging_attempts SET deadline_at = now() - interval '1 second'"))
+    db.commit()
+    assert take_work() is None
+    db.expire_all()
+    attempt = db.query(Attempt).one()
+    assert attempt.status == "judging_error" and attempt.source_code is None
