@@ -143,7 +143,7 @@ def request_hint(
             source = "authored" if authored else "fallback"
         quota_remaining, hint, source = tutor.record_request(
             db, user_id, problem_id, level, code_hint=use_qwen,
-            request_id=selection.request_id, reply=hint, reply_source=source,
+            request_id=selection.request_id if use_qwen else None, reply=hint, reply_source=source,
         )
     except tutor.HintLimitExceeded:
         raise HTTPException(status_code=429, detail="Hint request limit reached", headers={"Retry-After": "60"}) from None
