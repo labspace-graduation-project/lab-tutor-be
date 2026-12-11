@@ -100,6 +100,8 @@ Both POSTs accept JSON with `problem_id`, `language` (`c` or `cpp`), and `source
 
 The queue accepts up to six attempts per user and 30 overall in the previous minute, with at most three active attempts per user and 40 overall. Queued work expires after ten minutes. The worker clears source from the queue when it claims an attempt or cleans up an expired entry. It runs provider work sequentially and expires interrupted attempts to `judging_error` without automatically repeating provider requests. Before release, review provider isolation, quotas, and source and test-data retention, including backups.
 
+Chrome exercised the real frontend, FastAPI, PostgreSQL, worker, and public Judge0 with a disposable test course. The frontend displayed queued, running, accepted, compile error, wrong answer, and expired results. See the [browser judging verification](docs/015-judge0-browser-lifecycle-verified.md) for the observed payloads and expiry procedure.
+
 ## On-demand tutor hints
 
 Apply the latest Alembic migration. After a student chooses a level, send `POST /api/v1/problems/{problem_id}/hints` with `credentials: "include"`. Levels 1–3 each return one hint. Keep the hint request behind a student action, including after a failed submission.
@@ -171,7 +173,7 @@ Likely integration issues to check as the planned services are added include:
 ## Implementation status
 
 - **Implemented in source:** FastAPI starter, catalog and auth, judging migrations, Judge0 adapter and queue worker, and owner-scoped run and submission results.
-- **Pending integration:** frontend sign-in, Monaco Run and Submit controls, reviewed course content, and live verification with Google, PostgreSQL, and the chosen Judge0 instance.
+- **Pending integration:** reviewed course content and verification with Google sign-in and the Judge0 instance selected for student traffic.
 - **Implemented in source for Phase 3:** attempt history, solved status, hint counts, topic progress, rule-based recommendations, and explicit hint levels with authored guidance and a general fallback.
 - **Pending for Phase 3:** reviewed problem hints, frontend integration and live verification, model selection and integration, and training data review.
 - **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and student-data retention requirements.

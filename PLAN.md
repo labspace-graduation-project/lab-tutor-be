@@ -46,7 +46,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Verify that Run sends only visible examples using a sample program that would fail on every private fixture.
 - [ ] Verify runtime errors, timeouts, provider failures, and worker restarts on the selected instance.
 - [x] Verify that a second account cannot retrieve another account's attempt and that the API exposes aggregate hidden results for the owner.
-- [ ] Verify browser responses and routine logs during live judging for hidden case details, source, and credentials.
+- [x] Verify [the browser judging lifecycle](docs/015-judge0-browser-lifecycle-verified.md) against real Judge0 with synthetic data. Observe queued, running, accepted, compile error, wrong answer, and expired attempts. Inspect browser payloads and routine logs for hidden case details, source, and credentials.
 
 ## Phase 3 · Progress, recommendations, and tutor (weeks 7–8)
 
