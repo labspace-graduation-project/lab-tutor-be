@@ -170,7 +170,7 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 ## Tests and checks
 
-Install `requirements-dev.txt` and run `python -m pytest` from the repository root. The suite in `tests/` covers the judging verdict logic (with a fake Judge0, no network or database) and the recommendation rules. It does not yet cover API routes, ownership checks, or the database layer. No linter or formatter is configured.
+Install `requirements-dev.txt` and run `python -m pytest` from the repository root. The suite in `tests/` covers the judging verdict logic (with a fake Judge0) and the recommendation rules. API tests start a throwaway `postgres:18` container on `127.0.0.1:55432`, apply the migrations, and exercise judging routes: authentication and origin checks, attempt ownership, queue limits, visible-only Run versus hidden-case Submit, and hidden data and source never appearing in responses. They need a running Docker engine and skip if Docker is unavailable. They never touch your `.env` database. Auth, catalog, progress, and tutor routes are not yet covered. No linter or formatter is configured.
 
 ## Common problems to plan for
 
