@@ -1,4 +1,10 @@
-﻿# Implementation checklist
+# Implementation checklist
+
+## Broader product direction (future scope)
+
+The long-term goal is a tutoring platform for multiple subjects, not a school/class-management system. Students choose subjects and learn through paths, lessons, practice activities, and projects, with an AI tutor that helps them reason through challenges and feedback without immediately supplying answers. Shared capabilities may eventually include subject and path catalogs, activity/project definitions, student submissions and practice history, tutor conversations and progressive hints, progress, skill levels, milestone badges, and explainable next-practice recommendations.
+
+Different subjects may need different activity types and evaluators. DSA code may be checked against visible and hidden tests through Judge0; a Flutter app challenge may need UI tests, behavior checks, or screen comparisons; other work may need quizzes or rubrics. Keep evaluators suitable to the activity and do not rely on AI alone for correctness decisions. Protect student submissions, hidden tests, credentials, and model secrets. The current MVP and implemented API remain focused on DSA and C/C++; do not claim generic activity support, Flutter checking, skill mastery levels, or badge awards exist. Add abstractions for a second activity type when its scope is concrete, while preserving the working DSA flow.
 
 A checked item is implemented in this backend repository or confirmed by the project owner. Live verification and work in the separate frontend repository have their own checklist items. See [README.md](README.md) for setup and the current API contract.
 
@@ -46,7 +52,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Verify that Run sends only visible examples using a sample program that would fail on every private fixture.
 - [ ] Verify runtime errors, timeouts, provider failures, and worker restarts on the selected instance.
 - [x] Verify that a second account cannot retrieve another account's attempt and that the API exposes aggregate hidden results for the owner.
-- [ ] Verify browser responses and routine logs during live judging for hidden case details, source, and credentials.
+- [x] Verify [the browser judging lifecycle](docs/015-judge0-browser-lifecycle-verified.md) against real Judge0 with synthetic data. Observe queued, running, accepted, compile error, wrong answer, and expired attempts. Inspect browser payloads and routine logs for hidden case details, source, and credentials.
 
 ## Phase 3 · Progress, recommendations, and tutor (weeks 7–8)
 

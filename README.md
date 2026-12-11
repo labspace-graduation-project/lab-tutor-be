@@ -1,6 +1,17 @@
 # lab-tutor-be
 
-Backend for a planned Data Structures and Algorithms programming-lab website. Students will browse course topics and problems, run visible examples, submit code to the full test suite, track progress, request hint levels, and receive explainable practice recommendations.
+Backend for the current Data Structures and Algorithms tutoring-lab MVP. The product is a tutoring platform, not a school administration or class-management system. Students should be able to choose subjects and learn through paths, lessons, practice activities, and projects, with an AI tutor that guides understanding and feedback without giving away answers immediately.
+
+The long-term direction includes multiple subjects, shared learning and progress capabilities, skill levels, milestone badges, and explainable recommendations. Activities and evaluation must fit the subject: DSA code can be checked against visible and hidden tests; a Flutter app challenge may need UI or behavior checks and possibly screen comparisons; other subjects may use projects, quizzes, or rubrics. These are product goals, not claims about implemented support. The current MVP and evaluator remain focused on DSA and C/C++; cross-subject activity support, Flutter evaluation, skill mastery levels, and badges are future work.
+
+Correctness should be decided by suitable tests or rubrics for the activity, not by an AI model alone. Keep submitted source and hidden tests private, route untrusted code only through an isolated judging service, and keep credentials and model secrets server-side.
+
+## Product scope and implementation status
+
+- **Long-term vision:** a multi-subject tutoring platform with subject catalogs and learning paths, lessons, activities and projects, subject-appropriate evaluators, tutor conversations and progressive hints, progress, skill levels, milestone badges, and explainable next-practice recommendations.
+- **Current MVP:** DSA programming labs with C/C++ submissions, visible-example runs, full-suite evaluation through Judge0, student-triggered progressive hints, and basic progress and recommendations. The selected production judging service and model strategy still require review.
+- **Implemented and verified in this backend:** see [Implementation status](#implementation-status) and the API sections below for source-backed catalog, authentication, judging, hint, progress, and recommendation behavior. Some live checks use synthetic development content and do not establish production readiness.
+- **Planned or undecided:** generic multi-subject activity support, Flutter evaluation, mastery-based skill levels, badges, reviewed release content, production provider choices and reviews, tutor model selection/serving, training-data review, hosting, and student-data retention.
 
 ## What exists now
 
@@ -100,6 +111,8 @@ Both POSTs accept JSON with `problem_id`, `language` (`c` or `cpp`), and `source
 
 The queue accepts up to six attempts per user and 30 overall in the previous minute, with at most three active attempts per user and 40 overall. Queued work expires after ten minutes. The worker clears source from the queue when it claims an attempt or cleans up an expired entry. It runs provider work sequentially and expires interrupted attempts to `judging_error` without automatically repeating provider requests. Before release, review provider isolation, quotas, and source and test-data retention, including backups.
 
+Chrome exercised the real frontend, FastAPI, PostgreSQL, worker, and public Judge0 with a disposable test course. The frontend displayed queued, running, accepted, compile error, wrong answer, and expired results. See the [browser judging verification](docs/015-judge0-browser-lifecycle-verified.md) for the observed payloads and expiry procedure.
+
 ## On-demand tutor hints
 
 Apply the latest Alembic migration. After a student chooses a level, send `POST /api/v1/problems/{problem_id}/hints` with `credentials: "include"`. Levels 1–3 each return one hint. Keep the hint request behind a student action, including after a failed submission.
@@ -171,7 +184,7 @@ Likely integration issues to check as the planned services are added include:
 ## Implementation status
 
 - **Implemented in source:** FastAPI starter, catalog and auth, judging migrations, Judge0 adapter and queue worker, and owner-scoped run and submission results.
-- **Pending integration:** frontend sign-in, Monaco Run and Submit controls, reviewed course content, and live verification with Google, PostgreSQL, and the chosen Judge0 instance.
+- **Pending integration:** reviewed course content and verification with Google sign-in and the Judge0 instance selected for student traffic.
 - **Implemented in source for Phase 3:** attempt history, solved status, hint counts, topic progress, rule-based recommendations, and explicit hint levels with authored guidance and a general fallback.
 - **Pending for Phase 3:** reviewed problem hints, frontend integration and live verification, model selection and integration, and training data review.
 - **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and student-data retention requirements.
