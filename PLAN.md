@@ -20,8 +20,11 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Publish the starter to `main` and use `develop` for feature work.
 - [x] Set the local frontend origin to `http://localhost:3000`.
 - [x] Agree on the [first five Arrays problems](docs/006-first-five-array-problems.md) for the Data Structures and Algorithms course.
-- [ ] Confirm whether launch includes additional problems, agree on the release authoring and import process, and assign content review.
+- [x] Confirm the [first five Arrays problems as the launch set](docs/018-first-release-agreements.md).
+- [ ] Agree on the release authoring and import process and assign content review.
+- [x] Choose [separate Docker services and self-hosted Judge0](docs/018-first-release-agreements.md).
 - [ ] Confirm production hosting, domains, secrets management, and who owns frontend integration and deployment.
+- [x] Record the [owner's student record access, retention, and deletion requirements](docs/018-first-release-agreements.md).
 - [ ] Agree with the university on student data access, retention, and deletion, including submissions, hint records, and provider copies.
 
 ## Phase 1 · Core data and authentication (weeks 2–3)
@@ -49,7 +52,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Add a server-side Judge0 adapter with explicit C and C++ language IDs, bounded polling, network disabled, and fixed CPU, wall time, memory, and file limits.
 - [x] Add a separate worker process that claims queued work, drops source from the queue upon claim, compares output against server-side answers, and expires interrupted attempts without automatic replay.
 - [x] Add owner-only `GET /api/v1/submissions/{attempt_id}` for both operation types. Return bounded visible stdout and aggregate hidden counts.
-- [ ] Select a Judge0 instance and confirm the C and C++ compiler versions, active language IDs, execution limits, quotas, privacy, retention, and service guarantees. A managed instance is the proposed starting point.
+- [ ] Provision the self-hosted Judge0 instance and confirm the C and C++ compiler versions, active language IDs, execution limits, quotas, isolation, and retention.
 - [x] Load visible examples and private cases for the five development problems through a transactional import.
 - [ ] Review visible examples and hidden tests for release before loading them into the release database.
 - [x] Connect Monaco and the frontend Run, Submit, polling, and result views. Render stdout as plain text.
