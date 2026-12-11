@@ -87,13 +87,17 @@ def submit_attempt(
     db: Database, user: User, payload: CodeRequest, kind: Literal["run", "submission"], response: Response
 ) -> AttemptResponse:
     try:
-        get_settings().judge_language_ids()
+        settings = get_settings()
+        settings.judge_language_ids()
     except ValueError:
         raise HTTPException(status_code=503, detail="Judging is not configured") from None
     if catalog.get_problem(db, payload.problem_id) is None:
         raise HTTPException(status_code=404, detail="Problem not found")
     try:
-        attempt = judging.enqueue(db, user.id, payload.problem_id, kind, payload.language, payload.source_code)
+        attempt = judging.enqueue(
+            db, user.id, payload.problem_id, kind, payload.language, payload.source_code,
+            track_tutor_feedback=settings.qwen_cpp_pilot and payload.language == "cpp",
+        )
     except judging.QueueLimitExceeded:
         raise HTTPException(status_code=429, detail="Judging queue limit reached", headers={"Retry-After": "60"}) from None
     public_result = attempt_response(attempt)

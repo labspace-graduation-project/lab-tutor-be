@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     frontend_origin: str = "http://localhost:3000"
     session_cookie_secure: bool = True
+    qwen_cpp_pilot: bool = False
     smtp_host: str | None = None
     smtp_port: int = Field(default=465, ge=1, le=65535)
     smtp_security: Literal["ssl", "starttls"] = "ssl"
@@ -70,6 +71,8 @@ class Settings(BaseSettings):
             raise ValueError("FRONTEND_ORIGIN must be an HTTPS origin or a local HTTP origin.")
         if not self.session_cookie_secure and not local_http:
             raise ValueError("An insecure session cookie is allowed only for a local HTTP origin.")
+        if self.qwen_cpp_pilot and not local_http:
+            raise ValueError("The Qwen C++ pilot requires a loopback HTTP frontend origin.")
         return self
 
     def postgres_url(self) -> URL:

@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin
@@ -20,6 +20,8 @@ class HintRequest(CreatedAtMixin, Base):
     __tablename__ = "hint_requests"
     __table_args__ = (
         CheckConstraint("level BETWEEN 1 AND 3", name="ck_hint_requests_level"),
+        CheckConstraint("quota_slot BETWEEN 1 AND 10", name="ck_hint_requests_quota_slot"),
+        UniqueConstraint("user_id", "problem_id", "quota_slot", name="uq_hint_requests_problem_slot"),
         Index("ix_hint_requests_user_created", "user_id", "created_at"),
         Index("ix_hint_requests_created_at", "created_at"),
     )
@@ -28,3 +30,4 @@ class HintRequest(CreatedAtMixin, Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"))
     level: Mapped[int]
+    quota_slot: Mapped[int | None]
