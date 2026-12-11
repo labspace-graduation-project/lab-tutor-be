@@ -217,6 +217,8 @@ def seed_first_lab(db: Session) -> int:
             for level, hint in enumerate(spec.hints, start=1)
         )
         imported += 1
+    db.flush()
+    db.execute(text("SELECT platform_import_missing_dsa_catalog()"))
     return imported
 
 
