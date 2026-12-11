@@ -91,3 +91,14 @@ def test_authored_and_fallback_hints_do_not_use_quota(client, problem_id, make_u
     token = make_user("a")
     res = client.post(f"/api/v1/problems/{problem_id}/hints", json={"level": 2}, cookies={COOKIE: token})
     assert res.status_code == 200 and res.json()["source"] == "fallback" and "quota_remaining" not in res.json()
+
+
+def test_request_id_is_ignored_when_the_pilot_does_not_apply(client, problem_id, make_user, pilot):
+    token, key = make_user("a"), str(uuid4())
+    assert hint(client, token, problem_id, request_id=key).json()["source"] == "qwen"
+    # A C hint is not a code hint, so it must never replay the saved Qwen reply.
+    plain = client.post(
+        f"/api/v1/problems/{problem_id}/hints",
+        json={"level": 1, "language": "c", "request_id": key}, cookies={COOKIE: token},
+    )
+    assert plain.status_code == 200 and plain.json()["source"] == "fallback"
