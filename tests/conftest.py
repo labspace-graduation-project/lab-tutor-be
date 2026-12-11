@@ -17,6 +17,9 @@ os.environ.update(
     FRONTEND_ORIGIN=ORIGIN,
     SESSION_COOKIE_SECURE="false",
     QWEN_CPP_PILOT="false",
+    GOOGLE_CLIENT_ID="test-client",
+    SMTP_HOST="smtp.invalid",
+    SMTP_FROM="noreply@example.com",
     JUDGE0_BASE_URL="https://judge0.invalid",
     JUDGE0_AUTH_MODE="judge0",
     JUDGE0_C_LANGUAGE_ID="103",
@@ -67,7 +70,7 @@ def db(database):
         yield session
     with get_engine().begin() as conn:
         conn.execute(text(
-            "TRUNCATE judging_attempts, hidden_tests, visible_examples, problems, topics, courses, "
+            "TRUNCATE hint_requests, email_auth_tokens, judging_attempts, hidden_tests, visible_examples, problems, topics, courses, "
             "browser_sessions, users, login_rate_counters RESTART IDENTITY CASCADE"
         ))
 
