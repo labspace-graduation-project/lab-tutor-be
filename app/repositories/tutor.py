@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import UUID
 
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
@@ -28,17 +29,37 @@ def next_quota_slot(db: Session, user_id: int, problem_id: int) -> int:
     return last_slot + 1
 
 
+class RequestKeyConflict(Exception):
+    pass
+
+
+def saved_reply(db: Session, user_id: int, request_id: UUID, problem_id: int, level: int) -> HintRequest | None:
+    saved = db.scalar(select(HintRequest).where(HintRequest.user_id == user_id, HintRequest.request_id == request_id))
+    if saved is not None and (saved.problem_id, saved.level) != (problem_id, level):
+        raise RequestKeyConflict
+    return saved
+
+
 def record_request(
     db: Session, user_id: int, problem_id: int, level: int, *, code_hint: bool = False,
-) -> int | None:
+    request_id: UUID | None = None, reply: str | None = None, reply_source: str | None = None,
+) -> tuple[int | None, str | None, str | None]:
+    """Return (quota_remaining, reply, source); a retried request_id returns the saved reply and no new slot."""
     # Other API processes must see this insert before claiming another slot.
     db.execute(text("SELECT pg_advisory_xact_lock(429541302)"))
+    if request_id is not None:
+        saved = saved_reply(db, user_id, request_id, problem_id, level)
+        if saved is not None:
+            return CODE_HINT_QUOTA - saved.quota_slot, saved.reply, saved.reply_source
     check_request_limit(db, user_id)
     slot = next_quota_slot(db, user_id, problem_id) if code_hint else None
+    keyed = request_id is not None and code_hint
     db.add(HintRequest(
         user_id=user_id, problem_id=problem_id, level=level, quota_slot=slot, created_at=func.clock_timestamp(),
+        request_id=request_id if keyed else None, reply=reply if keyed else None,
+        reply_source=reply_source if keyed else None,
     ))
-    return CODE_HINT_QUOTA - slot if slot is not None else None
+    return (CODE_HINT_QUOTA - slot if slot is not None else None), reply, reply_source
 
 
 def check_request_limit(db: Session, user_id: int) -> None:
