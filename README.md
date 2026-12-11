@@ -93,6 +93,10 @@ Usernames are case-insensitive and accept 3–32 ASCII letters, digits, or under
 | `POST /api/v1/auth/password/setup/email` | While signed into a Google account, send `email` to receive a code tied to that Lab Tutor user. Returns `202`. |
 | `POST /api/v1/auth/password/setup` | While signed in, send `username`, `password`, the emailed code as `email_token`, and a new Google ID token as `credential`. The Google subject must match the signed-in account and the token must be issued within the previous five minutes. Returns the updated profile and rotates the current session. |
 
+### Link Google
+
+`POST /api/v1/auth/google/link` takes a Google ID token as `credential` while signed in to a password account that has no Google account yet. The token must be issued within the previous five minutes. It returns the profile and keeps the user's ID, session, submissions, and progress. Later Google sign-ins reach the same account. It returns `409` if the account already has a Google account or that Google account belongs to another user, and `401` for an invalid or stale token.
+
 ### Forgot password
 
 | Route | Request and result |
@@ -158,7 +162,7 @@ Students can reopen their tutor conversations and continue them across signed-in
 
 Record user actions and automated domain changes such as judge status transitions in `audit_events`. Each event stores the actor type, actor when available, target, action, affected field names, and time. Keep credentials, secrets, student source code, and private test values out of audit events.
 
-A signed-in password-first user will be able to link a verified Google identity to their existing account and keep using password sign-in. Verify both the user's existing session and Google identity before linking. Forgot password is implemented; see [Forgot password](#forgot-password).
+Linking a Google account to a password account is implemented; see [Link Google](#link-google). Forgot password is implemented; see [Forgot password](#forgot-password).
 
 ## Planned configuration
 

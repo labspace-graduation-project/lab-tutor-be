@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.auth import (
-    AuthSettings, CurrentUser, Database, GoogleCredential, Profile, auth_body, auth_request_schema,
+    AuthSettings, CurrentUser, Database, GoogleCredential, GoogleLogin, Profile, auth_body, auth_request_schema,
     require_frontend_origin, start_session, verify_google,
 )
 from app.core.config import Settings
@@ -246,3 +246,34 @@ def reset_password(
     auth.finish_password_reset(db, user, hasher.hash(body.password), datetime.now(timezone.utc))
     db.commit()
     return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/google/link", response_model=Profile, openapi_extra=auth_request_schema(GoogleLogin))
+def link_google(
+    body: Annotated[GoogleLogin, Depends(auth_body(GoogleLogin))],
+    response: Response, user: CurrentUser, settings: AuthSettings, db: Database,
+) -> Profile:
+    response.headers["Cache-Control"] = "no-store"
+    if user.google_subject is not None:
+        raise HTTPException(status_code=409, detail="A Google account is already linked")
+    identity = verify_google(body.credential, settings)
+    if not 0 <= datetime.now(timezone.utc).timestamp() - identity.issued_at <= GOOGLE_FRESHNESS_SECONDS:
+        raise HTTPException(status_code=401, detail="Confirm the Google account again")
+
+    user = db.scalar(
+        select(User).where(User.id == user.id, User.active.is_(True))
+        .with_for_update().execution_options(populate_existing=True)
+    )
+    if user is None:
+        raise HTTPException(status_code=403, detail="Account unavailable")
+    if user.google_subject is not None:
+        raise HTTPException(status_code=409, detail="A Google account is already linked")
+    user.google_subject = identity.subject
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="That Google account belongs to another user") from None
+    profile = Profile.model_validate(user)
+    db.commit()
+    return profile
