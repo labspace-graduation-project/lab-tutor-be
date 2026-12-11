@@ -61,7 +61,7 @@ def hint_context(level: int, statement: str, source_code: str, feedback: list[di
     )
 
 
-def generate_hint(level: int, context: str, source_code: str, feedback: list[dict]) -> str:
+def fetch_hint(level: int, context: str, feedback: list[dict]) -> str:
     if len(context) > MAX_CONTEXT_CHARS:
         raise AiHintUnavailable
     # The notebook's diagnostic cue expects a failing test. Its cause-guiding
@@ -90,21 +90,31 @@ def generate_hint(level: int, context: str, source_code: str, feedback: list[dic
         raise AiHintUnavailable from None
     if not isinstance(data, dict) or not isinstance(data.get("hint"), str):
         raise AiHintUnavailable
-    hint = data["hint"].strip()
-    if (
-        not 10 <= len(hint) <= 600
-        or not THAI_TEXT.search(hint)
-        or CODE_PATTERN.search(hint)
-        or any(not char.isprintable() and char not in "\n\r\t" for char in hint)
-    ):
-        raise AiHintUnavailable
+    return data["hint"].strip()
+
+
+def generate_hint(level: int, context: str, source_code: str, feedback: list[dict]) -> str:
+    hint = fetch_hint(level, context, feedback)
+    validate_hint(hint, level, source_code, feedback)
+    return hint
+
+
+def validate_hint(hint: str, level: int, source_code: str, feedback: list[dict]) -> None:
+    """Raise AiHintUnavailable unless the model reply is safe and grounded enough to show."""
+    if not 10 <= len(hint) <= 600:
+        raise AiHintUnavailable("length")
+    if not THAI_TEXT.search(hint):
+        raise AiHintUnavailable("not-thai")
+    if CODE_PATTERN.search(hint):
+        raise AiHintUnavailable("code-like-text")
+    if any(not char.isprintable() and char not in "\n\r\t" for char in hint):
+        raise AiHintUnavailable("control-characters")
     lines = {int(line) for line in LINE_REFERENCE.findall(hint)}
     examples = {int(example) for example in EXAMPLE_REFERENCE.findall(hint)}
     visible_examples = {result["visible_example"] for result in feedback}
     if any(not 1 <= line <= source_code.count("\n") + 1 for line in lines) or examples - visible_examples:
-        raise AiHintUnavailable
+        raise AiHintUnavailable("invented-line-or-example")
     if level == 2 and not (lines or examples or SPECIFIC_INPUT.search(hint)):
         editor_identifiers = set(IDENTIFIER.findall(source_code)) - COMMON_CPP_TOKENS
         if editor_identifiers.isdisjoint(IDENTIFIER.findall(hint)):
-            raise AiHintUnavailable
-    return hint
+            raise AiHintUnavailable("level-2-not-grounded")
