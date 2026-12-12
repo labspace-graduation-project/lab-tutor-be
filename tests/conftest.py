@@ -122,6 +122,7 @@ def make_problem(db):
         db.flush()
         db.add(VisibleExample(problem_id=problem.id, position=1, input="1 2", expected_output="3"))
         db.add(HiddenTest(problem_id=problem.id, position=1, input="SECRET-IN", expected_output="SECRET-OUT"))
+        db.flush()  # raw SQL does not autoflush, and the import copies these rows
         db.execute(text("SELECT platform_import_missing_dsa_catalog()"))
         db.commit()
         return problem.id
@@ -152,3 +153,15 @@ def make_user(db):
         return token
 
     return make
+
+
+@pytest.fixture
+def import_catalog(db):
+    """Publish legacy rows into the v2 catalog the way the migration function does."""
+    from sqlalchemy import text
+
+    def run():
+        db.execute(text("SELECT platform_import_missing_dsa_catalog()"))
+        db.commit()
+
+    return run
