@@ -2,6 +2,9 @@ from sqlalchemy import Integer, text
 from sqlalchemy.orm import Session
 
 
+# The only revision the public catalog serves, and so the only one students can attempt.
+REVISION_NO = 1
+
 PUBLISHED_COURSES = """
     FROM learning_paths AS path
     JOIN subjects AS subject ON subject.id = path.subject_id

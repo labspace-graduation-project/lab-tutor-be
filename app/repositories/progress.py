@@ -1,16 +1,14 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.models.catalog import Course, Problem, Topic
-from app.models.judging import Attempt
+from app.models.practice import PracticeAttempt
 from app.models.tutor import HintRequest
 from app.repositories import platform_catalog
-
-
-PRACTICE_FAILURES = ("wrong_answer", "time_limit", "compile_error", "runtime_error")
+from app.repositories.judging import STATUS_SQL
 
 
 @dataclass(frozen=True)
@@ -28,28 +26,27 @@ class ProblemActivity:
 
 
 def recent_attempts(db: Session, user_id: int, limit: int, offset: int):
-    return db.execute(
-        select(
-            Attempt.id, Attempt.problem_id, Attempt.kind, Attempt.language,
-            Attempt.status, Attempt.created_at, Attempt.deadline_at,
-        )
-        .where(Attempt.user_id == user_id)
-        .order_by(Attempt.created_at.desc(), Attempt.id.desc())
-        .limit(limit)
-        .offset(offset)
-    ).all()
+    return db.execute(text(f"""
+        SELECT a.id, a.unit_id AS problem_id, a.mode::text AS kind, a.runtime_key AS language,
+               {STATUS_SQL} AS status, a.created_at, a.deadline_at
+        FROM practice_attempts a
+        WHERE a.user_id = :user_id
+        ORDER BY a.created_at DESC, a.id DESC
+        LIMIT :limit OFFSET :offset
+    """), {"user_id": user_id, "limit": limit, "offset": offset}).all()
 
 
 def problem_activity(db: Session, user_id: int, course_id: int | None) -> list[ProblemActivity]:
+    # A needs_work outcome is a student verdict; judging failures are neither a pass nor a failure.
     submissions = (
         select(
-            Attempt.problem_id,
+            PracticeAttempt.unit_id.label("problem_id"),
             func.count().label("total"),
-            func.max(Attempt.created_at).filter(Attempt.status == "accepted").label("last_accepted"),
-            func.max(Attempt.created_at).filter(Attempt.status.in_(PRACTICE_FAILURES)).label("last_failed"),
+            func.max(PracticeAttempt.created_at).filter(PracticeAttempt.outcome == "passed").label("last_accepted"),
+            func.max(PracticeAttempt.created_at).filter(PracticeAttempt.outcome == "needs_work").label("last_failed"),
         )
-        .where(Attempt.user_id == user_id, Attempt.kind == "submission")
-        .group_by(Attempt.problem_id)
+        .where(PracticeAttempt.user_id == user_id, PracticeAttempt.mode == "submission")
+        .group_by(PracticeAttempt.unit_id)
         .subquery()
     )
     hints = (

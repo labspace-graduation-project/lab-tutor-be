@@ -21,6 +21,8 @@ class HiddenTest(RecordTimestampsMixin, Base):
     expected_output: Mapped[str] = mapped_column(Text)
 
 
+# Legacy attempts. Judging and progress read and write practice_attempts since 0013; this table is
+# kept (read-only) until the legacy tables are retired.
 class Attempt(RecordTimestampsMixin, Base):
     __tablename__ = "judging_attempts"
     __table_args__ = (

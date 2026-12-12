@@ -8,7 +8,6 @@ from app.api.auth import CurrentUser, Database, require_frontend_origin
 from app.core.config import get_settings
 from app.integrations.judge0 import Verdict
 from app.models.auth import User
-from app.models.judging import Attempt
 from app.repositories import catalog, judging
 
 
@@ -67,8 +66,7 @@ async def read_code(request: Request) -> CodeRequest:
     return payload
 
 
-def attempt_response(attempt: Attempt) -> AttemptResponse:
-    status = judging.effective_status(attempt.status, attempt.deadline_at)
+def attempt_response(attempt: judging.AttemptView) -> AttemptResponse:
     hidden = None
     if attempt.kind == "submission" and attempt.hidden_total is not None and attempt.hidden_passed is not None:
         hidden = HiddenSummary(total=attempt.hidden_total, passed=attempt.hidden_passed)
@@ -77,7 +75,7 @@ def attempt_response(attempt: Attempt) -> AttemptResponse:
         problem_id=attempt.problem_id,
         kind=attempt.kind,
         language=attempt.language,
-        status=status,
+        status=attempt.status,
         visible_results=[VisibleResult.model_validate(row) for row in attempt.visible_results or []],
         hidden_summary=hidden,
     )

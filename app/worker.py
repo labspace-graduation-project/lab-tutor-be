@@ -1,7 +1,5 @@
 import logging
-from dataclasses import dataclass
 from time import sleep
-from uuid import UUID
 
 from requests import Session as HTTPSession
 from sqlalchemy.orm import Session
@@ -17,39 +15,25 @@ from app.services.judging import Outcome, judge_cases
 logger = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class Work:
-    id: UUID
-    problem_id: int
-    kind: str
-    language: str
-    source: str
+Work = judging.Work
 
 
 def take_work() -> Work | None:
     with Session(get_engine()) as db, db.begin():
         judging.expire_attempts(db)
-        attempt = judging.claim_next(db)
-        if attempt is None:
-            return None
-        if attempt.source_code is None:
-            attempt.status = "judging_error"
-            return None
-        work = Work(attempt.id, attempt.problem_id, attempt.kind, attempt.language, attempt.source_code)
-        attempt.source_code = None
-        return work
+        return judging.claim_next(db)
 
 
 def execute(judge: Judge0, work: Work) -> Outcome:
     with Session(get_engine()) as db:
         if catalog.get_problem(db, work.problem_id) is None:
             return Outcome("judging_error", [])
-        visible = [tuple(row) for row in judging.load_visible_cases(db, work.problem_id)]
-        hidden = []
-        if work.kind == "submission":
-            hidden = [tuple(row) for row in judging.load_hidden_cases(db, work.problem_id)]
-            if not hidden:
-                return Outcome("judging_error", [])
+        cases = judging.load_cases(db, work.problem_id, work.revision_no, work.kind)
+    if cases is None:
+        return Outcome("judging_error", [])
+    visible, hidden = cases
+    if work.kind == "submission" and not hidden:
+        return Outcome("judging_error", [])
     return judge_cases(judge, work.language, work.source, visible, hidden)
 
 
