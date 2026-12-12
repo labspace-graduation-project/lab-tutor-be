@@ -177,7 +177,7 @@ A small pytest suite covers the publication rule and the code-hint contract. It 
 .venv/bin/python -m pytest
 ```
 
-No linter is configured. Do not report test results until the commands have actually been run.
+GitHub Actions runs the same suite on pull requests and on `develop` (`.github/workflows/tests.yml`, with a PostgreSQL service). No linter is configured. Do not report test results until the commands have actually been run.
 
 ## Common problems to plan for
 
