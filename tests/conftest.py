@@ -81,7 +81,7 @@ def db(database):
     with get_engine().begin() as conn:
         # Keep the seeded DSA subject row; the catalog import expects it.
         conn.execute(text(
-            "TRUNCATE hint_requests, judging_attempts, hidden_tests, visible_examples, problem_hints, "
+            "TRUNCATE hint_requests, email_auth_tokens, login_rate_counters, judging_attempts, hidden_tests, visible_examples, problem_hints, "
             "learning_unit_revisions, learning_unit_skills, learning_path_steps, learning_units, "
             "learning_paths, skills, problems, topics, courses, "
             "browser_sessions, users RESTART IDENTITY CASCADE"
