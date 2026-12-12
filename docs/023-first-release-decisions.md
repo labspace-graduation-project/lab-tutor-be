@@ -1,4 +1,4 @@
-# 022 - First release decisions: v1 first, managed Judge0, Gemini deferred
+# 023 - First release decisions: v1 first, managed Judge0, Gemini deferred
 
 Date: 2026-12-11
 Type: Decision
