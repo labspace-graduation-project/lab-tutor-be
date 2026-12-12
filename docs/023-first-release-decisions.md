@@ -9,7 +9,7 @@ The project owner decided to finish the DSA lab tutor (v1) before starting the m
 
 ## Context
 
-The public catalog reads the v2 tables while judging, progress, and hints read the legacy tables. `app/seed_first_lab.py` calls `platform_import_missing_dsa_catalog()`, so seeded content appears in both. Problems inserted by hand into the legacy tables appear in the public catalog only after that function runs. A first evaluation of the Qwen checkpoint ([021](021-qwen-hint-evaluation-harness.md)) rejected 4 of 6 level 2 hints.
+The public catalog reads the v2 tables while judging, progress, and hints read the legacy tables. `app/seed_first_lab.py` calls `platform_import_missing_dsa_catalog()`, so seeded content appears in both. Problems inserted by hand into the legacy tables appear in the public catalog only after that function runs. A first evaluation of the Qwen checkpoint ([022](022-qwen-hint-evaluation-harness.md)) rejected 4 of 6 level 2 hints.
 
 ## Outcome / Next steps
 
