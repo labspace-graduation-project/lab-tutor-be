@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import text
 
 from app.models.catalog import Course, Problem, Topic
 from app.models.judging import Attempt
@@ -29,6 +30,8 @@ def lab(db, problem_id):
 
     ids = {"easy": problem_id, "medium": add(base.topic_id, "Medium", "medium"), "sort": add(sorting.id, "Sort", "easy")}
     ids["course"] = base.course_id
+    db.flush()
+    db.execute(text("SELECT platform_import_missing_dsa_catalog()"))  # the catalog only serves problems present in v2
     db.commit()
     return ids
 

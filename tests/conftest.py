@@ -10,10 +10,12 @@ import pytest
 PORT = 55432
 PASSWORD = "test-only"
 ORIGIN = "http://localhost:3000"
+# Point TEST_DATABASE_URL at a throwaway PostgreSQL to skip Docker. The suite truncates its tables.
+DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or f"postgresql+psycopg://lab_tutor:{PASSWORD}@127.0.0.1:{PORT}/lab_tutor"
 
 # Set before app modules import so cached settings point at the throwaway database, not .env.
 os.environ.update(
-    DATABASE_URL=f"postgresql+psycopg://lab_tutor:{PASSWORD}@127.0.0.1:{PORT}/lab_tutor",
+    DATABASE_URL=DATABASE_URL,
     FRONTEND_ORIGIN=ORIGIN,
     SESSION_COOKIE_SECURE="false",
     QWEN_CPP_PILOT="false",
@@ -27,8 +29,19 @@ os.environ.update(
 )
 
 
+def _migrate():
+    from alembic import command
+    from alembic.config import Config
+
+    command.upgrade(Config("alembic.ini"), "head")
+
+
 @pytest.fixture(scope="session")
 def database():
+    if os.environ.get("TEST_DATABASE_URL"):
+        _migrate()
+        yield
+        return
     run = subprocess.run(
         ["docker", "run", "-d", "--rm", "-p", f"127.0.0.1:{PORT}:5432",
          "-e", "POSTGRES_DB=lab_tutor", "-e", "POSTGRES_USER=lab_tutor",
@@ -50,10 +63,7 @@ def database():
             time.sleep(1)
         else:
             pytest.fail("Postgres did not become ready")
-        from alembic import command
-        from alembic.config import Config
-
-        command.upgrade(Config("alembic.ini"), "head")
+        _migrate()
         yield
     finally:
         subprocess.run(["docker", "stop", container], capture_output=True)
@@ -69,12 +79,13 @@ def db(database):
     with Session(get_engine()) as session:
         yield session
     with get_engine().begin() as conn:
+        # Keep the seeded DSA subject row; the catalog import expects it.
         conn.execute(text(
-            "TRUNCATE hint_requests, email_auth_tokens, judging_attempts, hidden_tests, visible_examples, problems, topics, courses, "
-            "browser_sessions, users, login_rate_counters RESTART IDENTITY CASCADE"
+            "TRUNCATE hint_requests, email_auth_tokens, login_rate_counters, judging_attempts, hidden_tests, visible_examples, problem_hints, "
+            "learning_unit_revisions, learning_unit_skills, learning_path_steps, learning_units, "
+            "learning_paths, skills, problems, topics, courses, "
+            "browser_sessions, users RESTART IDENTITY CASCADE"
         ))
-        # The v2 catalog is derived from the legacy rows; the seeded DSA subject stays but is unpublished.
-        conn.execute(text("TRUNCATE learning_paths, skills, learning_units CASCADE"))
         conn.execute(text("UPDATE subjects SET published_at = NULL"))
 
 
@@ -89,26 +100,39 @@ def client(db):
 
 
 @pytest.fixture
-def problem_id(db):
+def make_problem(db):
+    """Create a published legacy problem and mirror it into the platform catalog like the seeder does."""
+    from sqlalchemy import text
+
     from app.models.catalog import Course, Problem, Topic, VisibleExample
     from app.models.judging import HiddenTest
 
-    course = Course(title="DSA", description="d", published=True)
-    db.add(course)
-    db.flush()
-    topic = Topic(course_id=course.id, name="Arrays")
-    db.add(topic)
-    db.flush()
-    problem = Problem(
-        course_id=course.id, topic_id=topic.id, title="Sum", statement="s", constraints="c",
-        difficulty="easy", starter_code_c="c", starter_code_cpp="cpp", published=True,
-    )
-    db.add(problem)
-    db.flush()
-    db.add(VisibleExample(problem_id=problem.id, position=1, input="1 2", expected_output="3"))
-    db.add(HiddenTest(problem_id=problem.id, position=1, input="SECRET-IN", expected_output="SECRET-OUT"))
-    db.commit()
-    return problem.id
+    def make(title: str = "Sum") -> int:
+        course = db.query(Course).first() or Course(title="DSA", description="d", published=True)
+        db.add(course)
+        db.flush()
+        topic = db.query(Topic).first() or Topic(course_id=course.id, name="Arrays")
+        db.add(topic)
+        db.flush()
+        problem = Problem(
+            course_id=course.id, topic_id=topic.id, title=title, statement="s", constraints="c",
+            difficulty="easy", starter_code_c="c", starter_code_cpp="cpp", published=True,
+        )
+        db.add(problem)
+        db.flush()
+        db.add(VisibleExample(problem_id=problem.id, position=1, input="1 2", expected_output="3"))
+        db.add(HiddenTest(problem_id=problem.id, position=1, input="SECRET-IN", expected_output="SECRET-OUT"))
+        db.flush()  # raw SQL does not autoflush, and the import copies these rows
+        db.execute(text("SELECT platform_import_missing_dsa_catalog()"))
+        db.commit()
+        return problem.id
+
+    return make
+
+
+@pytest.fixture
+def problem_id(make_problem):
+    return make_problem()
 
 
 @pytest.fixture
