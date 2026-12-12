@@ -32,7 +32,7 @@ def test_after_failure_prefers_same_topic_at_or_below_difficulty_then_revisit():
     ]
     result = recommend(problems)
     assert ids(result) == [2, 1, 4]
-    assert "unsuccessful" in result[0][1] and "Revisit" in result[1][1]
+    assert "ส่งคำตอบไม่ผ่าน" in result[0][1] and result[1][1].startswith("กลับไปลองข้อ P1")
 
 
 def test_after_success_builds_on_same_topic_next_difficulty():
@@ -44,9 +44,15 @@ def test_after_success_builds_on_same_topic_next_difficulty():
     ]
     result = recommend(problems)
     assert ids(result)[0] == 3
-    assert result[0][1].startswith("Build on")
+    assert result[0][1].startswith("ต่อยอด")
 
 
 def test_latest_failure_wins_over_older_one():
     problems = [problem(1, failed=NOW - timedelta(days=1)), problem(2, topic_id=2, failed=NOW), problem(3, topic_id=2)]
     assert ids(recommend(problems))[0] == 3
+
+
+def test_reason_names_difficulty_in_thai():
+    problems = [problem(1, "easy"), problem(2, "medium"), problem(3, "hard")]
+    reasons = [reason for _, reason in recommend(problems)]
+    assert [word in reason for word, reason in zip(("ง่าย", "ปานกลาง", "ยาก"), reasons)] == [True] * 3
