@@ -9,9 +9,27 @@ def catalog(problem_id, import_catalog):
     return problem_id
 
 
-def test_catalog_is_empty_until_content_is_imported(client, problem_id):
-    assert client.get("/api/v1/courses").json() == []
-    assert client.get(f"/api/v1/problems/{problem_id}").status_code == 404
+def test_catalog_is_empty_until_content_is_imported(client, db, import_catalog):
+    from app.models.catalog import Topic
+
+    course = Course(title="Late", description="d", published=True)
+    db.add(course)
+    db.flush()
+    topic = Topic(course_id=course.id, name="Arrays")
+    db.add(topic)
+    db.flush()
+    late = Problem(
+        course_id=course.id, topic_id=topic.id, title="Late", statement="s", constraints="c",
+        difficulty="easy", starter_code_c="c", starter_code_cpp="cpp", published=True,
+    )
+    db.add(late)
+    db.commit()
+    # Legacy rows alone are not public; only the v2 catalog is served.
+    assert [c["title"] for c in client.get("/api/v1/courses").json()] == []
+    assert client.get(f"/api/v1/problems/{late.id}").status_code == 404
+    import_catalog()
+    assert [c["title"] for c in client.get("/api/v1/courses").json()] == ["Late"]
+    assert client.get(f"/api/v1/problems/{late.id}").status_code == 200
 
 
 def test_public_catalog_needs_no_sign_in_and_lists_published_content(client, catalog):
