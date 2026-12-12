@@ -1,12 +1,13 @@
 """Opt-in checks against a real Judge0. Run with LIVE_JUDGE0=1; uses synthetic code and cases only.
 
 Defaults to the public Judge0 CE instance and language IDs from the README. Override with
-LIVE_JUDGE0_URL, LIVE_JUDGE0_C_ID and LIVE_JUDGE0_CPP_ID. Never point this at student data.
+LIVE_JUDGE0_URL, LIVE_JUDGE0_C_ID, LIVE_JUDGE0_CPP_ID, LIVE_JUDGE0_AUTH_MODE (judge0 or rapidapi) and LIVE_JUDGE0_API_KEY. Never point this at student data.
 """
 import os
 from time import monotonic
 
 import pytest
+from pydantic import AnyUrl, SecretStr
 from requests import Session
 
 from app.core.config import get_settings
@@ -24,9 +25,11 @@ ADD_CPP = "#include <iostream>\nint main(){int a,b;std::cin>>a>>b;std::cout<<a+b
 @pytest.fixture(scope="module")
 def judge():
     settings = get_settings().model_copy(update={
-        "judge0_base_url": os.environ.get("LIVE_JUDGE0_URL", "https://ce.judge0.com"),
+        "judge0_base_url": AnyUrl(os.environ.get("LIVE_JUDGE0_URL", "https://ce.judge0.com")),
         "judge0_c_language_id": int(os.environ.get("LIVE_JUDGE0_C_ID", "103")),
         "judge0_cpp_language_id": int(os.environ.get("LIVE_JUDGE0_CPP_ID", "105")),
+        "judge0_auth_mode": os.environ.get("LIVE_JUDGE0_AUTH_MODE", "judge0"),
+        "judge0_api_key": SecretStr(os.environ["LIVE_JUDGE0_API_KEY"]) if os.environ.get("LIVE_JUDGE0_API_KEY") else None,
     })
     with Session() as http:
         yield Judge0(http, settings)
