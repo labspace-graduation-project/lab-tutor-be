@@ -29,6 +29,7 @@ class HintSelection(BaseModel):
     language: Literal["c", "cpp"] | None = None
     source_code: str | None = Field(default=None, min_length=1, max_length=MAX_EDITOR_CHARS, repr=False)
     attempt_id: UUID | None = None
+    request_id: UUID | None = None  # Client-generated key; a retry with the same key reuses the saved reply.
 
 
 class HintResponse(BaseModel):
@@ -117,6 +118,14 @@ def request_hint(
             code = selection.source_code
             if not code or not code.strip() or "\x00" in code:
                 raise HTTPException(status_code=422, detail="Enter C++ code before requesting a hint")
+            if selection.request_id is not None:
+                saved = tutor.saved_reply(db, user_id, selection.request_id, problem_id, level)
+                if saved is not None:
+                    response.headers["Cache-Control"] = "no-store"
+                    return HintResponse(
+                        problem_id=problem_id, level=level, hint=saved.reply, source=saved.reply_source,
+                        quota_remaining=tutor.CODE_HINT_QUOTA - saved.quota_slot,
+                    )
             tutor.check_request_limit(db, user_id)
             tutor.next_quota_slot(db, user_id, problem_id)
             problem, _ = result
@@ -132,9 +141,14 @@ def request_hint(
             authored = tutor.authored_hint(db, problem_id, level)
             hint = authored or FALLBACK_HINTS[level]
             source = "authored" if authored else "fallback"
-        quota_remaining = tutor.record_request(db, user_id, problem_id, level, code_hint=use_qwen)
+        quota_remaining, hint, source = tutor.record_request(
+            db, user_id, problem_id, level, code_hint=use_qwen,
+            request_id=selection.request_id if use_qwen else None, reply=hint, reply_source=source,
+        )
     except tutor.HintLimitExceeded:
         raise HTTPException(status_code=429, detail="Hint request limit reached", headers={"Retry-After": "60"}) from None
+    except tutor.RequestKeyConflict:
+        raise HTTPException(status_code=409, detail="request_id was already used for a different hint") from None
     except tutor.HintQuotaExceeded:
         raise HTTPException(status_code=429, detail="AI hint quota exhausted for this problem") from None
     except qwen_tutor.AiHintUnavailable:

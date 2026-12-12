@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -22,6 +24,11 @@ class HintRequest(CreatedAtMixin, Base):
         CheckConstraint("level BETWEEN 1 AND 3", name="ck_hint_requests_level"),
         CheckConstraint("quota_slot BETWEEN 1 AND 10", name="ck_hint_requests_quota_slot"),
         UniqueConstraint("user_id", "problem_id", "quota_slot", name="uq_hint_requests_problem_slot"),
+        UniqueConstraint("user_id", "request_id", name="uq_hint_requests_request_id"),
+        CheckConstraint(
+            "(request_id IS NULL) = (reply IS NULL) AND (reply IS NULL) = (reply_source IS NULL)",
+            name="ck_hint_requests_reply_pair",
+        ),
         Index("ix_hint_requests_user_created", "user_id", "created_at"),
         Index("ix_hint_requests_created_at", "created_at"),
     )
@@ -31,3 +38,6 @@ class HintRequest(CreatedAtMixin, Base):
     problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"))
     level: Mapped[int]
     quota_slot: Mapped[int | None]
+    request_id: Mapped[UUID | None]
+    reply: Mapped[str | None] = mapped_column(String(600))
+    reply_source: Mapped[str | None] = mapped_column(String(10))
