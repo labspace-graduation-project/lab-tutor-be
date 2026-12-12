@@ -183,7 +183,16 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 ## Tests and checks
 
-Install `requirements-dev.txt` and run `python -m pytest` from the repository root. The suite in `tests/` covers the judging verdict logic (with a fake Judge0) and the recommendation rules. API tests start a throwaway `postgres:18` container on `127.0.0.1:55432`, apply the migrations, and exercise judging routes: authentication and origin checks, attempt ownership, queue limits, visible-only Run versus hidden-case Submit, and hidden data and source never appearing in responses. They need a running Docker engine and skip if Docker is unavailable. They never touch your `.env` database. Auth tests cover Google and password sign-in, sessions, recovery codes, password setup, password reset, and sign-in rate limits, with Google and SMTP faked. Progress tests cover history, progress, and recommendation routes. Catalog tests cover the public v2 catalog routes and hidden-data privacy. Tutor tests cover hint quotas and reply reuse. The real Judge0 and Qwen services are always faked. No linter or formatter is configured.
+A small pytest suite covers the publication rule and the code-hint contract. It needs PostgreSQL: it starts a throwaway `postgres:18` container through Docker, or uses `TEST_DATABASE_URL` if set (point it at a disposable database; the suite truncates its tables).
+
+```sh
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+```
+
+The suite also covers judging verdict logic (with a fake Judge0) and the recommendation rules. API tests exercise judging routes (authentication and origin checks, attempt ownership, queue limits, visible-only Run versus hidden-case Submit, and hidden data never appearing in responses), Google and password sign-in, sessions, recovery codes, password setup, password reset and sign-in rate limits (with Google and SMTP faked), and the history, progress and recommendation routes. Catalog tests cover the public v2 catalog routes and hidden-data privacy, and tutor tests cover hint quotas and reply reuse. The real Judge0 and Qwen services are always faked.
+
+GitHub Actions runs the same suite on pull requests and on `develop` (`.github/workflows/tests.yml`, with a PostgreSQL service). No linter is configured. Do not report test results until the commands have actually been run.
 
 ## Common problems to plan for
 
