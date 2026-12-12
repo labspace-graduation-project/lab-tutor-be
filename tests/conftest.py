@@ -81,7 +81,7 @@ def db(database):
     with get_engine().begin() as conn:
         # Keep the seeded DSA subject row; the catalog import expects it.
         conn.execute(text(
-            "TRUNCATE hint_requests, judging_attempts, hidden_tests, visible_examples, problem_hints, "
+            "TRUNCATE hint_requests, judging_attempts, attempt_check_results, practice_attempts, learner_unit_progress, hidden_tests, visible_examples, problem_hints, "
             "learning_unit_revisions, learning_unit_skills, learning_path_steps, learning_units, "
             "learning_paths, skills, problems, topics, courses, "
             "browser_sessions, users RESTART IDENTITY CASCADE"
@@ -122,6 +122,7 @@ def make_problem(db):
         db.flush()
         db.add(VisibleExample(problem_id=problem.id, position=1, input="1 2", expected_output="3"))
         db.add(HiddenTest(problem_id=problem.id, position=1, input="SECRET-IN", expected_output="SECRET-OUT"))
+        db.flush()  # raw SQL does not autoflush, and the import copies these rows
         db.execute(text("SELECT platform_import_missing_dsa_catalog()"))
         db.commit()
         return problem.id
