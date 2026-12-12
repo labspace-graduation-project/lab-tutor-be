@@ -80,7 +80,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [ ] Verify external training-data provenance, usage rights, privacy, quality, and evaluation splits. Obtain approval before any training on student submissions.
 - [x] Prepare the [Qwen tutor evaluation service](docs/011-qwen-tutor-evaluation-service.md) using the pinned notebook tokenizer and exported system prompt.
 - [x] Load Colab checkpoint 70 on a CUDA runtime and [verify a live Thai hint](docs/012-qwen-checkpoint-70-live-inference.md) using the notebook prompt and chat template.
-- [ ] Evaluate hint quality across all levels and representative student scenarios.
+- [ ] Evaluate hint quality across all levels and representative student scenarios. A repeatable harness and a first six-scenario run exist ([022](docs/022-qwen-hint-evaluation-harness.md)); human review and a larger reviewed scenario set are still needed.
 - [x] Agree on [three Qwen hint levels for the local C++ pilot](docs/013-local-qwen-cpp-pilot.md) and integrate them with FastAPI.
 - [ ] Review pilot hint quality and production hosting, privacy, and student integration readiness before release.
 
