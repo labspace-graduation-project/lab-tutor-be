@@ -59,7 +59,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Connect Monaco and the frontend Run, Submit, polling, and result views. Render stdout as plain text.
 - [x] Verify a C Run, a C++ full Submit, and a compile error through FastAPI, PostgreSQL, the standalone worker, and live Judge0 using synthetic development data.
 - [x] Verify that Run sends only visible examples using a sample program that would fail on every private fixture.
-- [ ] Verify runtime errors, timeouts, provider failures, and worker restarts on the selected instance.
+- [ ] Verify runtime errors, timeouts, provider failures, and worker restarts on the selected instance. Done on public Judge0 CE with synthetic code (`tests/test_live_judge0.py`) and on the database queue (expired and interrupted attempts); repeat on the instance chosen for students.
 - [x] Verify that a second account cannot retrieve another account's attempt and that the API exposes aggregate hidden results for the owner.
 - [x] Verify [the browser judging lifecycle](docs/015-judge0-browser-lifecycle-verified.md) against real Judge0 with synthetic data. Observe queued, running, accepted, compile error, wrong answer, and expired attempts. Inspect browser payloads and routine logs for hidden case details, source, and credentials.
 
