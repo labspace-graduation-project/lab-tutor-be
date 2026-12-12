@@ -113,7 +113,7 @@ def test_recommendations_after_failure_revisit_same_topic_with_reason(client, la
     recs = get(client, "/api/v1/me/recommendations", token).json()
     assert recs[0]["problem_id"] == lab["easy"]  # same topic, lower difficulty first
     assert all(r["reason"] for r in recs) and len(recs) <= 3
-    assert any(r["problem_id"] == lab["medium"] and r["reason"].startswith("Revisit") for r in recs)
+    assert any(r["problem_id"] == lab["medium"] and r["reason"].startswith("กลับไปลองข้อ") for r in recs)
 
 
 def test_recommendations_skip_solved_problems(client, lab, make_user, db):
