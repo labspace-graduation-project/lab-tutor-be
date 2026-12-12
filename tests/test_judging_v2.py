@@ -146,3 +146,38 @@ def test_reconcile_migration_imports_late_legacy_attempts_once(problem_id, make_
     assert db.scalar(text("SELECT count(*) FROM attempt_check_results")) == 2
     assert db.scalar(text("SELECT public_feedback::text FROM practice_attempts WHERE state = 'completed'")).count("extra") == 0
     assert db.scalar(text("SELECT completed_at IS NOT NULL FROM learner_unit_progress")) is True
+
+
+def test_tutor_sees_visible_feedback_only_for_the_exact_source(client, problem_id, make_user, db, monkeypatch):
+    from app.core.config import get_settings
+    from app.integrations import qwen_tutor
+    from app.main import app
+
+    pilot = get_settings().model_copy(update={"qwen_cpp_pilot": True})
+    app.dependency_overrides[get_settings] = lambda: pilot
+    monkeypatch.setattr("app.api.judging.get_settings", lambda: pilot)  # the judging route reads settings directly
+    contexts = []
+
+    def generate(level, context, code, feedback):
+        contexts.append((context, feedback))
+        return "A hint."
+
+    monkeypatch.setattr(qwen_tutor, "generate_hint", generate)
+    try:
+        token = make_user("a")
+        attempt = post(client, token, "runs", problem_id)
+        judge_one(FakeJudge(wrong=True))
+
+        def hint(source):
+            body = {"level": 1, "language": "cpp", "source_code": source, "attempt_id": attempt["id"]}
+            res = client.post(f"/api/v1/problems/{problem_id}/hints", json=body, cookies={COOKIE: token})
+            assert res.status_code == 200 and "SECRET" not in res.text
+
+        hint(CODE["source_code"])  # the exact source that was run
+        hint(CODE["source_code"] + " ")  # edited since: the old verdict no longer applies
+    finally:
+        app.dependency_overrides.clear()
+    (_, matched), (_, edited) = contexts
+    assert matched == [{"visible_example": 1, "status": "wrong_answer", "stdout_excerpt": "0"}]
+    assert edited == []
+    assert all("SECRET" not in str(context) for context, _ in contexts)
