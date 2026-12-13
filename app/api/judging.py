@@ -104,6 +104,9 @@ def submit_attempt(
         raise HTTPException(status_code=429, detail="Judging queue limit reached", headers={"Retry-After": "60"}) from None
     public_result = attempt_response(attempt)
     db.commit()
+    if settings.embedded_worker:
+        from app.worker import wake
+        wake.set()
     response.headers["Cache-Control"] = "no-store"
     response.headers["Location"] = f"/api/v1/submissions/{public_result.id}"
     return public_result

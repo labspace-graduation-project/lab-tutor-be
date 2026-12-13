@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:3000"
     session_cookie_secure: bool = True
     qwen_cpp_pilot: bool = False
+    embedded_worker: bool = False
     smtp_host: str | None = None
     smtp_port: int = Field(default=465, ge=1, le=65535)
     smtp_security: Literal["ssl", "starttls"] = "ssl"

@@ -1,5 +1,6 @@
 import logging
 from dataclasses import dataclass
+from threading import Event
 from time import sleep
 from uuid import UUID
 
@@ -53,7 +54,10 @@ def execute(judge: Judge0, work: Work) -> Outcome:
     return judge_cases(judge, work.language, work.source, visible, hidden)
 
 
-def main() -> None:
+wake = Event()
+
+
+def main(stop: Event | None = None) -> None:
     logging.basicConfig(level=logging.INFO)
     with HTTPSession() as http:
         try:
@@ -62,11 +66,18 @@ def main() -> None:
         except ValueError as exc:
             raise SystemExit(str(exc)) from None
 
-        while True:
+        while stop is None or not stop.is_set():
+            if stop is not None:
+                wake.wait()
+                if stop.is_set():
+                    return
+                wake.clear()
+            work = None
             try:
                 work = take_work()
                 if work is None:
-                    sleep(1)
+                    if stop is None:
+                        sleep(1)
                     continue
                 result = execute(judge, work)
                 with Session(get_engine()) as db, db.begin():
@@ -77,7 +88,12 @@ def main() -> None:
             except SQLAlchemyError:
                 logger.warning("Judging worker database operation failed")
                 sleep(3)
+                if stop is not None:
+                    wake.set()
             finally:
+                # Drain the queue before sleeping. A concurrent enqueue also sets wake.
+                if stop is not None and work is not None:
+                    wake.set()
                 work = None
 
 
