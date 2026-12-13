@@ -26,6 +26,10 @@ class User(RecordTimestampsMixin, Base):
     display_name: Mapped[str | None] = mapped_column(String(200))
     active: Mapped[bool] = mapped_column(server_default=true())
 
+    @property
+    def google_linked(self) -> bool:
+        return self.google_subject is not None
+
 
 class BrowserSession(CreatedAtMixin, Base):
     __tablename__ = "browser_sessions"

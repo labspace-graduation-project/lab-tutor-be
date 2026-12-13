@@ -48,6 +48,7 @@ class Profile(BaseModel):
     email: str | None
     display_name: str | None
     username: str | None
+    google_linked: bool
 
 
 def require_frontend_origin(request: Request, settings: AuthSettings) -> None:
