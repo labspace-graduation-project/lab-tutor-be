@@ -76,3 +76,13 @@ def test_compile_messages_are_kept_once_without_server_paths_or_colours():
 def test_compile_messages_are_length_limited():
     judge = FakeJudge(JudgeResult("compile_error", compile_output=b"e" * 9000))
     assert len(judge_cases(judge, "c", "x", [("1", "1")], []).visible_results[0]["compile_output"]) == 4000
+
+
+def test_compile_messages_hide_paths_with_spaces_but_keep_the_student_code():
+    noisy = (
+        b"/var/local/judge files/box 1/main.c:1:5: error: expected ';'\n"
+        b"    1 | int m = n /a + b/ 2;\n"
+    )
+    judge = FakeJudge(JudgeResult("compile_error", compile_output=noisy))
+    outcome = judge_cases(judge, "c", "x", [("1", "1")], [])
+    assert outcome.visible_results[0]["compile_output"] == "main.c:1:5: error: expected ';'\n    1 | int m = n /a + b/ 2;"

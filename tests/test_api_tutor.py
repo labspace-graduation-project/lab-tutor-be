@@ -126,3 +126,17 @@ def test_history_returns_each_saved_level_to_its_owner_only(client, problem_id, 
     assert shown[0]["hint"] == first["hint"] and shown[0]["quota_remaining"] == 9
     assert history(client, b, problem_id).json() == []
     assert client.get(f"/api/v1/problems/{problem_id}/hints").status_code == 401
+
+
+def test_retry_after_a_failed_generation_returns_the_same_fallback(client, problem_id, make_user, monkeypatch, pilot):
+    token, key = make_user("a"), str(uuid4())
+
+    def boom(*args):
+        raise qwen_tutor.AiHintUnavailable
+
+    monkeypatch.setattr(qwen_tutor, "generate_hint", boom)
+    lost = hint(client, token, problem_id, request_id=key).json()
+    monkeypatch.setattr(qwen_tutor, "generate_hint", lambda *a: "A working hint after the outage.")
+    retry = hint(client, token, problem_id, request_id=key)
+    assert retry.status_code == 200 and retry.json() == lost
+    assert hint(client, token, problem_id, request_id=str(uuid4())).json()["quota_remaining"] == 9

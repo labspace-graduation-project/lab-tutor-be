@@ -37,7 +37,7 @@ sequenceDiagram
   Student->>API: GET /submissions/{id} every 2 s
 ```
 
-Run uses visible examples only. Submit also uses hidden tests. Hidden inputs and expected outputs never leave the server side.
+Run uses visible examples only. Submit also uses hidden tests. The worker sends each hidden input to Judge0, an outside service (currently the public Judge0 CE). Expected outputs stay in the backend, and the browser receives neither.
 
 ## Hint flow
 
@@ -52,6 +52,7 @@ flowchart TD
   Q -- passes --> U[Uses 1 of 10 AI hints per problem]
   H --> V[Saved and shown]
   U --> V
+  V -.->|history| S[AI replies are reread as saved. Prepared hints are looked up again]
 ```
 
 Level order, the prepared-hint fallback and saved history are in review. Hints are never shown unless the student asks.

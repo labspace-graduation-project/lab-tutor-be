@@ -18,15 +18,23 @@ class HintQuotaExceeded(Exception):
     pass
 
 
-def next_quota_slot(db: Session, user_id: int, problem_id: int) -> int:
-    last_slot = db.scalar(
+def last_slot(db: Session, user_id: int, problem_id: int) -> int | None:
+    return db.scalar(
         select(func.max(HintRequest.quota_slot)).where(
             HintRequest.user_id == user_id, HintRequest.problem_id == problem_id,
         )
-    ) or 0
-    if last_slot >= CODE_HINT_QUOTA:
+    )
+
+
+def quota_left(slot: int | None) -> int | None:
+    return None if slot is None else CODE_HINT_QUOTA - slot
+
+
+def next_quota_slot(db: Session, user_id: int, problem_id: int) -> int:
+    used = last_slot(db, user_id, problem_id) or 0
+    if used >= CODE_HINT_QUOTA:
         raise HintQuotaExceeded
-    return last_slot + 1
+    return used + 1
 
 
 class RequestKeyConflict(Exception):
@@ -50,16 +58,16 @@ def record_request(
     if request_id is not None:
         saved = saved_reply(db, user_id, request_id, problem_id, level)
         if saved is not None:
-            return CODE_HINT_QUOTA - saved.quota_slot, saved.reply, saved.reply_source
+            return quota_left(saved.quota_slot), saved.reply, saved.reply_source
     check_request_limit(db, user_id)
     slot = next_quota_slot(db, user_id, problem_id) if code_hint else None
-    keyed = request_id is not None and code_hint
+    keyed = request_id is not None
     db.add(HintRequest(
         user_id=user_id, problem_id=problem_id, level=level, quota_slot=slot, created_at=func.clock_timestamp(),
         request_id=request_id if keyed else None, reply=reply if keyed else None,
         reply_source=reply_source if keyed else None,
     ))
-    return (CODE_HINT_QUOTA - slot if slot is not None else None), reply, reply_source
+    return quota_left(slot), reply, reply_source
 
 
 def check_request_limit(db: Session, user_id: int) -> None:
@@ -73,9 +81,10 @@ def check_request_limit(db: Session, user_id: int) -> None:
 
 
 def history(db: Session, user_id: int, problem_id: int) -> list[HintRequest]:
+    """The latest row for each level, lowest level first."""
     return list(db.scalars(
         select(HintRequest).where(HintRequest.user_id == user_id, HintRequest.problem_id == problem_id)
-        .order_by(HintRequest.id)
+        .distinct(HintRequest.level).order_by(HintRequest.level, HintRequest.id.desc())
     ))
 
 
