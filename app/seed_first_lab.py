@@ -63,6 +63,8 @@ def array_problems() -> tuple[ArrayProblem, ...]:
     negative = -1 - randbelow(999_999_999)
     peak = 1 + randbelow(999_999_999)
     large = 900_000_000 + randbelow(100_000_001)
+    # One case per lab at the n = 1000 limit, so a too-small fixed array fails.
+    full = tuple(range(-500, 500))
     return (
         ArrayProblem(
             title="หาค่าสูงสุดในอาร์เรย์",
@@ -72,6 +74,7 @@ def array_problems() -> tuple[ArrayProblem, ...]:
                 case((negative,), negative),
                 case((negative, negative - 1), negative),
                 case((0, negative, peak, peak), peak),
+                case(full, full[-1]),
             ),
             hints=(
                 "ถ้าตัวเลขทุกตัวเป็นลบ การเริ่มจากศูนย์จะให้คำตอบที่ถูกต้องหรือไม่?",
@@ -92,6 +95,7 @@ def array_problems() -> tuple[ArrayProblem, ...]:
                 case((negative,), 0, f"{negative}\n"),
                 case((peak, negative, peak), 0, f"{peak}\n"),
                 case((0, negative, 0, peak), 3, f"{peak}\n"),
+                case(full, 999, f"{full[-1]}\n"),
             ),
             hints=(
                 "ถ้าค่าเป้าหมายปรากฏหลายครั้ง โจทย์ต้องการดัชนีใด?",
@@ -107,6 +111,7 @@ def array_problems() -> tuple[ArrayProblem, ...]:
                 case((peak,), peak),
                 case((negative, 0), f"0 {negative}"),
                 case((negative, peak, peak, 0, 0), f"0 0 {peak} {peak} {negative}"),
+                case(full, " ".join(map(str, reversed(full)))),
             ),
             hints=(
                 "ถ้าดัชนีแรกคือ 0 ดัชนีของสมาชิกสุดท้ายคือเท่าไร?",
@@ -125,6 +130,7 @@ def array_problems() -> tuple[ArrayProblem, ...]:
                 case((negative,), "YES"),
                 case((peak, peak, peak), "YES"),
                 case((negative, 0, peak, negative), "NO"),
+                case((*full[:-1], full[0]), "NO"),
             ),
             hints=(
                 "เมื่อสมาชิกสองตัวติดกันมีค่าเท่ากัน อาร์เรย์ยังผ่านเงื่อนไขหรือไม่?",
@@ -149,6 +155,7 @@ def array_problems() -> tuple[ArrayProblem, ...]:
                 case((negative,), negative, "1\n0 0\n"),
                 case((negative, peak, 0, negative), f"{peak + 2 * negative}\n{peak}\n{negative}", "3\n0 3\n1 2\n3 3\n"),
                 case((-large,) * 3, f"{-3 * large}\n{-2 * large}", "2\n0 2\n1 2\n"),
+                case((large,) * 1000, "\n".join([str(1000 * large)] * 1000), "1000\n" + "0 999\n" * 1000),
             ),
             hints=(
                 "ถ้าต้องตอบหลายช่วง ผลรวมย่อยส่วนใดถูกคำนวณซ้ำ?",
@@ -188,6 +195,13 @@ def seed_first_lab(db: Session) -> int:
             select(Problem.id).where(Problem.course_id == course.id, Problem.title == spec.title)
         ).one_or_none()
         if existing is not None:
+            # Add cases a newer seed introduced. Cases already there are never changed.
+            have = set(db.scalars(select(HiddenTest.position).where(HiddenTest.problem_id == existing)))
+            db.add_all(
+                HiddenTest(problem_id=existing, position=position_, input=stdin, expected_output=expected_output)
+                for position_, (stdin, expected_output) in enumerate(spec.hidden, start=1)
+                if position_ not in have
+            )
             continue
 
         problem = Problem(

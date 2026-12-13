@@ -78,3 +78,15 @@ def test_the_five_arrays_labs_stay_visible(client, db, make_user):
     assert all(hint(client, token, p["id"]).status_code == 200 for p in problems[:1])
     recs = client.get("/api/v1/me/recommendations", cookies={COOKIE: token}).json()
     assert {r["problem_id"] for r in recs} <= {p["id"] for p in problems} and recs
+
+
+def test_reseeding_adds_the_full_size_case_to_existing_labs(db):
+    from app.seed_first_lab import seed_first_lab
+
+    seed_first_lab(db)
+    db.execute(text("DELETE FROM hidden_tests WHERE position = 4"))
+    before = db.execute(text("SELECT id, input FROM hidden_tests ORDER BY id")).all()
+    assert seed_first_lab(db) == 0
+    full = db.execute(text("SELECT input FROM hidden_tests WHERE position = 4")).scalars().all()
+    assert len(full) == 5 and all(case.startswith("1000\n") for case in full)
+    assert db.execute(text("SELECT id, input FROM hidden_tests WHERE position < 4 ORDER BY id")).all() == before

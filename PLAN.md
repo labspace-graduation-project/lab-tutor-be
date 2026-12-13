@@ -14,6 +14,8 @@ In Progress. [Runbook](docs/030-v1-staging.md). Reviewed deployment, privacy and
 
 2026-12-13 staging update: Render runs backend 1f43a49 (chore/v1-staging-checks fast-forwarded to develop). PROXY_SECRET is set on Render. Vercel staging serves frontend 9d78deb; courses 200, guest /me 401, logout 204, chat=false. Later the same day PROXY_SECRET was set on Vercel (Preview) and Render, and both were redeployed. That the two values match, and that sign-in limits are now separate, is not verified. Pending: GEMINI_API_KEY plus TUTOR_CHAT=true on Render.
 
+**GRA-4 full-size hidden cases** (2026-12-13, branch `fix/large-hidden-cases`, [Linear](https://linear.app/graduate-project-ai-tutor/issue/GRA-4)). Each Arrays lab gets one hidden case with n = 1000; reseeding adds it to existing labs without changing other cases. `python -m pytest`: 133 passed, 9 live skipped. Next: merge, fast-forward `chore/v1-staging-checks` to `develop`, deploy staging once with `STAGING_SEED_ARRAYS=true`, then set it back to false. The catalog revision snapshot of hidden tests is not updated; no app code reads it today.
+
 **Open before real students** (2026-12-13): a reviewed judge provider or private Judge0; an HTTPS email service, which needs backend code because Render Free blocks SMTP; public hosting without the Vercel sign-in; a full signed-in journey on staging. A self-hosted Judge0 1.13.1 would likely compile C++14 by default, so it may need a `-std=c++17` compiler option (not tested). An unexpected error can stop the embedded judging worker while `/health` still passes (found in review, no trigger known).
 
 ### GRA-23 — Hint API review
