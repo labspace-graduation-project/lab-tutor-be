@@ -18,6 +18,16 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:3000"
     session_cookie_secure: bool = True
     qwen_cpp_pilot: bool = False
+    tutor_chat: bool = False
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = Field(default="gemini-3.5-flash-lite", pattern=r"^[A-Za-z0-9._-]{1,120}$")
+
+    @model_validator(mode="after")
+    def validate_chat(self) -> "Settings":
+        if self.tutor_chat and not (self.gemini_api_key and self.gemini_api_key.get_secret_value().strip()):
+            raise ValueError("TUTOR_CHAT requires GEMINI_API_KEY")
+        return self
+
     smtp_host: str | None = None
     smtp_port: int = Field(default=465, ge=1, le=65535)
     smtp_security: Literal["ssl", "starttls"] = "ssl"
