@@ -30,6 +30,21 @@ def hint(client, token, problem_id, **extra):
     return client.post(f"/api/v1/problems/{problem_id}/hints", json=body, cookies={COOKIE: token})
 
 
+@pytest.mark.parametrize("slot", [7, 10])
+def test_chat_slots_count_against_hints(client, problem_id, make_user, pilot, db, slot):
+    from sqlalchemy import text
+
+    token = make_user("a")
+    db.execute(text("INSERT INTO code_hint_usage(user_id,unit_id,quota_slot) SELECT id,:pid,:slot FROM users"),
+               {"pid": problem_id, "slot": slot})
+    db.commit()
+    result = hint(client, token, problem_id)
+    if slot == 10:
+        assert result.status_code == 429 and not pilot
+    else:
+        assert result.json()["quota_remaining"] == 2
+
+
 def test_retry_with_same_request_id_reuses_reply_and_slot(client, problem_id, make_user, pilot):
     token, key = make_user("a"), str(uuid4())
     first = hint(client, token, problem_id, request_id=key)

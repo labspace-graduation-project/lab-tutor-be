@@ -73,14 +73,14 @@ def get_owned_attempt(db: Session, attempt_id: UUID, user_id: int) -> Attempt | 
 
 
 def tutor_visible_feedback(
-    db: Session, attempt_id: UUID, user_id: int, problem_id: int, source_code: str
+    db: Session, attempt_id: UUID, user_id: int, problem_id: int, source_code: str, language: str = "cpp"
 ) -> list[dict]:
     return db.scalar(
         select(Attempt.visible_results).where(
             Attempt.id == attempt_id,
             Attempt.user_id == user_id,
             Attempt.problem_id == problem_id,
-            Attempt.language == "cpp",
+            Attempt.language == language,
             Attempt.status.not_in(ACTIVE_STATUSES),
             Attempt.created_at > func.statement_timestamp() - TUTOR_FEEDBACK_TTL,
             Attempt.tutor_source_digest == sha256(source_code.encode("utf-8")).hexdigest(),

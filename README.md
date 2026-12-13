@@ -47,7 +47,7 @@ Open `http://127.0.0.1:8000/health` for `{"status":"ok"}` or `http://127.0.0.1:8
 
 ## PostgreSQL and public catalog
 
-The [platform v2 database migration](docs/017-platform-schema-v2-migration.md) creates the new PostgreSQL tables and snapshots the existing DSA data. The [public catalog endpoints](docs/019-platform-v2-public-catalog.md) read v2 paths, skills, units, and public revisions with the existing API response format. Judging, tutoring, and progress still use the legacy DSA tables. During this transition, the catalog only serves published, migrated first revisions that the current Judge0 worker can grade.
+The [platform v2 database migration](docs/017-platform-schema-v2-migration.md) creates the new PostgreSQL tables and snapshots the existing DSA data. The [public catalog endpoints](docs/019-platform-v2-public-catalog.md) read v2 paths, skills, units, and public revisions with the existing API response format. Judging, level hints, and progress still use the legacy DSA tables. During this transition, the catalog only serves published, migrated first revisions that the current Judge0 worker can grade.
 
 For Docker Compose, copy `.env.example` to `.env` if needed and set `LAB_TUTOR_POSTGRES_PASSWORD` to a local password. Set `DATABASE_URL` to `postgresql+psycopg://lab_tutor:PASSWORD@127.0.0.1:5433/lab_tutor` using that same password. URL-encode special characters in the URL only. Run `docker compose up -d --wait db` from the repository root. The Compose service binds to loopback on port `5433` and keeps its data in a named volume. The image uses the password to initialize a new volume.
 
@@ -162,11 +162,19 @@ Send `credentials: "include"` on these requests. Each route uses the signed-in s
 
 Progress and recommendations accept an optional `course_id` filter. An accepted full submission solves a problem. A visible run appears in history and does not count toward solving. Recommendations prioritize related practice after an unsuccessful full submission, build on solved topics, and use easier unsolved problems when there is little history.
 
-## Planned tutoring, submission history, and audit events
+## Tutor chat
+
+Set TUTOR_CHAT=true, GEMINI_API_KEY and optionally GEMINI_MODEL (default gemini-3.5-flash-lite) on the API. Keep QWEN_CPP_PILOT=false for authored hints. Chat defaults off. Complete the [evaluation and consent checks](docs/029-tutor-chat-evaluation.md) before enabling student traffic.
+
+GET /api/v1/tutor/capabilities reports chat availability. Both methods on /api/v1/problems/{id}/chat require a session. GET returns messages (role, content, created_at and request_id) for the current published revision plus quota_remaining. POST requires the configured Origin and JSON with message (1–1000 characters), language (c or cpp), request_id (fresh UUID), optional source_code (up to 6000 characters) and optional attempt_id (UUID). It returns reply and quota_remaining. Render as plain text.
+
+Every saved AI reply, including conceptual guidance and pilot hints, counts toward ten per student and problem. Authored hints are free. Retry a 503 with the same message and UUID. A failed question remains in history without consuming a slot. Replaying a completed request returns its saved reply. Changing the message under that key gives 409. Calls including failures are limited to eight per student and 120 globally per minute. Rate and quota limits give 429.
+
+Gemini receives public problem data, up to five answered pairs, the new question, optional editor code and matching visible feedback. Chat stores messages and request IDs in the platform tables. Never put personal data in questions or code. The adapter requests store=false. Treat submitted text as potentially subject to provider review.
+
+## Planned submission history and audit events
 
 Any signed-in student can attempt a published problem. Full submissions will retain the exact source sent for judging so their owner can reopen it from history. Visible-only runs will keep source only as needed for judging. The retention period for saved submissions and tutor conversations is open.
-
-Students can reopen their tutor conversations and continue them across signed-in devices. Each student has 10 code-specific hints per problem, shared across conversations and submissions, with no automatic reset. Save a quota slot and its tutor reply together after successful generation. A retry for the same saved reply must reuse that reply. Conceptual tutoring and generation failures use no slots. The new flow does not require a hint level to consume a slot.
 
 Record user actions and automated domain changes such as judge status transitions in `audit_events`. Each event stores the actor type, actor when available, target, action, affected field names, and time. Keep credentials, secrets, student source code, and private test values out of audit events.
 
@@ -178,14 +186,13 @@ The following illustrates planned settings for future integrations:
 
 ```dotenv
 APP_ENV=development
-GEMINI_API_KEY=
 TUTOR_MODEL=
 ```
 
 Use local-only secrets in `.env`. Store production secrets in the hosting provider's secret manager. Keep server secrets out of Next.js public environment variables and browser responses.
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
-- **Gemini:** choose the model/version, obtain API access, set spending/rate limits, and keep the key server-side. Its exact configuration is an open decision.
+- **Gemini** requires a server-side key and project quota review before rollout.
 - **Fine-tuned model:** the target tutor combines Gemini with one or more fine-tuned models. Gemma or Qwen Coder are candidates; selection, training, evaluation, hosting, and callable endpoint are not confirmed. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
 - **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
 

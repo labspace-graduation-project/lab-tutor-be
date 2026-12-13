@@ -30,7 +30,7 @@ The branch recording these reviews only changes this plan. Its configured `pytho
 
 ### GRA-30 — AI tutor chat
 
-- **Status** — Todo. Not started: design and [implementation plan](docs/superpowers/plans/2026-12-13-tutor-chat.md) approved, the owner will build later; no code yet. [Design](docs/028-tutor-chat-design.md) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-30/build-the-ai-tutor-chat).
+- **Status** — In Progress. Implemented opt-in Gemini chat, per-revision history, shared ten-reply quota, retries, rate limits and Thai reply checks. Reviewed ownership, visible feedback isolation and atomic charging. Fixed a test fixture for matching C diagnostics. Pytest passed 128 with seven live Judge0 tests skipped. Single and multi-turn synthetic Gemini probes passed. No lint command configured. Pending frontend consent, cross-device smoke, privacy and quota review and human evaluation of 20 prompts. Code checks cannot rule out prose solutions or all personal data. [Design](docs/028-tutor-chat-design.md) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-30/build-the-ai-tutor-chat).
 - **Open** — Version 1: university students, free Gemini API. Check the free limits before real use; a version for everyone needs another provider for under-18s.
 
 ### GRA-28 — Require PLAN.md and Linear synchronization for every task
@@ -117,7 +117,7 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [ ] Review authored hints for release and verify level selection from the signed-in frontend.
 - [x] Validate local Qwen pilot replies and return a retry message without charging quota when generation fails.
 - [ ] Build tutor context from approved problem guidance, current code, an optional student question, and safe feedback. Keep hidden cases, answers, proprietary solutions, secrets, and other students’ data out of model context.
-- [ ] Choose the Gemini model and budget, then implement and verify the provider adapter.
+- [x] Implement the Gemini adapter and verify a synthetic reply. Quota review is pending under GRA-30.
 - [ ] Verify external training-data provenance, usage rights, privacy, quality, and evaluation splits. Obtain approval before any training on student submissions.
 - [x] Prepare the [Qwen tutor evaluation service](docs/011-qwen-tutor-evaluation-service.md) using the pinned notebook tokenizer and exported system prompt.
 - [x] Load Colab checkpoint 70 on a CUDA runtime and [verify a live Thai hint](docs/012-qwen-checkpoint-70-live-inference.md) using the notebook prompt and chat template.
