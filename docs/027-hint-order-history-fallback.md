@@ -1,4 +1,4 @@
-# 025 - Hint order, saved history and fallback on AI failure
+# 027 - Hint order, saved history and fallback on AI failure
 
 - Date: 2026-12-13
 - Type: Decision

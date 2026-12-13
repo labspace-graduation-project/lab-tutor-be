@@ -130,7 +130,7 @@ Chrome exercised the real frontend, FastAPI, PostgreSQL, worker, and public Judg
 
 ## On-demand tutor hints
 
-Apply the latest Alembic migration. After a student chooses a level, send `POST /api/v1/problems/{problem_id}/hints` with `credentials: "include"`. Levels 1–3 each return one hint and must be requested in order; skipping a level returns `409`. `GET /api/v1/problems/{problem_id}/hints` returns the signed-in student's saved hint for each level, for use after a reload or on another device ([decision](docs/025-hint-order-history-fallback.md)). Keep the hint request behind a student action, including after a failed submission.
+Apply the latest Alembic migration. After a student chooses a level, send `POST /api/v1/problems/{problem_id}/hints` with `credentials: "include"`. Levels 1–3 each return one hint and must be requested in order; skipping a level returns `409`. `GET /api/v1/problems/{problem_id}/hints` returns the signed-in student's saved hint for each level, for use after a reload or on another device ([decision](docs/027-hint-order-history-fallback.md)). Keep the hint request behind a student action, including after a failed submission.
 
 Use a trusted database connection to load reviewed hints into `problem_hints`, keyed by problem and level. The standard flow accepts `{"level":1}` or `{"level":1,"language":"c"}` and returns `problem_id`, `level`, `hint`, and `source` (`authored` or `fallback`). Successful hints are limited to 8 per student and 120 overall per minute across API processes.
 
