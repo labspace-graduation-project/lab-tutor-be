@@ -26,7 +26,7 @@ The branch recording these reviews only changes this plan. Its configured `pytho
 
 ### GRA-30 — AI tutor chat
 
-- **Status** — In Progress. Design approved; implementation plan next, no code yet. [Design](docs/028-tutor-chat-design.md) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-30/build-the-ai-tutor-chat).
+- **Status** — In Progress. Design approved; [implementation plan](docs/superpowers/plans/2026-12-13-tutor-chat.md) written, waiting for review; no code yet. [Design](docs/028-tutor-chat-design.md) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-30/build-the-ai-tutor-chat).
 - **Open** — Version 1: university students, free Gemini API. Check the free limits before real use; a version for everyone needs another provider for under-18s.
 
 ### GRA-28 — Require PLAN.md and Linear synchronization for every task
