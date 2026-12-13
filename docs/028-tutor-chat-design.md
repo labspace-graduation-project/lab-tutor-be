@@ -50,14 +50,15 @@ Both need a signed-in student; `POST` also needs the frontend origin.
 - `POST /api/v1/problems/{id}/chat` takes `{message, language, request_id, source_code?, attempt_id?}` and returns `{reply, quota_remaining}`.
 - `message` is 1 to 1,000 characters, `source_code` at most 6,000.
 - Errors: `401`, `404`, `409` (`request_id` reused with a different message), `422`, `429` (10 used, or too many requests), `503` (AI unavailable).
-- `GET /tutor/capabilities` also returns `chat: true` when the chat is configured.
+- `GET /tutor/capabilities` also returns `chat: true` when the chat is configured; while it is off, both chat requests answer `404`.
+- `language` is `c` or `cpp`. History shows the session for the problem's current revision, including a message whose reply failed so it can be retried.
 
 ### Flow
 
 1. Find or create the student's session for this problem (`unit_id` equals the problem id) at its published revision.
 2. A known `request_id` with a saved reply returns it. Nothing is called or charged.
-3. Check the 10 and the rate limit (8 a minute per student, 120 overall, counting every model call, so failures count too).
-4. Save the student's message, release the transaction, call Gemini.
+3. Check the 10 and the rate limit (8 a minute per student, 120 overall). Each model call is recorded in `audit_events` (entity `tutor_model_call`, action `create`), so failed calls and retries count.
+4. Save the student's message once per `request_id` (a retry reuses it), release the transaction, call Gemini.
 5. Check the reply. If it passes, save it and take a slot in `code_hint_usage` in one transaction, rechecking the count. If not, answer `503` and take no slot.
 
 Messages use `kind='concept'` with no hint level, which the schema appears to allow without a migration. Confirm with a test first. `model_key` and `prompt_version` are filled on replies. The student's code is not saved.
