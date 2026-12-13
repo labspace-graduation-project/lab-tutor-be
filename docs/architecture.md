@@ -1,6 +1,6 @@
 # Lab Tutor architecture, data and main screens
 
-Status on 2026-12-13. "Built" is on `develop`. "In review" is in an open pull request. "Planned" does not exist yet. Scope: the first release (DSA labs in C and C++). Table details are in [001](001-database-schema.md) and [platform-schema-v2.dbml](platform-schema-v2.dbml).
+Status on 2026-12-13. "Built" is on `develop`. "In review" is in an open pull request. "Planned" does not exist yet. Scope: the first release (DSA labs in C and C++). A copy is in [Linear](https://linear.app/graduate-project-ai-tutor/document/lab-tutor-architecture-data-and-main-screens-3d7f40627938). Table details are in [001](001-database-schema.md) and [platform-schema-v2.dbml](platform-schema-v2.dbml).
 
 ## System
 
