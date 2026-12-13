@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from time import monotonic
 
@@ -6,6 +7,17 @@ from app.repositories.judging import MAX_CASES, MAX_CASE_BYTES
 
 
 VisibleResults = list[dict[str, str | int]]
+
+
+MAX_COMPILE_CHARS = 4000
+ANSI_CODE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+# Absolute directories from the judge host; the file name after them is kept.
+SERVER_DIRECTORY = re.compile(r"(?<![\w./])/(?:[\w.+-]+/)+")
+
+
+def safe_compile_output(output: bytes) -> str:
+    text = ANSI_CODE.sub("", output.decode("utf-8", errors="replace")).replace("\x00", "\ufffd")
+    return SERVER_DIRECTORY.sub("", text).strip()[:MAX_COMPILE_CHARS]
 
 
 @dataclass(frozen=True)
@@ -56,6 +68,9 @@ def judge_cases(
                     "status": case_verdict,
                     "stdout": result.stdout[:4096].decode("utf-8", errors="replace").replace("\x00", "\ufffd"),
                 })
+                # One copy is enough: every case compiles the same source.
+                if index == 0 and result.compile_output:
+                    results[0]["compile_output"] = safe_compile_output(result.compile_output)
             elif case_verdict == "accepted":
                 hidden_passed += 1
     except JudgeUnavailable:

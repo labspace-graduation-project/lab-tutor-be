@@ -32,6 +32,7 @@ class JudgeUnavailable(Exception):
 class JudgeResult:
     verdict: Verdict
     stdout: bytes = b""
+    compile_output: bytes = b""
 
 
 def encode(value: str) -> str:
@@ -81,6 +82,17 @@ class Judge0:
             raise JudgeUnavailable
         return data
 
+    def compile_messages(self, token: str, deadline: float) -> bytes:
+        # Fetched separately so a huge or malformed message cannot turn a compile error into a judging error.
+        try:
+            text = self.request(
+                "GET", f"/submissions/{token}", deadline,
+                params={"base64_encoded": "true", "fields": "compile_output"},
+            ).get("compile_output")
+            return base64.b64decode("".join(text.split()), validate=True) if isinstance(text, str) else b""
+        except (JudgeUnavailable, binascii.Error, ValueError):
+            return b""
+
     def run_case(self, language: str, source: str, stdin: str, deadline: float) -> JudgeResult:
         deadline = min(deadline, monotonic() + 15)
         created = self.request(
@@ -128,6 +140,7 @@ class Judge0:
                 output = base64.b64decode("".join(stdout.split()), validate=True) if stdout else b""
             except (binascii.Error, ValueError):
                 raise JudgeUnavailable from None
-            return JudgeResult(verdict, output)
+            messages = self.compile_messages(token, deadline) if verdict == "compile_error" else b""
+            return JudgeResult(verdict, output, messages)
 
         raise JudgeUnavailable
