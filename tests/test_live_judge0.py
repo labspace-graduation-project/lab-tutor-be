@@ -84,3 +84,35 @@ def test_full_submission_through_queue_and_worker_with_hidden_summary(judge, cli
     assert body["status"] == "wrong_answer"
     assert body["visible_results"][0]["status"] == "accepted"
     assert body["hidden_summary"] == {"passed": 0, "total": 1}
+
+
+def test_recommendations_follow_real_judged_submissions(judge, client, make_problem, make_user, db):
+    from app.repositories import judging
+
+    first, second = make_problem("First"), make_problem("Second")
+    cookies = {"lab_tutor_session": make_user("a")}
+    # Passes the fixture's hidden case too: its input is not two integers.
+    solves_all = """#include <stdio.h>
+int main(){int a,b;if(scanf("%d %d",&a,&b)==2)printf("%d",a+b);else printf("SECRET-OUT");return 0;}"""
+
+    def submit(source):
+        created = client.post(
+            "/api/v1/submissions", json={"problem_id": first, "language": "c", "source_code": source}, cookies=cookies,
+        )
+        work = take_work()
+        result = execute(judge, work)
+        judging.finish_attempt(db, work.id, result.status, result.visible_results, result.hidden_total, result.hidden_passed)
+        db.commit()
+        return client.get(created.headers["Location"], cookies=cookies).json()["status"]
+
+    def recommended():
+        return {r["problem_id"]: r["reason"] for r in client.get("/api/v1/me/recommendations", cookies=cookies).json()}
+
+    before = recommended()
+    assert submit(ADD_C) == "wrong_answer"
+    after_failure = recommended()
+    assert after_failure[first] != before.get(first) and after_failure[first].startswith("กลับไปลองข้อ")
+    assert submit(solves_all) == "accepted"
+    after_solve = recommended()
+    assert first not in after_solve and second in after_solve
+    print("before:", before, "after failure:", after_failure, "after solve:", after_solve, sep="\n")
