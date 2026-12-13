@@ -73,7 +73,7 @@ Tutoring messages and hint requests retain their creation times as activity reco
 
 | Endpoint | Request and result |
 | --- | --- |
-| `POST /api/v1/auth/google` | Send `{"credential":"<Google ID token>"}`. Returns `id`, `email`, `display_name`, and `username`, and creates a 12-hour session. |
+| `POST /api/v1/auth/google` | Send `{"credential":"<Google ID token>"}`. Returns `id`, `email`, `display_name`, `username`, and `google_linked` (boolean), and creates a 12-hour session. |
 | `GET /api/v1/me` | Returns the signed-in profile or `401` when the session is missing, expired, or revoked. |
 | `POST /api/v1/auth/logout` | Revokes the current session, clears the cookie, and returns `204`. |
 

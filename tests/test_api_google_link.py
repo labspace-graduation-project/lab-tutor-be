@@ -23,7 +23,11 @@ def test_link_requires_sign_in(client, google):  # noqa: F811
 def test_password_user_links_google_and_google_sign_in_reaches_same_account(client, google, sent_codes):  # noqa: F811
     user_id = password_user(client, sent_codes)
     google.identity = identity()
-    assert client.post(LINK, json={"credential": CREDENTIAL}).json()["id"] == user_id
+    assert client.get("/api/v1/me").json()["google_linked"] is False
+    linked = client.post(LINK, json={"credential": CREDENTIAL}).json()
+    assert linked["id"] == user_id and linked["google_linked"] is True
+    assert "google_subject" not in linked
+    assert client.get("/api/v1/me").json()["google_linked"] is True
     client.cookies.clear()
     via_google = client.post("/api/v1/auth/google", json={"credential": CREDENTIAL})
     assert via_google.json()["id"] == user_id and via_google.json()["username"] == "student_1"
