@@ -1,5 +1,7 @@
 # lab-tutor-be
 
+For the free single-instance staging service, follow [Render and Neon setup](docs/031-render-neon-staging.md). The optional EMBEDDED_WORKER mode is off for local development.
+
 Backend for the current Data Structures and Algorithms tutoring-lab MVP. The product is a tutoring platform, not a school administration or class-management system. Students should be able to choose subjects and learn through paths, lessons, practice activities, and projects, with an AI tutor that guides understanding and feedback without giving away answers immediately.
 
 The long-term direction includes multiple subjects, shared learning and progress capabilities, skill levels, milestone badges, and explainable recommendations. Activities and evaluation must fit the subject: DSA code can be checked against visible and hidden tests; a Flutter app challenge may need UI or behavior checks and possibly screen comparisons; other subjects may use projects, quizzes, or rubrics. These are product goals, not claims about implemented support. The current MVP and evaluator remain focused on DSA and C/C++; cross-subject activity support, Flutter evaluation, skill mastery levels, and badges are future work.
