@@ -12,12 +12,15 @@ VisibleResults = list[dict[str, str | int]]
 MAX_COMPILE_CHARS = 4000
 ANSI_CODE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 # Absolute directories from the judge host; the file name after them is kept.
-SERVER_DIRECTORY = re.compile(r"(?<![\w./])/(?:[\w.+-]+/)+")
+SERVER_DIRECTORY = re.compile(r"(?<![\w./])/(?:[\w.+-]+(?: [\w.+-]+)*/)+")
+# Compilers echo the source as "  12 | code"; that is the student's own text, not a judge path.
+SOURCE_EXCERPT = re.compile(r" *\d* \|")
 
 
 def safe_compile_output(output: bytes) -> str:
     text = ANSI_CODE.sub("", output.decode("utf-8", errors="replace")).replace("\x00", "\ufffd")
-    return SERVER_DIRECTORY.sub("", text).strip()[:MAX_COMPILE_CHARS]
+    lines = [line if SOURCE_EXCERPT.match(line) else SERVER_DIRECTORY.sub("", line) for line in text.split("\n")]
+    return "\n".join(lines).strip()[:MAX_COMPILE_CHARS]
 
 
 @dataclass(frozen=True)

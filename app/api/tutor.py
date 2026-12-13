@@ -91,11 +91,10 @@ def hint_history(problem_id: CatalogId, user: CurrentUser, db: Database, respons
     if catalog.get_problem(db, problem_id) is None:
         raise HTTPException(status_code=404, detail="Problem not found")
     rows = tutor.history(db, user.id, problem_id)
-    slots = [row.quota_slot for row in rows if row.quota_slot is not None]
-    remaining = tutor.CODE_HINT_QUOTA - max(slots) if slots else None
-    latest = {row.level: row for row in rows}  # rows are oldest first
+    remaining = tutor.quota_left(tutor.last_slot(db, user.id, problem_id))
     hints = []
-    for level, row in sorted(latest.items()):
+    for row in rows:
+        level = row.level
         hint, source = (row.reply, row.reply_source) if row.reply else prepared_hint(db, problem_id, level)
         hints.append(HintResponse(
             problem_id=problem_id, level=level, hint=hint, source=source, quota_remaining=remaining,
@@ -148,7 +147,7 @@ def request_hint(
                     response.headers["Cache-Control"] = "no-store"
                     return HintResponse(
                         problem_id=problem_id, level=level, hint=saved.reply, source=saved.reply_source,
-                        quota_remaining=tutor.CODE_HINT_QUOTA - saved.quota_slot,
+                        quota_remaining=tutor.quota_left(saved.quota_slot),
                     )
         if level > tutor.highest_level(db, user_id, problem_id) + 1:
             raise HTTPException(status_code=409, detail="Request hint levels in order")
@@ -172,8 +171,9 @@ def request_hint(
             hint, source = prepared_hint(db, problem_id, level)
         quota_remaining, hint, source = tutor.record_request(
             db, user_id, problem_id, level, code_hint=charged,
-            # Every AI reply is saved for history, so make a key when the client sent none.
-            request_id=(selection.request_id or uuid4()) if charged else None, reply=hint, reply_source=source,
+            # Save every AI reply for history, and a fallback under the client key so a retry matches.
+            request_id=selection.request_id or uuid4() if charged else selection.request_id if use_qwen else None,
+            reply=hint, reply_source=source,
         )
     except tutor.HintLimitExceeded:
         raise HTTPException(status_code=429, detail="Hint request limit reached", headers={"Retry-After": "60"}) from None
