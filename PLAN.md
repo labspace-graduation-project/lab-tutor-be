@@ -1,5 +1,16 @@
 # Implementation checklist
 
+## Task tracking
+
+Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tracking) for every project task. Track the issue link, status, implementation details, verification results, decisions, blockers, remaining work, and next steps here. Update the same record and its Linear issue together whenever those details change. Record pending Linear updates here if synchronization fails, and reconcile them before marking the task Done.
+
+### GRA-28 — Require PLAN.md and Linear synchronization for every task
+
+- [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-28/require-planmd-and-linear-synchronization-for-every-task)
+- **Status** — In Progress.
+- **Scope** — Add the mandatory workflow to the repository instructions, explain it in the project documentation, and record the decision.
+- **Next steps** — Review the documentation against the issue criteria, run the configured checks, and synchronize the results with Linear.
+
 ## Broader product direction (future scope)
 
 The long-term goal is a tutoring platform for multiple subjects, not a school/class-management system. Students choose subjects and learn through paths, lessons, practice activities, and projects, with an AI tutor that helps them reason through challenges and feedback without immediately supplying answers. Shared capabilities may eventually include subject and path catalogs, activity/project definitions, student submissions and practice history, tutor conversations and progressive hints, progress, skill levels, milestone badges, and explainable next-practice recommendations.
