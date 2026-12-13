@@ -2,12 +2,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.catalog import Course, Problem, Topic
+from app.repositories import platform_catalog
 
 
+# Run, submit, hint and recommendation paths share the public catalog's
+# publication rule, so a withdrawn lab is unavailable everywhere at once.
 def published_course_exists(db: Session, course_id: int) -> bool:
-    return db.scalar(
-        select(Course.id).where(Course.id == course_id, Course.published.is_(True))
-    ) is not None
+    return platform_catalog.published_course_exists(db, course_id)
 
 
 def published_problems():
@@ -15,7 +16,7 @@ def published_problems():
         select(Problem, Topic.name.label("topic"))
         .join(Course, Course.id == Problem.course_id)
         .join(Topic, (Topic.id == Problem.topic_id) & (Topic.course_id == Problem.course_id))
-        .where(Problem.published.is_(True), Course.published.is_(True))
+        .where(Problem.id.in_(platform_catalog.PUBLISHED_PROBLEM_IDS))
     )
 
 

@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import text
 
 from app.models.catalog import Course, Problem, Topic
 from app.models.judging import Attempt
@@ -29,6 +30,8 @@ def lab(db, problem_id):
 
     ids = {"easy": problem_id, "medium": add(base.topic_id, "Medium", "medium"), "sort": add(sorting.id, "Sort", "easy")}
     ids["course"] = base.course_id
+    db.flush()
+    db.execute(text("SELECT platform_import_missing_dsa_catalog()"))  # the catalog only serves problems present in v2
     db.commit()
     return ids
 
@@ -110,7 +113,7 @@ def test_recommendations_after_failure_revisit_same_topic_with_reason(client, la
     recs = get(client, "/api/v1/me/recommendations", token).json()
     assert recs[0]["problem_id"] == lab["easy"]  # same topic, lower difficulty first
     assert all(r["reason"] for r in recs) and len(recs) <= 3
-    assert any(r["problem_id"] == lab["medium"] and r["reason"].startswith("Revisit") for r in recs)
+    assert any(r["problem_id"] == lab["medium"] and r["reason"].startswith("กลับไปลองข้อ") for r in recs)
 
 
 def test_recommendations_skip_solved_problems(client, lab, make_user, db):

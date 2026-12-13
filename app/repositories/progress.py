@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.models.catalog import Course, Problem, Topic
 from app.models.judging import Attempt
 from app.models.tutor import HintRequest
+from app.repositories import platform_catalog
 
 
 PRACTICE_FAILURES = ("wrong_answer", "time_limit", "compile_error", "runtime_error")
@@ -70,7 +71,7 @@ def problem_activity(db: Session, user_id: int, course_id: int | None) -> list[P
         .join(Topic, (Topic.id == Problem.topic_id) & (Topic.course_id == Problem.course_id))
         .outerjoin(submissions, submissions.c.problem_id == Problem.id)
         .outerjoin(hints, hints.c.problem_id == Problem.id)
-        .where(Problem.published.is_(True), Course.published.is_(True))
+        .where(Problem.id.in_(platform_catalog.PUBLISHED_PROBLEM_IDS))
         .order_by(Course.position, Course.id, Topic.id, Problem.position, Problem.id)
     )
     if course_id is not None:

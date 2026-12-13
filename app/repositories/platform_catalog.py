@@ -1,4 +1,4 @@
-from sqlalchemy import text
+from sqlalchemy import Integer, text
 from sqlalchemy.orm import Session
 
 
@@ -11,11 +11,7 @@ PUBLISHED_COURSES = """
 
 # Keep the existing DSA routes aligned with the legacy judge until it can run
 # the revision shown by the catalog. Each old problem has one canonical course.
-PUBLISHED_PROBLEMS = """
-    SELECT unit.id, path.id AS course_id, unit.title, skill.name AS topic,
-           CASE unit.difficulty WHEN 'beginner' THEN 'easy'
-               WHEN 'intermediate' THEN 'medium' WHEN 'advanced' THEN 'hard' END AS difficulty
-           {public_content}
+PUBLISHED_PROBLEM_SOURCE = """
     FROM learning_path_steps AS step
     JOIN learning_paths AS path ON path.id = step.path_id AND path.subject_id = step.subject_id
     JOIN subjects AS subject ON subject.id = step.subject_id
@@ -33,6 +29,19 @@ PUBLISHED_PROBLEMS = """
       AND revision.published_at <= now() AND path.published_at <= now()
       AND subject.published_at <= now() AND legacy.published AND legacy_course.published
 """
+
+# Keep the existing DSA routes aligned with the legacy judge until it can run
+# the revision shown by the catalog. Each old problem has one canonical course.
+PUBLISHED_PROBLEMS = """
+    SELECT unit.id, path.id AS course_id, unit.title, skill.name AS topic,
+           CASE unit.difficulty WHEN 'beginner' THEN 'easy'
+               WHEN 'intermediate' THEN 'medium' WHEN 'advanced' THEN 'hard' END AS difficulty
+           {public_content}
+""" + PUBLISHED_PROBLEM_SOURCE
+
+# The single publication rule: the catalog, judging, hints and recommendations
+# all accept exactly these problem IDs.
+PUBLISHED_PROBLEM_IDS = text("SELECT unit.id AS id " + PUBLISHED_PROBLEM_SOURCE).columns(id=Integer)
 
 
 def list_courses(db: Session, limit: int, offset: int):
