@@ -93,6 +93,8 @@ def submit_attempt(
         settings.judge_language_ids()
     except ValueError:
         raise HTTPException(status_code=503, detail="Judging is not configured") from None
+    if not settings.may_judge(user.email):
+        raise HTTPException(status_code=403, detail="Judging is limited to synthetic demo accounts")
     if catalog.get_problem(db, payload.problem_id) is None:
         raise HTTPException(status_code=404, detail="Problem not found")
     try:
@@ -104,6 +106,9 @@ def submit_attempt(
         raise HTTPException(status_code=429, detail="Judging queue limit reached", headers={"Retry-After": "60"}) from None
     public_result = attempt_response(attempt)
     db.commit()
+    if settings.embedded_worker:
+        from app.worker import wake
+        wake.set()
     response.headers["Cache-Control"] = "no-store"
     response.headers["Location"] = f"/api/v1/submissions/{public_result.id}"
     return public_result

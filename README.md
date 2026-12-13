@@ -1,5 +1,7 @@
 # lab-tutor-be
 
+For the free single-instance staging service, follow [Render and Neon setup](docs/031-render-neon-staging.md). The optional EMBEDDED_WORKER mode is off for local development.
+
 Backend for the current Data Structures and Algorithms tutoring-lab MVP. The product is a tutoring platform, not a school administration or class-management system. Students should be able to choose subjects and learn through paths, lessons, practice activities, and projects, with an AI tutor that guides understanding and feedback without giving away answers immediately.
 
 The long-term direction includes multiple subjects, shared learning and progress capabilities, skill levels, milestone badges, and explainable recommendations. Activities and evaluation must fit the subject: DSA code can be checked against visible and hidden tests; a Flutter app challenge may need UI or behavior checks and possibly screen comparisons; other subjects may use projects, quizzes, or rubrics. These are product goals, not claims about implemented support. The current MVP and evaluator remain focused on DSA and C/C++; cross-subject activity support, Flutter evaluation, skill mastery levels, and badges are future work.
@@ -117,6 +119,8 @@ Use `credentials: "include"` and JSON on these requests. Registration, login, an
 1. Set `JUDGE0_BASE_URL` to the approved Judge0 HTTPS endpoint and configure `JUDGE0_C_LANGUAGE_ID` and `JUDGE0_CPP_LANGUAGE_ID` using that instance's active language list. Set `JUDGE0_API_KEY` if the endpoint requires a key. Use `JUDGE0_AUTH_MODE=judge0` for `X-Auth-Token` or `JUDGE0_AUTH_MODE=rapidapi` for the RapidAPI key and host headers. [Judge0 API documentation](https://ce.judge0.com/)
 2. Apply the latest Alembic migration. Load reviewed cases into `visible_examples` and `hidden_tests` using a trusted PostgreSQL connection. Use at least one visible example per runnable problem and at least one hidden case per submittable problem. Each attempt evaluates up to 20 cases total. Input and expected output are each limited to 64 KiB per case.
 3. Keep the API running and start a separate worker from the repository root. In PowerShell run `./.venv/Scripts/python.exe -m app.worker`. On macOS or Linux run `.venv/bin/python -m app.worker`.
+
+The [Render staging demo](docs/033-judge0-staging.md) restricts judging to synthetic test accounts. With `JUDGE0_DEMO_ONLY=true`, regular accounts receive HTTP 403 for both Run and Submit. The embedded worker also enforces this restriction on public CE even if the flag is unset.
 
 For a development smoke check with synthetic code and fixtures, the public Judge0 CE endpoint at `https://ce.judge0.com` accepted `JUDGE0_AUTH_MODE=judge0`, `JUDGE0_C_LANGUAGE_ID=103`, and `JUDGE0_CPP_LANGUAGE_ID=105` without a key. Set those values and `JUDGE0_BASE_URL` for both the API and the worker in the dedicated test environment. Verify the active language list before reusing these IDs. Use the approved provider for student code. [Judge0 CE active languages](https://ce.judge0.com/languages)
 

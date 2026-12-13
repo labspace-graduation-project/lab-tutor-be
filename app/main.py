@@ -1,3 +1,6 @@
+from contextlib import asynccontextmanager
+from threading import Event, Thread
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -13,7 +16,28 @@ from app.api.tutor import router as tutor_router
 from app.core.config import get_settings
 
 
-app = FastAPI(title="Lab Tutor API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+    if not settings.embedded_worker or not settings.judge0_base_url:
+        yield
+        return
+    from app import worker
+
+    settings.judge_language_ids()
+    stop = Event()
+    thread = Thread(target=worker.main, args=(stop,), daemon=True)
+    worker.wake.set()
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        worker.wake.set()
+        thread.join(timeout=5)
+
+
+app = FastAPI(title="Lab Tutor API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[get_settings().frontend_origin],

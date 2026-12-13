@@ -1,5 +1,6 @@
 import logging
 from dataclasses import dataclass
+from threading import Event
 from time import sleep
 from uuid import UUID
 
@@ -10,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import get_settings
 from app.db.session import get_engine
 from app.integrations.judge0 import Judge0
+from app.models.auth import User
 from app.repositories import catalog, judging
 from app.services.judging import Outcome, judge_cases
 
@@ -32,8 +34,13 @@ def take_work() -> Work | None:
         attempt = judging.claim_next(db)
         if attempt is None:
             return None
-        if attempt.source_code is None:
+        owner = db.get(User, attempt.user_id)
+        if (attempt.source_code is None or owner is None or not owner.active
+                or not get_settings().may_judge(owner.email)):
+            attempt.source_code = None
             attempt.status = "judging_error"
+            if get_settings().embedded_worker:
+                wake.set()
             return None
         work = Work(attempt.id, attempt.problem_id, attempt.kind, attempt.language, attempt.source_code)
         attempt.source_code = None
@@ -53,7 +60,10 @@ def execute(judge: Judge0, work: Work) -> Outcome:
     return judge_cases(judge, work.language, work.source, visible, hidden)
 
 
-def main() -> None:
+wake = Event()
+
+
+def main(stop: Event | None = None) -> None:
     logging.basicConfig(level=logging.INFO)
     with HTTPSession() as http:
         try:
@@ -62,11 +72,18 @@ def main() -> None:
         except ValueError as exc:
             raise SystemExit(str(exc)) from None
 
-        while True:
+        while stop is None or not stop.is_set():
+            if stop is not None:
+                wake.wait()
+                if stop.is_set():
+                    return
+                wake.clear()
+            work = None
             try:
                 work = take_work()
                 if work is None:
-                    sleep(1)
+                    if stop is None:
+                        sleep(1)
                     continue
                 result = execute(judge, work)
                 with Session(get_engine()) as db, db.begin():
@@ -77,7 +94,12 @@ def main() -> None:
             except SQLAlchemyError:
                 logger.warning("Judging worker database operation failed")
                 sleep(3)
+                if stop is not None:
+                    wake.set()
             finally:
+                # Drain the queue before sleeping. A concurrent enqueue also sets wake.
+                if stop is not None and work is not None:
+                    wake.set()
                 work = None
 
 
