@@ -5,7 +5,7 @@ Type: Decision
 
 ## Summary
 
-The project owner decided to fix weak Qwen level 2 hints in the next fine-tune, not by relaxing the validator or by more prompt wordings. Until then, level 2 often returns "AI hint unavailable" and uses no quota; authored and fallback hints, and AI levels 1 and 3, still work.
+The project owner decided to fix weak Qwen level 2 hints in the next fine-tune, not by relaxing the validator or by more prompt wordings. Until then, level 2 often returns "AI hint unavailable" and uses no quota; AI level 1 still works. The frontend requests levels in order (`hints.length + 1` in `lab-tutor-fe/app/workspace.tsx`), so a student whose level 2 is rejected also cannot reach level 3 there, although the backend would answer it. Authored and fallback hints apply only where Qwen is not used.
 
 ## Context
 
