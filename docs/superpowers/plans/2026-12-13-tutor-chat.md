@@ -88,7 +88,7 @@ Instructions to the model (system text, followed by statement, constraints, visi
 
 - [ ] Failing tests, with a `chat` fixture like `pilot` that sets `tutor_chat=True` and fakes `generate_reply`:
   - `test_chat_is_hidden_when_off` (404, capabilities `chat: false`); `test_chat_needs_sign_in` (401)
-  - `test_reply_is_saved_and_takes_one_slot`; `GET` shows both messages and 9 left; another student sees none
+  - `test_reply_is_saved_and_takes_one_slot`; `GET` shows both messages and 9 left (10 before any reply); another student sees none
   - `test_same_request_id_returns_the_saved_reply_without_a_second_call`; a different message with that key is 409
   - `test_failed_or_rejected_reply_takes_no_slot_and_can_be_retried` (503, then 200 with one stored question)
   - `test_eleventh_reply_is_429_without_a_call`; `test_ninth_call_in_a_minute_is_429` with failures counted
@@ -120,8 +120,8 @@ Instructions to the model (system text, followed by statement, constraints, visi
 
 Exact text: title `ถามติวเตอร์ AI`; send `ส่ง`; remaining `คำตอบ AI คงเหลือ {n} ครั้ง`; none left `ใช้คำตอบ AI สำหรับโจทย์นี้ครบแล้ว`; failed `ติวเตอร์ AI ยังตอบไม่ได้ กรุณาลองใหม่อีกครั้ง`; code too long `โค้ดยาวเกิน 6,000 ตัวอักษร จึงส่งเฉพาะข้อความ`; consent `ฉันอายุ 18 ปีขึ้นไป และเข้าใจว่า Google อาจนำข้อความและโค้ดไปใช้และให้คนตรวจสอบได้ จึงจะไม่พิมพ์ข้อมูลส่วนตัว`.
 
-- [ ] The panel: messages (`aria-live="polite"`, `className="live-text"`), labelled textarea (`maxLength=1000`), consent checkbox before the first send, saved in `localStorage` as `lab-tutor-chat-consent:<user id>`; input kept and the same `request_id` reused after a failure; send disabled while pending or at 0.
-- [ ] Browser test with a mocked API: hidden without `chat`; no send before consent; send and reply; 503 then retry with the same `request_id`; 0 left disables send; long code omitted with the notice.
+- [ ] The panel: messages (`aria-live="polite"`, `className="live-text"`), labelled textarea (`maxLength=1000`), consent checkbox before the first send, saved in `localStorage` as `lab-tutor-chat-consent:<user id>`; input kept and the same `request_id` reused after a failure; send disabled while pending or at 0; loading and load-error states with retry (`ApiNotice`); when signed out or on `401`, a button `เข้าสู่ระบบเพื่อถามติวเตอร์` instead of the input.
+- [ ] Browser test with a mocked API: hidden without `chat`; no send before consent; send and reply; 503 then retry with the same `request_id`; 0 left disables send; long code omitted with the notice; signed out shows the sign-in button.
 - [ ] Lint, typecheck, build. Commit `feat: add the tutor chat panel`. Open the pull request (merge after the backend).
 
 ## After merging
