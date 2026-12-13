@@ -1,6 +1,8 @@
 import re
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
+from hmac import compare_digest
+from ipaddress import ip_address
 from secrets import token_urlsafe
 from typing import Annotated, TypeVar
 
@@ -56,12 +58,22 @@ def require_frontend_origin(request: Request, settings: AuthSettings) -> None:
         raise HTTPException(status_code=403, detail="Origin not allowed")
 
 
-def limit_auth_request(request: Request, db: Database) -> None:
+def client_address(request: Request, settings: Settings) -> str:
+    # The frontend proxy hides the student's address. Believe its header only with the shared secret.
+    secret = settings.proxy_secret
+    if secret and compare_digest(request.headers.get("x-proxy-secret", "").encode(), secret.get_secret_value().encode()):
+        try:
+            return str(ip_address(request.headers.get("x-client-ip", "")))
+        except ValueError:
+            pass
+    return request.client.host if request.client else "unknown"
+
+
+def limit_auth_request(request: Request, db: Database, settings: AuthSettings) -> None:
     if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
         raise HTTPException(status_code=415, detail="Expected application/json")
 
-    client = request.client.host if request.client else "unknown"
-    wait = retry_after(db, client)
+    wait = retry_after(db, client_address(request, settings))
     if wait is not None:
         raise HTTPException(
             status_code=429,

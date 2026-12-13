@@ -83,7 +83,7 @@ Tutoring messages and hint requests retain their creation times as activity reco
 | `GET /api/v1/me` | Returns the signed-in profile or `401` when the session is missing, expired, or revoked. |
 | `POST /api/v1/auth/logout` | Revokes the current session, clears the cookie, and returns `204`. |
 
-Auth POSTs require the configured browser origin. Sign-in, registration, and account setup share a limit of 15 requests per client address and 120 total per fixed 60-second window across API processes using the same database. Rejected requests receive `429` with `Retry-After`. Configure trusted proxy addresses when deploying behind an ingress so the API can identify the client address correctly. An expired session can't authenticate. Signing in again clears that account's expired session records.
+Auth POSTs require the configured browser origin. Sign-in, registration, and account setup share a limit of 15 requests per client address and 120 total per fixed 60-second window across API processes using the same database. Rejected requests receive `429` with `Retry-After`. Configure trusted proxy addresses when deploying behind an ingress so the API can identify the client address correctly. Behind the frontend's same-origin route, set `PROXY_SECRET` to the same random value in both services; the API then counts each student separately ([why](docs/034-proxy-client-address.md)). An expired session can't authenticate. Signing in again clears that account's expired session records.
 
 ## Username and password sign-in
 
