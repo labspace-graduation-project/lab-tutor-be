@@ -1,5 +1,5 @@
 from typing import Annotated, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -16,9 +16,9 @@ MAX_EDITOR_CHARS = 3800
 AI_HINT_UNAVAILABLE = "AI hint unavailable. Please try again."
 VISIBLE_VERDICTS = {"accepted", "wrong_answer", "time_limit", "compile_error", "runtime_error"}
 FALLBACK_HINTS = {
-    1: "Trace a visible example by hand. Write down what the input gives you and what the output must contain.",
-    2: "Break your approach into steps. For each step, identify what information you need to track and when it should change.",
-    3: "Walk your current approach through the smallest allowed input and then a different visible example. Find the first step where the state disagrees with your hand trace.",
+    1: "ลองไล่ตัวอย่างที่เปิดเผยด้วยมือ แล้วจดว่าข้อมูลนำเข้าให้อะไรมา และผลลัพธ์ต้องมีอะไรบ้าง",
+    2: "แบ่งวิธีคิดของคุณเป็นขั้นตอน แต่ละขั้นต้องจำข้อมูลอะไร และข้อมูลนั้นควรเปลี่ยนเมื่อไร",
+    3: "ลองใช้วิธีของคุณกับข้อมูลนำเข้าที่เล็กที่สุดที่โจทย์อนุญาต แล้วลองกับตัวอย่างอื่น หาขั้นแรกที่ค่าไม่ตรงกับที่คุณไล่ด้วยมือ",
 }
 
 
@@ -81,6 +81,29 @@ def public_feedback(rows: list[dict]) -> list[dict]:
     return feedback
 
 
+def prepared_hint(db: Database, problem_id: int, level: int) -> tuple[str, str]:
+    authored = tutor.authored_hint(db, problem_id, level)
+    return (authored, "authored") if authored else (FALLBACK_HINTS[level], "fallback")
+
+
+@router.get("/problems/{problem_id}/hints", response_model_exclude_none=True)
+def hint_history(problem_id: CatalogId, user: CurrentUser, db: Database, response: Response) -> list[HintResponse]:
+    if catalog.get_problem(db, problem_id) is None:
+        raise HTTPException(status_code=404, detail="Problem not found")
+    rows = tutor.history(db, user.id, problem_id)
+    slots = [row.quota_slot for row in rows if row.quota_slot is not None]
+    remaining = tutor.CODE_HINT_QUOTA - max(slots) if slots else None
+    latest = {row.level: row for row in rows}  # rows are oldest first
+    hints = []
+    for level, row in sorted(latest.items()):
+        hint, source = (row.reply, row.reply_source) if row.reply else prepared_hint(db, problem_id, level)
+        hints.append(HintResponse(
+            problem_id=problem_id, level=level, hint=hint, source=source, quota_remaining=remaining,
+        ))
+    response.headers["Cache-Control"] = "no-store"
+    return hints
+
+
 @router.post(
     "/problems/{problem_id}/hints",
     response_model_exclude_none=True,
@@ -113,6 +136,7 @@ def request_hint(
 
     level = selection.level
     user_id = user.id
+    charged = False
     try:
         if use_qwen:
             code = selection.source_code
@@ -126,6 +150,9 @@ def request_hint(
                         problem_id=problem_id, level=level, hint=saved.reply, source=saved.reply_source,
                         quota_remaining=tutor.CODE_HINT_QUOTA - saved.quota_slot,
                     )
+        if level > tutor.highest_level(db, user_id, problem_id) + 1:
+            raise HTTPException(status_code=409, detail="Request hint levels in order")
+        if use_qwen:
             tutor.check_request_limit(db, user_id)
             tutor.next_quota_slot(db, user_id, problem_id)
             problem, _ = result
@@ -133,17 +160,20 @@ def request_hint(
             if selection.attempt_id is not None:
                 rows = judging.tutor_visible_feedback(db, selection.attempt_id, user_id, problem_id, code)
             feedback = public_feedback(rows)
-            context = qwen_tutor.hint_context(level, problem.statement, code, feedback)
-            db.rollback()  # Release the read transaction during inference.
-            hint = qwen_tutor.generate_hint(level, context, code, feedback)
-            source = "qwen"
+            try:
+                context = qwen_tutor.hint_context(level, problem.statement, code, feedback)
+                db.rollback()  # Release the read transaction during inference.
+                hint, source = qwen_tutor.generate_hint(level, context, code, feedback), "qwen"
+                charged = True
+            except qwen_tutor.AiHintUnavailable:
+                # A failed model reply must not block the next level, so serve the prepared hint for free.
+                hint, source = prepared_hint(db, problem_id, level)
         else:
-            authored = tutor.authored_hint(db, problem_id, level)
-            hint = authored or FALLBACK_HINTS[level]
-            source = "authored" if authored else "fallback"
+            hint, source = prepared_hint(db, problem_id, level)
         quota_remaining, hint, source = tutor.record_request(
-            db, user_id, problem_id, level, code_hint=use_qwen,
-            request_id=selection.request_id if use_qwen else None, reply=hint, reply_source=source,
+            db, user_id, problem_id, level, code_hint=charged,
+            # Every AI reply is saved for history, so make a key when the client sent none.
+            request_id=(selection.request_id or uuid4()) if charged else None, reply=hint, reply_source=source,
         )
     except tutor.HintLimitExceeded:
         raise HTTPException(status_code=429, detail="Hint request limit reached", headers={"Retry-After": "60"}) from None
@@ -151,10 +181,6 @@ def request_hint(
         raise HTTPException(status_code=409, detail="request_id was already used for a different hint") from None
     except tutor.HintQuotaExceeded:
         raise HTTPException(status_code=429, detail="AI hint quota exhausted for this problem") from None
-    except qwen_tutor.AiHintUnavailable:
-        raise HTTPException(
-            status_code=503, detail=AI_HINT_UNAVAILABLE, headers={"Cache-Control": "no-store"},
-        ) from None
 
     db.commit()
     response.headers["Cache-Control"] = "no-store"
