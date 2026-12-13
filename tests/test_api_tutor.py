@@ -57,16 +57,16 @@ def test_request_id_cannot_be_replayed_for_a_different_level_or_user(client, pro
     assert len(pilot) == 2
 
 
-def test_failed_generation_uses_no_slot_and_a_retry_can_succeed(client, problem_id, make_user, monkeypatch, pilot):
+def test_failed_generation_uses_no_slot_and_unlocks_the_next_level(client, problem_id, make_user, monkeypatch, pilot):
     token, key = make_user("a"), str(uuid4())
 
     def boom(*args):
         raise qwen_tutor.AiHintUnavailable
 
     monkeypatch.setattr(qwen_tutor, "generate_hint", boom)
-    assert hint(client, token, problem_id, request_id=key).status_code == 503
+    assert hint(client, token, problem_id).json()["source"] != "qwen"
     monkeypatch.setattr(qwen_tutor, "generate_hint", lambda *a: "A working hint after the outage.")
-    ok = hint(client, token, problem_id, request_id=key)
+    ok = hint(client, token, problem_id, level=2, request_id=key)
     assert ok.status_code == 200 and ok.json()["quota_remaining"] == 9
 
 
@@ -89,7 +89,7 @@ def test_hint_request_id_must_be_a_uuid(client, problem_id, make_user, pilot):
 
 def test_authored_and_fallback_hints_do_not_use_quota(client, problem_id, make_user):
     token = make_user("a")
-    res = client.post(f"/api/v1/problems/{problem_id}/hints", json={"level": 2}, cookies={COOKIE: token})
+    res = client.post(f"/api/v1/problems/{problem_id}/hints", json={"level": 1}, cookies={COOKIE: token})
     assert res.status_code == 200 and res.json()["source"] == "fallback" and "quota_remaining" not in res.json()
 
 
@@ -102,3 +102,27 @@ def test_request_id_is_ignored_when_the_pilot_does_not_apply(client, problem_id,
         json={"level": 1, "language": "c", "request_id": key}, cookies={COOKIE: token},
     )
     assert plain.status_code == 200 and plain.json()["source"] == "fallback"
+
+
+def history(client, token, problem_id):
+    return client.get(f"/api/v1/problems/{problem_id}/hints", cookies={COOKIE: token})
+
+
+def test_levels_cannot_be_skipped(client, problem_id, make_user, pilot):
+    token = make_user("a")
+    assert hint(client, token, problem_id, level=2).status_code == 409
+    assert len(pilot) == 0  # rejected before the model runs
+    assert hint(client, token, problem_id, level=1).status_code == 200
+    assert hint(client, token, problem_id, level=3).status_code == 409
+    assert hint(client, token, problem_id, level=2).status_code == 200
+
+
+def test_history_returns_each_saved_level_to_its_owner_only(client, problem_id, make_user, pilot):
+    a, b = make_user("a"), make_user("b")
+    first = hint(client, a, problem_id).json()
+    client.post(f"/api/v1/problems/{problem_id}/hints", json={"level": 2, "language": "c"}, cookies={COOKIE: a})
+    shown = history(client, a, problem_id).json()
+    assert [(item["level"], item["source"] == "qwen") for item in shown] == [(1, True), (2, False)]
+    assert shown[0]["hint"] == first["hint"] and shown[0]["quota_remaining"] == 9
+    assert history(client, b, problem_id).json() == []
+    assert client.get(f"/api/v1/problems/{problem_id}/hints").status_code == 401

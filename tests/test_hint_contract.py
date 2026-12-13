@@ -64,15 +64,15 @@ def test_retry_with_same_request_id_returns_the_saved_reply_without_a_new_slot(
     assert len(pilot) == 1 and slots_used(db) == 1  # the model was not called and no slot was spent
 
 
-def test_provider_failure_returns_503_and_uses_no_slot(client, problem_id, make_user, pilot, monkeypatch, db):
+def test_provider_failure_serves_a_prepared_hint_and_uses_no_slot(client, problem_id, make_user, pilot, monkeypatch, db):
     def unavailable(*args):
         raise qwen_tutor.AiHintUnavailable
 
     monkeypatch.setattr(qwen_tutor, "generate_hint", unavailable)
     token = make_user("a")
     res = hint(client, token, problem_id)
-    assert res.status_code == 503
-    assert res.json() == {"detail": "AI hint unavailable. Please try again."}
+    assert res.status_code == 200
+    assert res.json()["source"] in {"authored", "fallback"} and "quota_remaining" not in res.json()
     assert res.headers["cache-control"] == "no-store"
     assert slots_used(db) == 0
     monkeypatch.setattr(qwen_tutor, "generate_hint", lambda *a: "Back online.")

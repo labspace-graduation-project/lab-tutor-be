@@ -72,5 +72,20 @@ def check_request_limit(db: Session, user_id: int) -> None:
         raise HintLimitExceeded
 
 
+def history(db: Session, user_id: int, problem_id: int) -> list[HintRequest]:
+    return list(db.scalars(
+        select(HintRequest).where(HintRequest.user_id == user_id, HintRequest.problem_id == problem_id)
+        .order_by(HintRequest.id)
+    ))
+
+
+def highest_level(db: Session, user_id: int, problem_id: int) -> int:
+    return db.scalar(
+        select(func.max(HintRequest.level)).where(
+            HintRequest.user_id == user_id, HintRequest.problem_id == problem_id,
+        )
+    ) or 0
+
+
 def authored_hint(db: Session, problem_id: int, level: int) -> str | None:
     return db.scalar(select(ProblemHint.hint).where(ProblemHint.problem_id == problem_id, ProblemHint.level == level))
