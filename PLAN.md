@@ -10,7 +10,7 @@ Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tra
 - **Status** — Done.
 - **Implementation** — Added the mandatory workflow and Definition of Done to [AGENTS.md](AGENTS.md), imported those instructions from [CLAUDE.md](CLAUDE.md), and linked the workflow from [README.md](README.md). Recorded the decision in [025](docs/025-linear-task-tracking.md).
 - **Verification** — Reviewed the documentation against the issue's acceptance criteria and checked the local links and Git diff. `python -m pytest` passed 104 tests. Seven opt-in live Judge0 tests were skipped. No linter is configured.
-- **Remaining work and next steps** — The pull request is open for project owner review and merge into `develop`.
+- **Remaining work and next steps** — See [PR #19](https://github.com/labspace-graduation-project/lab-tutor-be/pull/19) for the review and merge into `develop`. The workflow applies to each subsequent task.
 
 ## Broader product direction (future scope)
 
