@@ -14,6 +14,8 @@ In Progress. [Runbook](docs/030-v1-staging.md). Reviewed deployment, privacy and
 
 2026-12-13 staging update: Render runs backend 1f43a49 (chore/v1-staging-checks fast-forwarded to develop). PROXY_SECRET is set on Render. Vercel staging serves frontend 9d78deb; courses 200, guest /me 401, logout 204, chat=false. Later the same day PROXY_SECRET was set on Vercel (Preview) and Render, and both were redeployed. That the two values match, and that sign-in limits are now separate, is not verified. Pending: GEMINI_API_KEY plus TUTOR_CHAT=true on Render.
 
+**GRA-4 full-size hidden cases** (2026-12-13, branch `fix/large-hidden-cases`, [Linear](https://linear.app/graduate-project-ai-tutor/issue/GRA-4)). Each Arrays lab gets one hidden case with n = 1000; reseeding adds it to existing labs without changing other cases. `python -m pytest`: 133 passed, 9 live skipped. Next: merge, then deploy staging once with `STAGING_SEED_ARRAYS=true` and set it back to false.
+
 ### GRA-23 — Hint API review
 
 - **Status** — In Progress. The project owner requested merge into `develop`. Merged as `a8e3a10`. Findings fixed on `fix/review-findings`: a fallback is saved under `request_id`, and history selects the latest row per level. Lower levels were already accepted, so gaps are a frontend fix (fe PR #15). `python -m pytest`: 110 passed, 7 live skipped. [Backend PR #18](https://github.com/labspace-graduation-project/lab-tutor-be/pull/18) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-23/build-the-hint-api).
