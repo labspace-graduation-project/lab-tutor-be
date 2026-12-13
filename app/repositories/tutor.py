@@ -20,9 +20,13 @@ class HintQuotaExceeded(Exception):
 
 def last_slot(db: Session, user_id: int, problem_id: int) -> int | None:
     return db.scalar(
-        select(func.max(HintRequest.quota_slot)).where(
-            HintRequest.user_id == user_id, HintRequest.problem_id == problem_id,
-        )
+        text("""
+            SELECT greatest(
+                (SELECT max(quota_slot) FROM hint_requests WHERE user_id=:uid AND problem_id=:pid),
+                (SELECT max(quota_slot) FROM code_hint_usage WHERE user_id=:uid AND unit_id=:pid)
+            )
+        """),
+        {"uid": user_id, "pid": problem_id},
     )
 
 
