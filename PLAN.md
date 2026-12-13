@@ -24,6 +24,11 @@ Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tra
 
 The branch recording these reviews only changes this plan. Its configured `python -m pytest` run passed 104 tests and skipped seven opt-in live Judge0 tests. No linter is configured.
 
+### GRA-30 — AI tutor chat
+
+- **Status** — In Progress. Design written, waiting for the owner's approval; no code yet. [Design](docs/028-tutor-chat-design.md) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-30/build-the-ai-tutor-chat).
+- **Open** — Confirm all students are 18 or older and choose a billed Gemini project before real use.
+
 ### GRA-28 — Require PLAN.md and Linear synchronization for every task
 
 - [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-28/require-planmd-and-linear-synchronization-for-every-task)
