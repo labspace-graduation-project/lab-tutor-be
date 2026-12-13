@@ -10,7 +10,7 @@ In Progress. [Runbook](docs/030-v1-staging.md). Reviewed deployment, privacy and
 
 **Sign-in limit behind the frontend route** (2026-12-13, branch `fix/proxy-client-ip`). The API counts by the student's address when the route sends the matching `PROXY_SECRET` ([decision 034](docs/034-proxy-client-address.md)). `python -m pytest`: 132 passed, 9 live skipped. Reviewed and merged into `develop` with the frontend route change at the owner's request. Next: set the secret on Render and Vercel, deploy both and check on staging.
 
-2026-12-13 staging update: Render runs backend 1f43a49 (chore/v1-staging-checks fast-forwarded to develop). PROXY_SECRET is set on Render. Vercel staging serves frontend 9d78deb; courses 200, guest /me 401, logout 204, chat=false. Pending: the same PROXY_SECRET on Vercel then redeploy (sign-in limit is still shared until then), and GEMINI_API_KEY plus TUTOR_CHAT=true on Render.
+2026-12-13 staging update: Render runs backend 1f43a49 (chore/v1-staging-checks fast-forwarded to develop). PROXY_SECRET is set on Render. Vercel staging serves frontend 9d78deb; courses 200, guest /me 401, logout 204, chat=false. Later the same day PROXY_SECRET was set on Vercel (Preview) and Render, and both were redeployed. That the two values match, and that sign-in limits are now separate, is not verified. Pending: GEMINI_API_KEY plus TUTOR_CHAT=true on Render.
 
 ### GRA-23 — Hint API review
 
