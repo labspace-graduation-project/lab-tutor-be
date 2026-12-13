@@ -1,7 +1,7 @@
 # 028 - AI tutor chat design
 
 - Date: 2026-12-13
-- Type: Proposal (waiting for the project owner's approval)
+- Type: Decision (approved by the project owner, including the age confirmation and the smaller model)
 
 ## Summary
 
@@ -42,7 +42,7 @@ The chat hands out full solutions, a student gets more than 10 replies, or hidde
 
 ## Design
 
-The items below are engineering choices proposed here, not yet agreed.
+The items below were approved with this design.
 
 ### API
 
@@ -83,7 +83,7 @@ Plain Thai text, at most 1,500 characters, rejected if it looks like code (the e
 
 - `app/integrations/gemini_tutor.py` with one function (instructions, history, context in; text out), so Qwen can replace it.
 - REST with `requests`; no new SDK. Google recommends the Interactions API for new work. Turn off Google-side conversation storage, and check that option when building.
-- Settings: `GEMINI_API_KEY` (secret, backend only), `GEMINI_MODEL` (default `gemini-3.5-flash-lite`, proposed because third-party reports give it a much larger free allowance than `gemini-3.8-flash`; check the real limits in AI Studio), `TUTOR_CHAT` (off by default).
+- Settings: `GEMINI_API_KEY` (secret, backend only), `GEMINI_MODEL` (default `gemini-3.5-flash-lite`, chosen because third-party reports give it a much larger free allowance than `gemini-3.8-flash`; check the real limits in AI Studio), `TUTOR_CHAT` (off by default).
 
 ### Website
 
@@ -107,6 +107,6 @@ From the [Gemini API terms](https://ai.google.dev/gemini-api/terms) and [pricing
 
 ## Outcome / Next steps
 
-Waiting on the project owner: approval of this design. Before real students use it, check the free limits for the project in AI Studio.
+Approved on 2026-12-13. Before real students use it, check the free limits for the project in AI Studio.
 
 Saved chats follow the retention policy in [018](018-first-release-agreements.md). After approval: implementation plan, backend, then website.
