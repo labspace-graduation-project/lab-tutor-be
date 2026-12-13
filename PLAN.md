@@ -4,6 +4,26 @@
 
 Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tracking) for every project task. Track the issue link, status, implementation details, verification results, decisions, blockers, remaining work, and next steps here. Update the same record and its Linear issue together whenever those details change. Record pending Linear updates here if synchronization fails, and reconcile them before marking the task Done.
 
+### GRA-23 — Hint API review
+
+- **Status** — In Progress. Review complete with findings to address before merge. [Backend PR #18](https://github.com/labspace-graduation-project/lab-tutor-be/pull/18) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-23/build-the-hint-api).
+- **Review** — Persist a successful prepared fallback under the same client `request_id` without charging AI quota. Currently a lost response followed by a retry after recovery can replace the fallback with a new AI hint and consume quota. Handle legacy histories with gaps before enforcing progression: a stored level 3 lets levels 1–2 stay missing and leaves the companion UI with no next action. Select only the latest row per level in SQL so the history endpoint does not load all retained events.
+- **Verification** — GitHub pytest passed. Reviewed retry and next-level behavior in frontend PR #15 and compared the backend behavior with the existing hint schema.
+
+### GRA-7 — Compiler messages review
+
+- **Status** — In Progress. Review complete with findings to address before merge. [Backend PR #20](https://github.com/labspace-graduation-project/lab-tutor-be/pull/20) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-7/detect-and-locate-errors-in-student-code).
+- **Review** — Extend compiler-path cleanup to handle absolute paths with spaces before returning diagnostics to students. The current regex leaves these paths intact. Add coverage for the missed path format and recheck against the chosen provider.
+- **Verification** — GitHub pytest passed. A focused check against the reviewed sanitizer reproduced the cleanup gap using a synthetic absolute path.
+
+### GRA-3 — Architecture review
+
+- **Status** — In Progress. Review complete with findings to address before merge. [Backend PR #21](https://github.com/labspace-graduation-project/lab-tutor-be/pull/21) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-3/design-system-architecture-database-and-main-screens).
+- **Review** — Clarify the provider data boundary: a full submission sends hidden stdin to Judge0, and expected outputs stay in the backend. The current server-side wording leaves the external transfer unclear. The hint-flow diagram should also distinguish saved AI reply text from prepared hints reconstructed from current content.
+- **Verification** — GitHub pytest passed. Verified the architecture links and cross-checked the diagrams with the judging and hint request paths. GitHub Mermaid rendering was not checked.
+
+The branch recording these reviews only changes this plan. Its configured `python -m pytest` run passed 104 tests and skipped seven opt-in live Judge0 tests. No linter is configured.
+
 ### GRA-28 — Require PLAN.md and Linear synchronization for every task
 
 - [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-28/require-planmd-and-linear-synchronization-for-every-task)
