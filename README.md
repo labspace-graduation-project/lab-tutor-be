@@ -164,7 +164,7 @@ Progress and recommendations accept an optional `course_id` filter. An accepted 
 
 ## Tutor chat
 
-Set TUTOR_CHAT=true, GEMINI_API_KEY and optionally GEMINI_MODEL (default gemini-3.5-flash-lite) on the API. Keep QWEN_CPP_PILOT=false for authored hints. Chat defaults off. Complete the [evaluation and consent checks](docs/029-tutor-chat-evaluation.md) before enabling student traffic.
+Set TUTOR_CHAT=true, GEMINI_API_KEY and optionally GEMINI_MODEL (default gemini-3.5-flash-lite) on the API. Keep QWEN_CPP_PILOT=false for authored hints. Chat defaults off. Complete the [evaluation and consent checks](docs/029-tutor-chat-evaluation.md) before enabling student traffic. Known issue: redaction also replaces long numbers in problem examples and code, and can match a short display name inside words; see [PLAN.md](PLAN.md).
 
 GET /api/v1/tutor/capabilities reports chat availability. Both methods on /api/v1/problems/{id}/chat require a session. GET returns messages (role, content, created_at and request_id) for the current published revision plus quota_remaining. POST requires the configured Origin and JSON with message (1–1000 characters), language (c or cpp), request_id (fresh UUID), optional source_code (up to 6000 characters) and optional attempt_id (UUID). It returns reply and quota_remaining. Render as plain text.
 
@@ -224,7 +224,7 @@ Likely integration issues to check as the planned services are added include:
 
 - **Implemented in source:** FastAPI starter, catalog and auth, judging migrations, Judge0 adapter and queue worker, and owner-scoped run and submission results.
 - **Pending integration:** reviewed course content and verification with Google sign-in and the Judge0 instance selected for student traffic.
-- **Implemented in source for Phase 3:** attempt history, solved status, hint counts, topic progress, rule-based recommendations, and explicit hint levels with authored guidance and a general fallback.
-- **Pending for Phase 3:** reviewed problem hints, frontend integration and live verification, model selection and integration, and training data review.
+- **Implemented in source for Phase 3:** attempt history, solved status, hint counts, topic progress, rule-based recommendations, and explicit hint levels with authored guidance and a general fallback. Gemini tutor chat is implemented and off by default.
+- **Pending for Phase 3:** reviewed problem hints, live verification, fine-tuned model selection and integration, and training data review.
 - **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and student-data retention requirements.
 
