@@ -93,7 +93,9 @@ class Judge0:
         except (JudgeUnavailable, binascii.Error, ValueError):
             return b""
 
-    def run_case(self, language: str, source: str, stdin: str, deadline: float) -> JudgeResult:
+    def run_case(
+        self, language: str, source: str, stdin: str, deadline: float, want_messages: bool = True,
+    ) -> JudgeResult:
         deadline = min(deadline, monotonic() + 15)
         created = self.request(
             "POST",
@@ -140,7 +142,7 @@ class Judge0:
                 output = base64.b64decode("".join(stdout.split()), validate=True) if stdout else b""
             except (binascii.Error, ValueError):
                 raise JudgeUnavailable from None
-            messages = self.compile_messages(token, deadline) if verdict == "compile_error" else b""
+            messages = self.compile_messages(token, deadline) if want_messages and verdict == "compile_error" else b""
             return JudgeResult(verdict, output, messages)
 
         raise JudgeUnavailable

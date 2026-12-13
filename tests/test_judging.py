@@ -9,7 +9,7 @@ class FakeJudge:
         self.results = list(results)
         self.inputs = []
 
-    def run_case(self, language, source, stdin, deadline):
+    def run_case(self, language, source, stdin, deadline, want_messages=True):
         self.inputs.append(stdin)
         result = self.results.pop(0)
         if isinstance(result, Exception):

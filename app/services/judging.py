@@ -52,7 +52,8 @@ def judge_cases(
     hidden_passed = 0
     try:
         for index, (stdin, expected) in enumerate((*visible, *hidden)):
-            result = judge.run_case(language, source, stdin, deadline)
+            # Compile messages cost an extra judge request, so ask for them once.
+            result = judge.run_case(language, source, stdin, deadline, want_messages=index == 0)
             if result.verdict == "judging_error":
                 return Outcome("judging_error", [])
 
