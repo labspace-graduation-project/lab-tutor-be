@@ -4,6 +4,10 @@
 
 Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tracking) for every project task. Track the issue link, status, implementation details, verification results, decisions, blockers, remaining work, and next steps here. Update the same record and its Linear issue together whenever those details change. Record pending Linear updates here if synchronization fails, and reconcile them before marking the task Done.
 
+### [GRA-24](https://linear.app/graduate-project-ai-tutor/issue/GRA-24/deploy-the-website-api-and-database) — V1 staging
+
+In Progress. [Runbook](docs/030-v1-staging.md). Reviewed deployment, privacy and rollback steps. PostgreSQL 18 migrated to 0012 locally and repeat seeding imported five then zero Arrays labs. Public CE 103/105 passed C17/C++17 probes. After correcting the disposable database URL, pytest passed 119 including nine live checks. No lint command configured. Local CE offline. Hosting, Vercel origin, staging database, OAuth and SMTP inbox verification remain open. Release awaits staging smoke and owner sign-off.
+
 ### GRA-23 — Hint API review
 
 - **Status** — In Progress. The project owner requested merge into `develop`. Merged as `a8e3a10`. Findings fixed on `fix/review-findings`: a fallback is saved under `request_id`, and history selects the latest row per level. Lower levels were already accepted, so gaps are a frontend fix (fe PR #15). `python -m pytest`: 110 passed, 7 live skipped. [Backend PR #18](https://github.com/labspace-graduation-project/lab-tutor-be/pull/18) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-23/build-the-hint-api).

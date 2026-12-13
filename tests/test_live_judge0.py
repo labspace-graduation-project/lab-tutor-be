@@ -41,6 +41,15 @@ def test_accepted_c_and_cpp(judge):
     assert run(judge, "cpp", ADD_CPP).status == "accepted"
 
 
+@pytest.mark.parametrize(("language", "macro", "version"), [
+    ("c", "__STDC_VERSION__", "201710L"),
+    ("cpp", "__cplusplus", "201703L"),
+])
+def test_default_language_standard(judge, language, macro, version):
+    source = f"#if {macro} != {version}\n#error unexpected standard\n#endif\nint main(void){{return 0;}}"
+    assert run(judge, language, source, expected="").status == "accepted"
+
+
 def test_wrong_answer(judge):
     assert run(judge, "c", ADD_C, expected="4").status == "wrong_answer"
 
