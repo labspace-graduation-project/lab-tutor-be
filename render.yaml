@@ -32,5 +32,7 @@ services:
         value: "105"
       - key: JUDGE0_DEMO_ONLY
         value: "true"
+      - key: JUDGE0_TEAM_EMAILS
+        sync: false
       - key: EMBEDDED_WORKER
         value: "true"
