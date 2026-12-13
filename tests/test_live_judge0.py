@@ -46,7 +46,9 @@ def test_wrong_answer(judge):
 
 
 def test_compile_error(judge):
-    assert run(judge, "c", "int main( {").status == "compile_error"
+    outcome = run(judge, "c", "int main( {")
+    assert outcome.status == "compile_error"
+    assert "error" in outcome.visible_results[0]["compile_output"]
 
 
 def test_runtime_error(judge):

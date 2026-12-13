@@ -45,6 +45,7 @@ class AttemptResponse(BaseModel):
     status: Status
     visible_results: list[VisibleResult]
     hidden_summary: HiddenSummary | None = None
+    compile_output: str | None = None
 
 
 async def read_code(request: Request) -> CodeRequest:
@@ -80,6 +81,7 @@ def attempt_response(attempt: Attempt) -> AttemptResponse:
         status=status,
         visible_results=[VisibleResult.model_validate(row) for row in attempt.visible_results or []],
         hidden_summary=hidden,
+        compile_output=next((row["compile_output"] for row in attempt.visible_results or [] if "compile_output" in row), None),
     )
 
 

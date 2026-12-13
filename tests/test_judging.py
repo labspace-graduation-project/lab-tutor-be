@@ -9,7 +9,7 @@ class FakeJudge:
         self.results = list(results)
         self.inputs = []
 
-    def run_case(self, language, source, stdin, deadline):
+    def run_case(self, language, source, stdin, deadline, want_messages=True):
         self.inputs.append(stdin)
         result = self.results.pop(0)
         if isinstance(result, Exception):
@@ -63,3 +63,16 @@ def test_invalid_case_sets_are_rejected_before_any_judge_call():
 def test_visible_stdout_is_truncated_to_4kib():
     outcome = judge_cases(FakeJudge(ok("x" * 5000)), "c", "s", [("a", "x" * 5000)], [])
     assert len(outcome.visible_results[0]["stdout"]) == 4096
+
+
+def test_compile_messages_are_kept_once_without_server_paths_or_colours():
+    noisy = b"/box/tmp/main.c:1:5: \x1b[31merror:\x1b[0m expected ';' // a/b\n"
+    judge = FakeJudge(JudgeResult("compile_error", compile_output=noisy), JudgeResult("compile_error", compile_output=noisy))
+    outcome = judge_cases(judge, "c", "x", [("1", "1"), ("2", "2")], [])
+    assert outcome.visible_results[0]["compile_output"] == "main.c:1:5: error: expected ';' // a/b"
+    assert "compile_output" not in outcome.visible_results[1]
+
+
+def test_compile_messages_are_length_limited():
+    judge = FakeJudge(JudgeResult("compile_error", compile_output=b"e" * 9000))
+    assert len(judge_cases(judge, "c", "x", [("1", "1")], []).visible_results[0]["compile_output"]) == 4000

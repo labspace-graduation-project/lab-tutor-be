@@ -8,7 +8,7 @@ class RecordingJudge:
     def __init__(self):
         self.inputs = []
 
-    def run_case(self, language, source, stdin, deadline):
+    def run_case(self, language, source, stdin, deadline, want_messages=True):
         self.inputs.append(stdin)
         return JudgeResult("accepted", b"3")
 
