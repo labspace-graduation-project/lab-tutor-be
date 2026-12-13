@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     frontend_origin: str = "http://localhost:3000"
     session_cookie_secure: bool = True
+    proxy_secret: SecretStr | None = None
     qwen_cpp_pilot: bool = False
     embedded_worker: bool = False
     tutor_chat: bool = False
