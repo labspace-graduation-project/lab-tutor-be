@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import get_settings
 from app.db.session import get_engine
 from app.integrations.judge0 import Judge0
+from app.models.auth import User
 from app.repositories import catalog, judging
 from app.services.judging import Outcome, judge_cases
 
@@ -33,8 +34,13 @@ def take_work() -> Work | None:
         attempt = judging.claim_next(db)
         if attempt is None:
             return None
-        if attempt.source_code is None:
+        owner = db.get(User, attempt.user_id)
+        if (attempt.source_code is None or owner is None or not owner.active
+                or not get_settings().may_judge(owner.email)):
+            attempt.source_code = None
             attempt.status = "judging_error"
+            if get_settings().embedded_worker:
+                wake.set()
             return None
         work = Work(attempt.id, attempt.problem_id, attempt.kind, attempt.language, attempt.source_code)
         attempt.source_code = None

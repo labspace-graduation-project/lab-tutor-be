@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     smtp_from: EmailStr | None = None
     judge0_base_url: AnyHttpUrl | None = None
+    judge0_demo_only: bool = False
     judge0_api_key: SecretStr | None = None
     judge0_auth_mode: Literal["judge0", "rapidapi"] = "judge0"
     judge0_c_language_id: PositiveInt | None = None
@@ -48,6 +49,15 @@ class Settings(BaseSettings):
             if self.judge0_auth_mode == "rapidapi" and self.judge0_api_key is None:
                 raise ValueError("JUDGE0_API_KEY is required with RapidAPI authentication.")
         return self
+
+    def may_judge(self, email: str | None) -> bool:
+        # .invalid cannot receive registration email. Only provisioned synthetic
+        # accounts can use public CE on hosted staging.
+        if self.judge0_demo_only or (
+            self.embedded_worker and self.judge0_base_url and self.judge0_base_url.host == "ce.judge0.com"
+        ):
+            return bool(email and email.endswith("@lab-tutor.invalid"))
+        return True
 
     def judge_language_ids(self) -> dict[str, int]:
         if (

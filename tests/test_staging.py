@@ -21,6 +21,29 @@ def test_neon_direct_connection():
             neon_url(bad)
 
 
+def test_demo_scope_checks_api_and_already_queued_work(client, db, make_user, problem_id, monkeypatch):
+    from app.models.auth import User
+    from app.repositories import judging
+    from app.worker import take_work
+
+    token = make_user("regular")
+    user = db.query(User).one()
+    attempt = judging.enqueue(db, user.id, problem_id, "run", "c", "synthetic")
+    db.commit()
+    monkeypatch.setattr(get_settings(), "judge0_demo_only", True)
+    client.cookies.set("lab_tutor_session", token)
+    body = {"language": "c", "problem_id": problem_id, "source_code": "synthetic"}
+    for path in ("runs", "submissions"):
+        assert client.post("/api/v1/" + path, json=body).status_code == 403
+    assert take_work() is None
+    db.refresh(attempt)
+    assert attempt.status == "judging_error" and attempt.source_code is None
+    user.email = "demo@lab-tutor.invalid"
+    db.commit()
+    assert client.post("/api/v1/runs", json=body).status_code == 202
+    assert take_work().source == "synthetic"
+
+
 def test_embedded_worker_drains_on_start_and_enqueue(db, make_user, problem_id, monkeypatch):
     from app.repositories import judging
     from app.models.auth import User
