@@ -1,0 +1,117 @@
+from functools import lru_cache
+from typing import Literal
+from urllib.parse import urlsplit
+
+from pydantic import AnyHttpUrl, EmailStr, Field, PositiveInt, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.exc import ArgumentError
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env", env_ignore_empty=True, extra="ignore", hide_input_in_errors=True
+    )
+
+    database_url: str | None = None
+    google_client_id: str | None = None
+    frontend_origin: str = "http://localhost:3000"
+    session_cookie_secure: bool = True
+    proxy_secret: SecretStr | None = None
+    qwen_cpp_pilot: bool = False
+    embedded_worker: bool = False
+    tutor_chat: bool = False
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = Field(default="gemini-3.5-flash-lite", pattern=r"^[A-Za-z0-9._-]{1,120}$")
+
+    @model_validator(mode="after")
+    def validate_chat(self) -> "Settings":
+        if self.tutor_chat and not (self.gemini_api_key and self.gemini_api_key.get_secret_value().strip()):
+            raise ValueError("TUTOR_CHAT requires GEMINI_API_KEY")
+        return self
+
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=465, ge=1, le=65535)
+    smtp_security: Literal["ssl", "starttls"] = "ssl"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: EmailStr | None = None
+    judge0_base_url: AnyHttpUrl | None = None
+    judge0_demo_only: bool = False
+    judge0_team_emails: str = Field(default="", repr=False)
+    judge0_api_key: SecretStr | None = None
+    judge0_auth_mode: Literal["judge0", "rapidapi"] = "judge0"
+    judge0_c_language_id: PositiveInt | None = None
+    judge0_cpp_language_id: PositiveInt | None = None
+
+    @model_validator(mode="after")
+    def validate_mail_settings(self) -> "Settings":
+        if bool(self.smtp_host) != bool(self.smtp_from):
+            raise ValueError("Configure both SMTP_HOST and SMTP_FROM for email delivery.")
+        if bool(self.smtp_username) != bool(self.smtp_password):
+            raise ValueError("Configure both SMTP_USERNAME and SMTP_PASSWORD for authenticated SMTP.")
+        return self
+
+    @model_validator(mode="after")
+    def validate_judge_settings(self) -> "Settings":
+        url = self.judge0_base_url
+        if url is not None:
+            if url.scheme != "https" or any((url.username, url.password, url.query, url.fragment)):
+                raise ValueError("JUDGE0_BASE_URL must use HTTPS and contain no credentials, query or fragment.")
+            if self.judge0_auth_mode == "rapidapi" and self.judge0_api_key is None:
+                raise ValueError("JUDGE0_API_KEY is required with RapidAPI authentication.")
+        return self
+
+    def may_judge(self, email: str | None) -> bool:
+        # Public CE on hosted staging takes provisioned synthetic accounts (.invalid cannot
+        # receive registration email) and the verified emails the owner lists.
+        if self.judge0_demo_only or (
+            self.embedded_worker and self.judge0_base_url and self.judge0_base_url.host == "ce.judge0.com"
+        ):
+            email = (email or "").lower()
+            team = {entry.strip().lower() for entry in self.judge0_team_emails.split(",") if entry.strip()}
+            return email.endswith("@lab-tutor.invalid") or email in team
+        return True
+
+    def judge_language_ids(self) -> dict[str, int]:
+        if (
+            self.judge0_base_url is None
+            or self.judge0_c_language_id is None
+            or self.judge0_cpp_language_id is None
+            or self.judge0_c_language_id == self.judge0_cpp_language_id
+        ):
+            raise ValueError("Configure the Judge0 URL and distinct C and C++ language IDs.")
+        return {"c": self.judge0_c_language_id, "cpp": self.judge0_cpp_language_id}
+
+    @model_validator(mode="after")
+    def validate_browser_settings(self) -> "Settings":
+        parsed = urlsplit(self.frontend_origin)
+        local_http = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        if (
+            not parsed.hostname
+            or parsed.username is not None
+            or self.frontend_origin != f"{parsed.scheme}://{parsed.netloc}"
+            or (parsed.scheme != "https" and not local_http)
+        ):
+            raise ValueError("FRONTEND_ORIGIN must be an HTTPS origin or a local HTTP origin.")
+        if not self.session_cookie_secure and not local_http:
+            raise ValueError("An insecure session cookie is allowed only for a local HTTP origin.")
+        if self.qwen_cpp_pilot and not local_http:
+            raise ValueError("The Qwen C++ pilot requires a loopback HTTP frontend origin.")
+        return self
+
+    def postgres_url(self) -> URL:
+        if self.database_url is None:
+            raise ValueError("Set DATABASE_URL to run database operations.")
+        try:
+            url = make_url(self.database_url)
+        except ArgumentError:
+            raise ValueError("DATABASE_URL is invalid.") from None
+        if url.drivername != "postgresql+psycopg":
+            raise ValueError("DATABASE_URL must use the postgresql+psycopg scheme.")
+        return url
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

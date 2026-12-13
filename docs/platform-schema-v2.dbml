@@ -1,0 +1,562 @@
+Project lab_tutor_platform_v2 {
+  database_type: 'PostgreSQL'
+  Note: 'Proposed PostgreSQL design. First release focuses on the C and C++ DSA lab. Lessons, paths, other checker kinds, badges and skill-based adaptation are platform capabilities. Published content and grading definitions are immutable. The backend enforces access and workflow rules.'
+}
+
+Enum learning_unit_kind {
+  lesson
+  coding_problem
+  challenge
+  quiz
+  project
+}
+
+Enum attempt_mode {
+  run
+  submission
+}
+
+Enum evaluation_state {
+  queued
+  running
+  completed
+  failed
+}
+
+Enum tutor_message_role {
+  student
+  tutor
+}
+
+Enum practice_outcome {
+  passed
+  needs_work
+}
+
+Enum tutor_message_kind {
+  concept
+  code_hint
+}
+
+Table subjects {
+  id bigint [pk, not null, increment]
+  slug varchar(80) [not null, unique]
+  name varchar(160) [not null]
+  description text
+  published_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table learning_paths {
+  id bigint [pk, not null, increment]
+  subject_id bigint [not null]
+  slug varchar(80) [not null]
+  title varchar(200) [not null]
+  description text
+  published_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (subject_id, slug) [unique]
+    (subject_id, id) [unique]
+  }
+}
+
+Table learning_units {
+  id bigint [pk, not null, increment]
+  subject_id bigint [not null]
+  slug varchar(120) [not null]
+  kind learning_unit_kind [not null]
+  title varchar(200) [not null]
+  difficulty varchar(12) [not null]
+  published_revision_no integer
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (subject_id, slug) [unique]
+    (subject_id, id) [unique]
+  }
+
+  checks {
+    `difficulty IN ('beginner', 'intermediate', 'advanced')` [name: 'ck_learning_units_difficulty']
+  }
+
+  Note: 'Stable identity for a lesson or a practice activity. A null published revision means the unit is unavailable.'
+}
+
+Table learning_path_steps {
+  subject_id bigint [not null]
+  path_id bigint [not null]
+  unit_id bigint [not null]
+  position integer [not null]
+  required boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (path_id, unit_id) [pk]
+    (path_id, position) [unique]
+    (subject_id, unit_id)
+  }
+
+  checks {
+    `position > 0` [name: 'ck_learning_path_steps_position']
+  }
+
+  Note: 'Orders reusable units inside a path. Completion uses the required steps in the current published path.'
+}
+
+Table skills {
+  id bigint [pk, not null, increment]
+  subject_id bigint [not null]
+  slug varchar(80) [not null]
+  name varchar(160) [not null]
+  description text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (subject_id, slug) [unique]
+    (subject_id, id) [unique]
+  }
+}
+
+Table learning_unit_skills {
+  subject_id bigint [not null]
+  unit_id bigint [not null]
+  skill_id bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (unit_id, skill_id) [pk]
+    (subject_id, skill_id)
+  }
+}
+
+Table learning_unit_revisions {
+  unit_id bigint [not null]
+  revision_no integer [not null]
+  public_content jsonb [not null]
+  published_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (unit_id, revision_no) [pk]
+  }
+
+  checks {
+    `revision_no > 0` [name: 'ck_learning_unit_revisions_number']
+  }
+
+  Note: 'Public lesson blocks, problem statements, quiz prompts and option IDs, starter templates, and public examples. Quiz answer keys and hidden test values live in checker definitions. Publish the revision and update the unit pointer together.'
+}
+
+Table activity_checkers {
+  id bigint [pk, not null, increment]
+  unit_id bigint [not null]
+  revision_no integer [not null]
+  checker_kind varchar(40) [not null]
+  position integer [not null]
+  required boolean [not null, default: true]
+  supports_run boolean [not null, default: false]
+  private_config jsonb [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (unit_id, revision_no, position) [unique]
+    (id, unit_id, revision_no) [unique]
+  }
+
+  checks {
+    `position > 0` [name: 'ck_activity_checkers_position']
+  }
+
+  Note: 'A revision can use code tests, Flutter UI or behavior checks, a quiz scorer, or a future checker. The backend validates settings by checker kind and restricts Run to public checks. Config contains grading data and references, with credentials handled separately.'
+}
+
+Table users {
+  id integer [pk, not null, increment]
+  google_subject varchar(255) [unique, note: 'Verified Google account ID. Optional for password-only accounts. A verified Google account can be linked later.']
+  username varchar(32) [unique, note: 'Lowercase username used for password sign-in.']
+  password_hash text [note: 'Encoded Argon2id password hash.']
+  email varchar(254) [note: 'Verified recovery address for password accounts. Optional for Google-only accounts.']
+  email_verified_at timestamptz
+  display_name varchar(200)
+  active boolean [not null, default: true]
+  learner_level_no integer [not null, default: 1, note: 'Current overall level assignment from milestone points. Seed level 1 at zero points before creating users.']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  checks {
+    `google_subject IS NOT NULL OR username IS NOT NULL` [name: 'ck_users_has_sign_in_method']
+    `(username IS NULL) = (password_hash IS NULL)` [name: 'ck_users_password_credentials_pair']
+    `username ~ '^[a-z0-9_]{3,32}$'` [name: 'ck_users_username_format']
+    `email_verified_at IS NULL OR email IS NOT NULL` [name: 'ck_users_verified_email_present']
+    `password_hash IS NULL OR email_verified_at IS NOT NULL` [name: 'ck_users_password_recovery_verified']
+  }
+}
+
+Table browser_sessions {
+  token_hash varchar(64) [pk, not null]
+  user_id integer [not null]
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id [name: 'ix_browser_sessions_user_id']
+    expires_at [name: 'ix_browser_sessions_expires_at']
+  }
+
+  Note: 'Both sign-in methods issue the same Lab Tutor browser session.'
+}
+
+Table email_auth_tokens {
+  token_hash varchar(64) [pk, not null]
+  user_id integer [note: 'Optional for email verification before signup. Required for password reset.']
+  email varchar(254) [not null]
+  purpose varchar(20) [not null]
+  expires_at timestamptz [not null]
+  consumed_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, purpose) [name: 'ix_email_auth_tokens_user_purpose']
+    expires_at [name: 'ix_email_auth_tokens_expires']
+  }
+
+  checks {
+    `purpose IN ('verify_email', 'reset_password')` [name: 'ck_email_auth_tokens_purpose']
+    `purpose <> 'reset_password' OR user_id IS NOT NULL` [name: 'ck_email_auth_tokens_reset_owner']
+  }
+
+  Note: 'Single-use expiring links. Consume in the same transaction as the verified operation. Reset links must still match the current verified account email.'
+}
+
+Table practice_attempts {
+  id uuid [pk, not null]
+  user_id integer [not null]
+  unit_id bigint [not null]
+  revision_no integer [not null]
+  client_request_id uuid [not null]
+  mode attempt_mode [not null]
+  runtime_key varchar(50)
+  submission_payload jsonb [note: 'Private worker input for both modes while pending. Retain full submissions according to the approved retention policy.']
+  source_sha256 varchar(64) [note: 'Backend-only digest of the exact editor source used for this coding attempt.']
+  state evaluation_state [not null, default: 'queued']
+  outcome practice_outcome
+  public_feedback jsonb
+  deadline_at timestamptz [not null]
+  completed_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, client_request_id) [unique]
+    (user_id, created_at)
+    (user_id, unit_id, created_at)
+    (state, deadline_at)
+    (id, unit_id, revision_no, mode) [unique]
+    (id, user_id, unit_id) [unique]
+    (user_id, unit_id, revision_no, runtime_key, source_sha256, created_at)
+  }
+
+  checks {
+    `(state = 'completed') = (outcome IS NOT NULL)` [name: 'ck_practice_attempts_outcome']
+    `(state IN ('completed', 'failed')) = (completed_at IS NOT NULL)` [name: 'ck_practice_attempts_terminal_time']
+    `state NOT IN ('queued', 'running') OR submission_payload IS NOT NULL` [name: 'ck_practice_attempts_pending_input']
+    `mode <> 'run' OR state NOT IN ('completed', 'failed') OR submission_payload IS NULL` [name: 'ck_practice_attempts_clear_terminal_run_input']
+    `source_sha256 ~ '^[0-9a-f]{64}$'` [name: 'ck_practice_attempts_source_digest']
+  }
+
+  Note: 'Worker claims queued input atomically and clears Run payloads with the terminal transition. Student outcomes such as compile error are completed needs_work results with a verdict code; infrastructure failure uses failed. Retry keys identify one immutable request per user. Public responses use an allowlisted projection and omit private input and hidden test values.'
+}
+
+Table attempt_check_results {
+  attempt_id uuid [not null]
+  checker_id bigint [not null]
+  unit_id bigint [not null]
+  revision_no integer [not null]
+  mode attempt_mode [not null]
+  state evaluation_state [not null, default: 'queued']
+  outcome practice_outcome
+  outcome_code varchar(50) [note: 'Public checker-specific verdict such as wrong_answer, compile_error, or missing_widget.']
+  score_percent numeric(5,2)
+  hidden_passed integer
+  hidden_total integer
+  public_feedback jsonb
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (attempt_id, checker_id) [pk]
+  }
+
+  checks {
+    `score_percent BETWEEN 0 AND 100` [name: 'ck_attempt_check_results_score']
+    `(hidden_passed IS NULL AND hidden_total IS NULL) OR (mode = 'submission' AND hidden_passed IS NOT NULL AND hidden_total IS NOT NULL AND hidden_passed BETWEEN 0 AND hidden_total)` [name: 'ck_attempt_check_results_hidden_counts']
+    `(state = 'completed') = (outcome IS NOT NULL)` [name: 'ck_attempt_check_results_outcome']
+  }
+
+  Note: 'One result per checker used by the attempt. A Run uses public cases only and stores no hidden counts. A full submission runs public and hidden cases and exposes only the aggregate for hidden cases. Only required checkers determine the aggregate practice outcome.'
+}
+
+Table tutoring_sessions {
+  id uuid [pk, not null]
+  user_id integer [not null]
+  subject_id bigint [not null]
+  unit_id bigint
+  revision_no integer
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, subject_id, created_at)
+    (user_id, unit_id, created_at)
+  }
+
+  checks {
+    `(unit_id IS NULL) = (revision_no IS NULL)` [name: 'ck_tutoring_sessions_unit_revision']
+  }
+
+  Note: 'Owner can resume across devices. Subject-only conversations have no unit or revision. Unit conversations stay tied to their original content revision. Open a new conversation to use a new revision.'
+}
+
+Table tutoring_messages {
+  id bigint [pk, not null, increment]
+  session_id uuid [not null]
+  request_id uuid
+  role tutor_message_role [not null]
+  kind tutor_message_kind [not null]
+  hint_level smallint [note: 'Requested app hint level. Independent of skill mastery and overall learner level.']
+  model_key varchar(120) [note: 'Provider/model/checkpoint for a generated reply when available.']
+  prompt_version varchar(40)
+  content text [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (session_id, id)
+    (session_id, request_id, role) [unique]
+  }
+
+  checks {
+    `(kind = 'code_hint' AND hint_level IS NOT NULL AND hint_level BETWEEN 1 AND 3 AND request_id IS NOT NULL) OR (kind = 'concept' AND hint_level IS NULL)` [name: 'ck_tutoring_messages_hint_level']
+    `length(trim(content)) > 0` [name: 'ck_tutoring_messages_content']
+  }
+
+  Note: 'Code hints are student-triggered. For the C++ pilot, all three levels are generated from public content, relevant conversation and the current editor code. Match optional visible feedback by owner, unit revision, runtime and exact source digest. Hidden test values, hidden verdict counts and answer keys stay out of the model context. C rollout is configured independently.'
+}
+
+Table code_hint_usage {
+  user_id integer [not null]
+  unit_id bigint [not null]
+  quota_slot smallint [not null]
+  tutor_message_id bigint [unique]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, unit_id, quota_slot) [pk]
+  }
+
+  checks {
+    `quota_slot BETWEEN 1 AND 10` [name: 'ck_code_hint_usage_slot']
+  }
+
+  Note: 'Save the accepted AI reply and allocate one slot atomically after validating request, role, kind, owner and unit. A retry must reuse an already saved reply for that request. Generation failure or rejected output returns a retry message without a slot. The ten slots span revisions, attempts and conversations. All three code-aware levels count. General conceptual chat uses no slots. A null message ID preserves usage after message deletion.'
+}
+
+Table learner_unit_progress {
+  user_id integer [not null]
+  unit_id bigint [not null]
+  started_at timestamptz [not null, default: `now()`]
+  completed_at timestamptz
+  completion_attempt_id uuid
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, unit_id) [pk]
+  }
+
+  checks {
+    `completion_attempt_id IS NULL OR completed_at IS NOT NULL` [name: 'ck_learner_unit_progress_completion']
+  }
+
+  Note: 'The backend records lesson completion through a learning action. In the same transaction as a passing full submission, record practice completion with that attempt ID. The composite foreign key enforces matching user and unit. Validate the passing submission outcome in the service. Run results never complete practice.'
+}
+
+Table skill_levels {
+  id smallint [pk, not null, increment]
+  name varchar(60) [not null, unique]
+  min_score numeric(5,2) [not null, unique]
+  created_at timestamptz [not null, default: `now()`]
+
+  checks {
+    `min_score BETWEEN 0 AND 100` [name: 'ck_skill_levels_min_score']
+  }
+}
+
+Table learner_skill_progress {
+  user_id integer [not null]
+  skill_id bigint [not null]
+  mastery_score numeric(5,2) [not null]
+  skill_level_id smallint [not null]
+  policy_version varchar(30) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, skill_id) [pk]
+  }
+
+  checks {
+    `mastery_score BETWEEN 0 AND 100` [name: 'ck_learner_skill_progress_score']
+  }
+
+  Note: 'One current assignment per user and skill. In the same transaction, save the updated score and the ID of the highest threshold it reaches. Seed a threshold at zero. Recompute affected assignments before publishing threshold changes. The MVP can show solved and attempted counts before a mastery policy is enabled.'
+}
+
+Table learner_levels {
+  level_no integer [pk, not null]
+  title varchar(80) [not null]
+  min_points integer [not null, unique]
+  created_at timestamptz [not null, default: `now()`]
+
+  checks {
+    `level_no > 0 AND min_points >= 0` [name: 'ck_learner_levels_threshold']
+  }
+
+  Note: 'Overall learner level uses milestone points. Seed level 1 with zero minimum points and keep thresholds increasing by level number. Recompute user assignments before publishing threshold changes.'
+}
+
+Table learner_point_awards {
+  id bigint [pk, not null, increment]
+  user_id integer [not null]
+  milestone_key varchar(160) [not null]
+  points integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, milestone_key) [unique]
+  }
+
+  checks {
+    `points > 0` [name: 'ck_learner_point_awards_points']
+  }
+
+  Note: 'One award per learner and milestone. For a mastery award, use a stable key such as skill:42:level:3 so the same skill threshold awards points once. Other achievements can use their own stable keys. Serialize awards per user and update users.learner_level_no from the point sum in the same transaction. Point values and which achievements qualify are product configuration.'
+}
+
+Table badges {
+  id bigint [pk, not null, increment]
+  subject_id bigint
+  slug varchar(100) [not null, unique]
+  title varchar(120) [not null]
+  description text [not null]
+  rule_kind varchar(50) [not null]
+  rule_version integer [not null]
+  criteria jsonb [not null]
+  published_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  checks {
+    `rule_version > 0` [name: 'ck_badges_rule_version']
+  }
+
+  Note: 'Rules can cover a path completion, successful submissions without hints, or a skill threshold. A null subject means the badge can span subjects.'
+}
+
+Table learner_badges {
+  user_id integer [not null]
+  badge_id bigint [not null]
+  awarded_rule_version integer [not null]
+  evidence jsonb [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, badge_id) [pk]
+  }
+
+  Note: 'One award per learner and badge. Save rule version and supporting IDs or measurements at award time.'
+}
+
+Table audit_events {
+  id bigint [pk, not null, increment]
+  actor_kind varchar(10) [not null]
+  actor_user_id integer [note: 'Lab Tutor user who made the change, when identifiable.']
+  entity_type varchar(64) [not null]
+  entity_id varchar(128) [note: 'Non-secret record identifier when available.']
+  action varchar(10) [not null]
+  changed_fields jsonb [not null, note: 'Names of changed fields.']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (entity_type, entity_id, created_at) [name: 'ix_audit_events_entity_created']
+  }
+
+  checks {
+    `action IN ('create', 'update', 'delete')` [name: 'ck_audit_events_action']
+    `actor_kind IN ('user', 'system')` [name: 'ck_audit_events_actor_kind']
+    `actor_kind <> 'system' OR actor_user_id IS NULL` [name: 'ck_audit_events_system_actor']
+    `jsonb_typeof(changed_fields) = 'array'` [name: 'ck_audit_events_fields_array']
+  }
+
+  Note: 'Append events for user and automated domain changes, including judge status transitions, in the same transaction as the change. Keep event metadata when the target row is deleted. Log field names without passwords, tokens, private test data, or student source code.'
+}
+
+Ref: learning_paths.subject_id > subjects.id
+Ref: learning_units.subject_id > subjects.id
+Ref: skills.subject_id > subjects.id
+Ref: learning_path_steps.(subject_id, path_id) > learning_paths.(subject_id, id) [delete: cascade]
+Ref: learning_path_steps.(subject_id, unit_id) > learning_units.(subject_id, id)
+Ref: learning_unit_skills.(subject_id, unit_id) > learning_units.(subject_id, id) [delete: cascade]
+Ref: learning_unit_skills.(subject_id, skill_id) > skills.(subject_id, id)
+Ref: learning_unit_revisions.unit_id > learning_units.id
+Ref: learning_units.(id, published_revision_no) > learning_unit_revisions.(unit_id, revision_no)
+Ref: activity_checkers.(unit_id, revision_no) > learning_unit_revisions.(unit_id, revision_no)
+Ref: users.learner_level_no > learner_levels.level_no
+Ref: browser_sessions.user_id > users.id [delete: cascade]
+Ref: email_auth_tokens.user_id > users.id [delete: cascade]
+Ref: practice_attempts.user_id > users.id [delete: cascade]
+Ref: practice_attempts.(unit_id, revision_no) > learning_unit_revisions.(unit_id, revision_no)
+Ref: attempt_check_results.(attempt_id, unit_id, revision_no, mode) > practice_attempts.(id, unit_id, revision_no, mode) [delete: cascade]
+Ref: attempt_check_results.(checker_id, unit_id, revision_no) > activity_checkers.(id, unit_id, revision_no)
+Ref: tutoring_sessions.user_id > users.id [delete: cascade]
+Ref: tutoring_sessions.subject_id > subjects.id
+Ref: tutoring_sessions.(subject_id, unit_id) > learning_units.(subject_id, id)
+Ref: tutoring_sessions.(unit_id, revision_no) > learning_unit_revisions.(unit_id, revision_no)
+Ref: tutoring_messages.session_id > tutoring_sessions.id [delete: cascade]
+Ref: code_hint_usage.user_id > users.id [delete: cascade]
+Ref: code_hint_usage.unit_id > learning_units.id
+Ref: tutoring_messages.id - code_hint_usage.tutor_message_id [delete: set null]
+Ref: learner_unit_progress.user_id > users.id [delete: cascade]
+Ref: learner_unit_progress.unit_id > learning_units.id
+Ref: learner_unit_progress.(completion_attempt_id, user_id, unit_id) > practice_attempts.(id, user_id, unit_id)
+Ref: learner_skill_progress.skill_level_id > skill_levels.id
+Ref: learner_skill_progress.user_id > users.id [delete: cascade]
+Ref: learner_skill_progress.skill_id > skills.id
+Ref: learner_point_awards.user_id > users.id [delete: cascade]
+Ref: badges.subject_id > subjects.id
+Ref: learner_badges.user_id > users.id [delete: cascade]
+Ref: learner_badges.badge_id > badges.id
+Ref: audit_events.actor_user_id > users.id [delete: set null]
+
+// MVP recommendations use topic, difficulty and recent attempts with an explanation.
+// When mastery is enabled, the service can also rank candidates by skill progress.
+// Compute path completion from required steps and learner unit progress.
+
+// Example catalog mapping:
+// DSA > Arrays path > Prefix sums lesson > Range Sum coding problem.
+// Flutter > UI Basics path > Layout lesson > Login Screen project with UI and behavior checks.
+// Existing catalog migration: map courses to paths, topics to skills, and
+// problems to coding_problem units. Move visible examples into public content
+// and hidden tests into private checker config. Preserve user and attempt IDs,
+// and map old verdicts to public feedback. Previously discarded source cannot
+// be reconstructed. Keep existing saved tutor chats scoped to their new unit.
+// Track counted code-hint rows separately from legacy hint request records.
+// Migration: seed both baseline levels before adding mandatory level references.
+// Backfill current level assignments from existing scores and point totals where available.
+// Use level 1 for users without awards. Retain legacy hint records and recover levels
+// only where recorded. Do not count historical requests as successful code hints.

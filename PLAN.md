@@ -1,149 +1,169 @@
-# Implementation Plan
+# Implementation checklist
 
-## Status and scope
+## Task tracking
 
-The backend starter provides a FastAPI application and `GET /health`. See `README.md` for local startup instructions and the current implementation status. The product architecture and milestones below describe planned work.
+Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tracking) for every project task. Track the issue link, status, implementation details, verification results, decisions, blockers, remaining work, and next steps here. Update the same record and its Linear issue together whenever those details change. Record pending Linear updates here if synchronization fails, and reconcile them before marking the task Done.
 
-The current target is a production-ready first release in about three months, built by two people. That is an ambitious schedule. The product scope is a Data Structures and Algorithms practice site. Prioritize a small course/problem library, code editing, separate visible-example runs and full-suite submissions, useful result feedback, on-demand progressive hints, and basic progress. Include explainable adaptive recommendations using simple topic/difficulty rules first. Agree on owners and reserve time for integration and deployment.
+### [GRA-24](https://linear.app/graduate-project-ai-tutor/issue/GRA-24/deploy-the-website-api-and-database) — V1 staging
 
-### Current decisions
+In Progress. [Runbook](docs/030-v1-staging.md). Reviewed deployment, privacy and rollback steps. PostgreSQL 18 migrated to 0012 locally and repeat seeding imported five then zero Arrays labs. Public CE 103/105 passed C17/C++17 probes. After correcting the disposable database URL, pytest passed 119 including nine live checks. No lint command configured. Local CE offline. Render Free and Neon Free selected. Added a single-service Blueprint, startup migrations, opt-in seed and wake-on-enqueue worker. Reviewed TLS, queue wakeup and idle behavior. 112 tests passed, nine live tests skipped. Local startup rehearsal returned five labs. No lint command configured. Configured the supplied Vercel origin. Deployed 0592433 to https://lab-tutor-staging.onrender.com with Neon PostgreSQL 18 in Singapore. Verified health, API docs, five Thai labs with two examples each and credentialed CORS preflight. Vercel SSO prevents anonymous end-to-end verification. Deployed 45604e6 with public Judge0 CE (103/105) restricted to synthetic accounts. Reviewed API and worker eligibility. 122 local tests passed including nine live CE checks. GitHub CI passed. No lint configured. First hosted Run returned 503 until the Blueprint variables were approved. Normal password login, C Run (two visible results only), C++ Submit (two visible and 3/3 hidden counts), C compile diagnostics and logout then passed on Render. Confirmed temporary account and attempt cleanup in Neon. Student-provider review, OAuth and HTTPS email remain open. Release awaits staging smoke and owner sign-off.
 
-- Planned stack: Next.js with Monaco Editor, FastAPI, PostgreSQL, Judge0, Google OAuth, Gemini, and one or more fine-tuned models (model choices remain open).
-- Required first-release capabilities: course/problem pages, code editing, visible-example runs, full-suite submissions and safe results, Google sign-in, on-demand hint levels, basic progress, and simple explainable recommendations.
-- Planned tutor training data: a project-created dataset combined with approved data gathered from external sources. Dataset contents, rights, privacy, and preparation are open decisions.
-- Target schedule: about three months.
+**Team judge access** (2026-12-13, branch `feature/team-judge-access`). The owner asked for team testing on the public judge. `JUDGE0_TEAM_EMAILS` lists the verified emails allowed; everyone else still gets 403 ([decision 035](docs/035-team-judge-access.md)). `python -m pytest`: 132 passed, 9 live skipped. No lint command configured. Merged into `develop` ([PR #31](https://github.com/labspace-graduation-project/lab-tutor-be/pull/31)). Not on staging yet: `chore/v1-staging-checks` is behind `develop`. Next: move the staging branch, set the variable on Render, deploy and test with a team account.
 
-### Open decisions
+**Sign-in limit behind the frontend route** (2026-12-13, branch `fix/proxy-client-ip`). The API counts by the student's address when the route sends the matching `PROXY_SECRET` ([decision 034](docs/034-proxy-client-address.md)). `python -m pytest`: 132 passed, 9 live skipped. Reviewed and merged into `develop` with the frontend route change at the owner's request. Next: set the secret on Render and Vercel, deploy both and check on staging.
 
-- Which managed Judge0 provider and plan, or whether hosting constraints require self-hosting. Recommendation: begin with a managed service, keep it behind a small backend adapter, and confirm its privacy, retention, quotas, language versions, and service guarantees before production. Self-host only if the team can operate and secure the required worker infrastructure.
-- Gemini model/version, API access, budget, and whether it will be available for release.
-- Which fine-tuned model(s) to use (Gemma or Qwen Coder are candidates), how they will be trained and evaluated, and where they will be hosted and called.
-- Which external training-data sources may be used, their licenses/permissions, privacy constraints, quality, and how training/evaluation splits will avoid leakage.
-- Hosting provider, production domain, secrets management, and deployment arrangement.
-- Course authoring method, supported languages and versions, and the first course/problem set.
-- Whether student data or submissions have retention/deletion requirements imposed by the university.
+2026-12-13 staging update: Render runs backend 1f43a49 (chore/v1-staging-checks fast-forwarded to develop). PROXY_SECRET is set on Render. Vercel staging serves frontend 9d78deb; courses 200, guest /me 401, logout 204, chat=false. Later the same day PROXY_SECRET was set on Vercel (Preview) and Render, and both were redeployed. That the two values match, and that sign-in limits are now separate, is not verified. Pending: GEMINI_API_KEY plus TUTOR_CHAT=true on Render.
 
-## Responsibilities and main flows
+**GRA-4 full-size hidden cases** (2026-12-13, branch `fix/large-hidden-cases`, [Linear](https://linear.app/graduate-project-ai-tutor/issue/GRA-4)). Each Arrays lab gets one hidden case with n = 1000; reseeding adds it to existing labs without changing other cases. `python -m pytest`: 133 passed, 9 live skipped. Next: merge, fast-forward `chore/v1-staging-checks` to `develop`, deploy staging once with `STAGING_SEED_ARRAYS=true`, then set it back to false. The catalog revision snapshot of hidden tests is not updated; no app code reads it today.
 
-### Frontend (planned)
+**Open before real students** (2026-12-13): a reviewed judge provider or private Judge0; an HTTPS email service, which needs backend code because Render Free blocks SMTP; public hosting without the Vercel sign-in; a full signed-in journey on staging. A self-hosted Judge0 1.13.1 would likely compile C++14 by default, so it may need a `-std=c++17` compiler option (not tested). An unexpected error can stop the embedded judging worker while `/health` still passes (found in review, no trigger known).
 
-Next.js owns the student interface: course and problem browsing (including topics, difficulty, and completion status), Monaco code editing, visible examples, separate run and submit controls, result views, sign-in screens, progress and recommendations, and the tutor conversation with explicit hint-level requests. After a failed submission, the interface may offer help but must wait for the student to ask before showing a hint. It calls the backend over HTTPS. It must never receive hidden test input, expected output, Judge0 credentials, or model-provider API keys.
+### GRA-23 — Hint API review
 
-### Backend (planned)
+- **Status** — In Progress. The project owner requested merge into `develop`. Merged as `a8e3a10`. Findings fixed on `fix/review-findings`: a fallback is saved under `request_id`, and history selects the latest row per level. Lower levels were already accepted, so gaps are a frontend fix (fe PR #15). `python -m pytest`: 110 passed, 7 live skipped. [Backend PR #18](https://github.com/labspace-graduation-project/lab-tutor-be/pull/18) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-23/build-the-hint-api).
+- **Review** — Persist a successful prepared fallback under the same client `request_id` without charging AI quota. Currently a lost response followed by a retry after recovery can replace the fallback with a new AI hint and consume quota. Handle legacy histories with gaps before enforcing progression: a stored level 3 lets levels 1–2 stay missing and leaves the companion UI with no next action. Select only the latest row per level in SQL so the history endpoint does not load all retained events.
+- **Verification** — GitHub pytest passed. Reviewed retry and next-level behavior in frontend PR #15 and compared the backend behavior with the existing hint schema.
 
-FastAPI owns authentication verification and application sessions, authorization, input validation, problem and test access, example-run and full-submission records, calls to Judge0, result aggregation, progress and recommendation data, rate limits, and the tutor prompt/context boundary. It routes tutor requests to Gemini and the selected fine-tuned model(s) behind provider adapters. It is the only component that should call Judge0 or model providers with secret credentials.
+### GRA-7 — Compiler messages review
 
-### Suggested student flows
+- **Status** — In Progress. The project owner requested merge into `develop`. Merged as `760263d`. Findings fixed on `fix/review-findings`: paths with spaces are removed and echoed source lines are left as written. Recheck with the chosen provider. [Backend PR #20](https://github.com/labspace-graduation-project/lab-tutor-be/pull/20) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-7/detect-and-locate-errors-in-student-code).
+- **Review** — Extend compiler-path cleanup to handle absolute paths with spaces before returning diagnostics to students. The current regex leaves these paths intact. Add coverage for the missed path format and recheck against the chosen provider.
+- **Verification** — GitHub pytest passed. A focused check against the reviewed sanitizer reproduced the cleanup gap using a synthetic absolute path.
 
-1. **Sign-in:** The frontend starts Google sign-in. The backend verifies the Google identity token, checks the account, then creates an application session in a secure, HTTP-only cookie. Endpoints that change data require authentication and authorization checks. Plan CSRF protection for cookie-authenticated requests.
-2. **Choose and open a lab:** The frontend fetches published courses and problems. The problem response contains statement, constraints, starter code, language options, and visible examples only. Hidden tests stay server-side.
-3. **Run visible examples:** The student chooses Run. The backend sends code only against the problem's visible examples, through the same isolated Judge0 path, and returns example output/status. It does not run or reveal hidden tests in this flow.
-4. **Submit to the full suite:** The student chooses Submit. The backend checks access, size, supported language, and rate limits; stores a submission; builds execution input from server-held visible and hidden tests; sends jobs to Judge0 using server-side credentials; polls or receives a callback; validates the result; and saves the final status and permitted per-test results. The frontend polls the backend submission status endpoint. Never send hidden inputs or expected answers to the browser.
-5. **Request a hint:** After a failed attempt, the UI may offer help without opening a hint automatically. The student explicitly asks for a selected hint level. The frontend sends the problem ID, level, current code, and optionally the student's question. The backend checks authorization, level, size, and rate limits; loads allowed problem guidance and safe attempt feedback; then calls Gemini and/or a selected fine-tuned model through provider interfaces. Return one incremental hint at the requested level, never a full solution by default. Treat model output as untrusted; validate/filter it and provide a fallback when providers fail. Do not include hidden tests, expected outputs, secrets, or another student's data in model context. Avoid sending proprietary full solutions to external services unless data policy explicitly allows it.
-6. **Review progress and recommendations:** The student sees their attempts, solved problems, hint-request counts, and progress by topic. The backend scopes records to the signed-in user. Recommend a review topic, similar practice problem, or harder problem using simple topic/difficulty rules for the first version; include a short explanation based on the student's activity. Recommendations are guidance, not grades.
+### GRA-3 — Architecture review
 
-## Proposed backend structure
+- **Status** — In Progress. The project owner requested merge into `develop`. Merged as `1e769dd`. Findings fixed on `fix/review-findings`. [Backend PR #21](https://github.com/labspace-graduation-project/lab-tutor-be/pull/21) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-3/design-system-architecture-database-and-main-screens).
+- **Review** — Clarify the provider data boundary: a full submission sends hidden stdin to Judge0, and expected outputs stay in the backend. The current server-side wording leaves the external transfer unclear. The hint-flow diagram should also distinguish saved AI reply text from prepared hints reconstructed from current content.
+- **Verification** — GitHub pytest passed. Verified the architecture links and cross-checked the diagrams with the judging and hint request paths. GitHub Mermaid rendering was not checked.
 
-The starter uses `app/main.py` and the root `requirements.txt`. The additional modules below describe the proposed layout as features are added.
+The branch recording these reviews only changes this plan. Its configured `python -m pytest` run passed 104 tests and skipped seven opt-in live Judge0 tests. No linter is configured.
 
-```text
-lab-tutor-be/
-  requirements.txt          # runtime dependencies
-  app/
-    main.py                 # FastAPI app and router registration
-    api/                    # HTTP routes and request/response schemas
-    core/                   # configuration, sessions, auth, logging
-    db/                     # database connection and shared base
-    models/                 # database entities
-    repositories/            # database queries
-    services/               # submission, progress, and hint workflows
-    integrations/
-      judge0.py              # Judge0 adapter; credentials stay server-side
-      tutor.py               # model provider adapter and hint policy
-  migrations/                # versioned database schema changes
-  tests/                     # automated checks, when added
-```
+### GRA-30 — AI tutor chat
 
-Add the proposed modules as their features are agreed and implemented. Keep HTTP routes thin. Put multi-step workflows in services and external provider calls behind adapters.
+- **Status** — In Progress. Implemented opt-in Gemini chat, per-revision history, shared ten-reply quota, retries, rate limits and Thai reply checks. Reviewed ownership, visible feedback isolation and atomic charging. Fixed a test fixture for matching C diagnostics. Pytest passed 128 with seven live Judge0 tests skipped. Single and multi-turn synthetic Gemini probes passed. No lint command configured. The frontend panel and consent step are merged ([frontend PR #19](https://github.com/labspace-graduation-project/lab-tutor-fe/pull/19)). Chat was off on staging at the last check. Pending cross-device smoke, privacy and quota review and human evaluation of 20 prompts. Code checks cannot rule out prose solutions or all personal data. [Design](docs/028-tutor-chat-design.md) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-30/build-the-ai-tutor-chat).
+- **Fix before enabling** — Redaction runs over the whole model context. It replaces 9–13 digit numbers in problem examples and student code, and a short display name also matches inside words ("In" damages `int`). Reproduced with the redaction function on sample text.
+- **Open** — Version 1: university students, free Gemini API. Check the free limits before real use; a version for everyone needs another provider for under-18s.
 
-## Proposed data model
+### GRA-28 — Require PLAN.md and Linear synchronization for every task
 
-Use PostgreSQL. Suggested entities and relationships (the names are proposals):
+- [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-28/require-planmd-and-linear-synchronization-for-every-task)
+- **Status** — Done.
+- **Implementation** — Added the mandatory workflow and Definition of Done to [AGENTS.md](AGENTS.md), imported those instructions from [CLAUDE.md](CLAUDE.md), and linked the workflow from [README.md](README.md). Recorded the decision in [025](docs/025-linear-task-tracking.md).
+- **Verification** — Reviewed the documentation against the issue's acceptance criteria and checked the local links and Git diff. `python -m pytest` passed 104 tests. Seven opt-in live Judge0 tests were skipped. No linter is configured.
+- **Remaining work and next steps** — See [PR #19](https://github.com/labspace-graduation-project/lab-tutor-be/pull/19) for the review and merge into `develop`. The workflow applies to each subsequent task.
 
-- **User**: one Google subject identifier (unique), email, display name, timestamps, and account status. Avoid storing tokens that are not needed.
-- **Course**: title, description, publication status, and ordering. A course has many problems.
-- **Topic**: course topic or skill category. A problem can be associated with one or more topics; the exact relation can be simplified for the first release.
-- **Problem**: belongs to one course; title, statement, constraints, starter code, supported language/version, topic, difficulty, visibility/status, and hint guidance. A problem has visible and hidden test cases.
-- **TestCase**: belongs to one problem; input, expected output or checker configuration, visibility flag, and ordering. Hidden test contents must only be read by trusted backend judging code.
-- **Submission**: belongs to one user and one problem; distinguishes a visible-example run from a full-suite submission; stores language, source code (if retention is approved), status, timestamps, and aggregate outcome. A full submission has per-test results. Attempts and solved status can be derived for the MVP. Decide and document code-retention and deletion policy.
-- **TestResult**: belongs to one submission and test case; pass/fail/runtime/error details. Do not return hidden test input, expected output, or hidden case identity to students.
-- **HintRequest**: belongs to one user and problem, optionally an attempt; requested hint level, bounded prompt/context metadata and safe response, provider/model, and timestamps. Define retention and access controls; avoid logging full source code unnecessarily. Hint counts can be derived from these records.
-- **Progress** (optional derived table): unique user/problem completion state and updated timestamp; topic progress can be aggregated from solved problems/submissions. It can instead be computed for a small MVP.
-- **Recommendation** (optional derived result): generate from recent activity and topic/difficulty rules for the MVP; persist only if history or dismissal tracking is needed. Include a short human-readable reason.
+## Broader product direction (future scope)
 
-Use foreign keys, unique constraints where appropriate, indexes for user/problem/time lookups, and migrations for schema changes. Define cascade/deletion behavior deliberately, especially for student records.
+The long-term goal is a tutoring platform for multiple subjects, not a school/class-management system. Students choose subjects and learn through paths, lessons, practice activities, and projects, with an AI tutor that helps them reason through challenges and feedback without immediately supplying answers. Shared capabilities may eventually include subject and path catalogs, activity/project definitions, student submissions and practice history, tutor conversations and progressive hints, progress, skill levels, milestone badges, and explainable next-practice recommendations.
 
-## Proposed API surface
+Different subjects may need different activity types and evaluators. DSA code may be checked against visible and hidden tests through Judge0; a Flutter app challenge may need UI tests, behavior checks, or screen comparisons; other work may need quizzes or rubrics. Keep evaluators suitable to the activity and do not rely on AI alone for correctness decisions. Protect student submissions, hidden tests, credentials, and model secrets. The current MVP and implemented API remain focused on DSA and C/C++; do not claim generic activity support, Flutter checking, skill mastery levels, or badge awards exist. Add abstractions for a second activity type when its scope is concrete, while preserving the working DSA flow.
 
-All paths are proposals, not implemented endpoints. Version the API (for example `/api/v1`) and document request/response schemas before frontend integration.
+A checked item is implemented in this backend repository or confirmed by the project owner. Live verification and work in the separate frontend repository have their own checklist items. See [README.md](README.md) for setup and the current API contract.
 
-| Method and path | Purpose | Access |
-| --- | --- | --- |
-| `POST /api/v1/auth/google` | Verify Google identity and start application session | Public, rate-limited |
-| `POST /api/v1/auth/logout` | End current session | Signed in |
-| `GET /api/v1/me` | Current user profile | Signed in |
-| `GET /api/v1/courses` | List published courses | Public or signed in, decide policy |
-| `GET /api/v1/courses/{course_id}/problems` | List published problems without hidden data | Public or signed in, decide policy |
-| `GET /api/v1/problems/{problem_id}` | Problem statement, starter code, visible examples | Public or signed in, decide policy |
-| `POST /api/v1/submissions` | Create submission and queue judging | Signed in, rate-limited |
-| `POST /api/v1/runs` | Run code against visible examples only | Signed in, rate-limited |
-| `GET /api/v1/submissions/{submission_id}` | Read status and permitted results | Owner (or authorized staff) only |
-| `GET /api/v1/me/submissions` | List own recent attempts | Signed in |
-| `GET /api/v1/me/progress` | Read own attempts, solved problems, hint counts, and topic progress | Signed in |
-| `GET /api/v1/me/recommendations` | Get rule-based next-step suggestions with short explanations | Signed in |
-| `POST /api/v1/problems/{problem_id}/hints` | Request one progressive hint at an explicit level | Signed in, rate-limited |
+## Platform schema migration
 
-Add course/problem authoring and staff administration only if required for the first release; otherwise load reviewed content through a controlled seed/import process. Return consistent error codes and messages without leaking secrets or hidden test data.
+- [x] Add the [v2 DBML, PostgreSQL migration, and DSA history backfill](docs/017-platform-schema-v2-migration.md).
+- [x] Move the [public catalog reads to v2](docs/019-platform-v2-public-catalog.md) and import catalog entries added after the snapshot.
+- [ ] Reconcile judging and tutoring writes after the snapshot, then switch judging, tutoring, and progress to the v2 tables while preserving the frontend API.
 
-## Judge0 execution design
+## Phase 0 · Scope and bootstrap (week 1)
 
-1. Accept only an allowlisted language ID that maps to a known Judge0 language/version. Do not let a client select arbitrary Judge0 options, compiler flags, callbacks, or network access.
-2. Enforce authentication, source size, request size, per-user and global rate limits, and an overall job/time budget before queuing work.
-3. Save a submission with a queued status. A background worker (a separate process that performs jobs outside the request) should execute tests so slow judging does not hold an HTTP request open. For a small deployment, choose a simple worker/queue approach supported by the hosting plan and document its failure recovery.
-4. For a visible-example run, obtain and execute only visible examples. For a full submission, obtain visible and hidden tests from PostgreSQL. Send each test as a separate Judge0 job, or use a carefully reviewed harness if that is necessary. Keep hidden inputs and expected outputs out of browser responses and ordinary application logs.
-5. Store a provider token/reference and submission state, then poll Judge0 or accept a signed/verified callback. Bound polling and retry time; handle duplicate callbacks idempotently (processing the same result twice must not corrupt state).
-6. Normalize Judge0 statuses to a small internal set such as queued, running, accepted, wrong answer, compile error, runtime error, time limit, memory limit, and judging error. Save per-test results. Return details for visible tests; for hidden tests return only an aggregate count/status and safe error category.
-7. Test execution is untrusted code. Rely on Judge0's isolation and quotas; do not execute student code in the API process. Confirm sandbox, network, filesystem, CPU/memory/time limits, data retention, and abuse handling for the chosen service before production.
+- [x] Start with a small Data Structures and Algorithms course, public browsing, and C and C++ support.
+- [x] Bootstrap FastAPI at the repository root with dependencies, environment examples, local startup instructions, and a process health endpoint.
+- [x] Publish the starter to `main` and use `develop` for feature work.
+- [x] Set the local frontend origin to `http://localhost:3000`.
+- [x] Agree on the [first five Arrays problems](docs/006-first-five-array-problems.md) for the Data Structures and Algorithms course.
+- [x] Confirm the [first five Arrays problems as the launch set](docs/018-first-release-agreements.md).
+- [ ] Agree on the release authoring and import process and assign content review.
+- [x] Choose [separate Docker services and self-hosted Judge0](docs/018-first-release-agreements.md).
+- [ ] Confirm production hosting, domains, secrets management, and who owns frontend integration and deployment.
+- [x] Record the [owner's student record access, retention, and deletion requirements](docs/018-first-release-agreements.md).
+- [ ] Agree with the university on student data access, retention, and deletion, including submissions, hint records, and provider copies.
 
-## Authentication, security, and privacy
+## Phase 1 · Core data and authentication (weeks 2–3)
 
-- Verify Google ID tokens server-side: signature, issuer, audience/client ID, expiry, and required claims. A frontend-supplied email alone is not proof of identity.
-- Use secure, HTTP-only, appropriately SameSite cookies for sessions; rotate/expire sessions and provide logout. Use CSRF defenses where cookie authentication requires them. Keep OAuth client secrets and provider keys in deployment secrets, never source control or frontend bundles.
-- Validate every ID, language, source field, prompt, and pagination value with explicit schemas and length limits. Use parameterized database queries/ORM protections.
-- Apply authorization on every private record lookup. A user must not read or alter another user's submissions, hints, or progress.
-- Keep hidden tests and grading configuration server-side. Strip hidden inputs, expected outputs, source code, credentials, and personal data from logs unless explicitly needed and protected.
-- Set conservative per-user and global limits for submissions and hint requests, plus provider spend budgets, timeouts, concurrency limits, and abuse monitoring.
-- Store only data needed for learning and operations. Define source-code, hint, and account retention/deletion rules with the university before release; encrypt traffic and use managed encrypted storage where available.
-- Handle invalid input, unauthorized access, database outages, worker failures, Judge0 timeouts/quotas, malformed provider responses, and model outages with safe, consistent errors. Do not return stack traces, provider secrets, or hidden-test details.
-- Add operational basics before production: HTTPS, secret rotation, backups and restore checks, migration discipline, health checks, structured logs without sensitive payloads, error monitoring, and a deployment rollback plan.
+- [x] Add Alembic migrations for courses, topics, problems, visible examples, users, and browser sessions.
+- [x] Serve published courses and problems through the public catalog API, including difficulty, topic, starter code for both languages, and visible examples.
+- [x] Verify Google ID tokens on the backend and identify users by their Google subject.
+- [x] Issue expiring HTTP-only sessions, store session token hashes, restrict authentication writes to the configured browser origin, and add profile and logout routes.
+- [x] Implement [username registration, password sign-in, and Google account password setup](README.md#username-and-password-sign-in). Reuse browser sessions and preserve Google user IDs.
+- [ ] Configure recovery-email delivery, connect the frontend password forms, and verify both sign-in methods and account setup in the browser.
+- [x] Configure the local Google OAuth web client and set `GOOGLE_CLIENT_ID` in the backend, as confirmed by the project owner.
+- [x] Connect the frontend sign-in, profile, and logout flows.
+- [x] Connect frontend course and problem browsing to the backend and load all five Arrays problems in local PostgreSQL.
+- [ ] Approve and load reviewed course content for release.
+- [x] Apply migrations to the local Docker PostgreSQL instance and verify that `GET /api/v1/courses` returns HTTP 200 for an empty catalog.
+- [x] Verify public course list, problem list, and problem detail through the API and the local browser.
+- [x] Verify API profile lookup, logout, and expired-session rejection against PostgreSQL using synthetic accounts.
+- [ ] Verify Google sign-in, cookie handling, and logout in the browser with an authorized test account.
 
-## Phases and milestones
+## Phase 2 · Judging (weeks 4–6)
 
-The schedule below is a planning estimate for two people, not a guarantee. Start deployment and integration early. If a milestone slips, simplify breadth (number of courses/languages and admin tools) before weakening isolation, hidden-test protection, or data access controls.
+- [x] Add separate private hidden-test storage and a PostgreSQL queue that distinguishes visible runs from full submissions.
+- [x] Add authenticated `POST /api/v1/runs` for visible examples and `POST /api/v1/submissions` for visible and hidden cases.
+- [x] Validate the problem, language, and source size, restrict writes to the frontend origin, and enforce per-user and global queue limits.
+- [x] Add a server-side Judge0 adapter with explicit C and C++ language IDs, bounded polling, network disabled, and fixed CPU, wall time, memory, and file limits.
+- [x] Add a separate worker process that claims queued work, drops source from the queue upon claim, compares output against server-side answers, and expires interrupted attempts without automatic replay.
+- [x] Add owner-only `GET /api/v1/submissions/{attempt_id}` for both operation types. Return bounded visible stdout and aggregate hidden counts.
+- [ ] Provision the self-hosted Judge0 instance and confirm the C and C++ compiler versions, active language IDs, execution limits, quotas, isolation, and retention.
+- [x] Load visible examples and private cases for the five development problems through a transactional import.
+- [ ] Review visible examples and hidden tests for release before loading them into the release database.
+- [x] Connect Monaco and the frontend Run, Submit, polling, and result views. Render stdout as plain text.
+- [x] Verify a C Run, a C++ full Submit, and a compile error through FastAPI, PostgreSQL, the standalone worker, and live Judge0 using synthetic development data.
+- [x] Verify that Run sends only visible examples using a sample program that would fail on every private fixture.
+- [ ] Verify runtime errors, timeouts, provider failures, and worker restarts on the selected instance. Done on public Judge0 CE with synthetic code (`tests/test_live_judge0.py`) and on the database queue (expired and interrupted attempts); repeat on the instance chosen for students.
+- [x] Verify that a second account cannot retrieve another account's attempt and that the API exposes aggregate hidden results for the owner.
+- [x] Verify [the browser judging lifecycle](docs/015-judge0-browser-lifecycle-verified.md) against real Judge0 with synthetic data. Observe queued, running, accepted, compile error, wrong answer, and expired attempts. Inspect browser payloads and routine logs for hidden case details, source, and credentials.
 
-| Phase | Target | Work and completion evidence | Dependencies and risks |
-| --- | --- | --- | --- |
-| 0. Confirm scope and bootstrap | Week 1 | Agree first course/language, hosting, data policy, endpoint contracts, and owners; create backend/frontend project skeletons and local environment instructions | Needed before implementation; broad or changing scope is the main schedule risk |
-| 1. Core data and auth | Weeks 2–3 | PostgreSQL schema/migrations; course/problem read APIs; Google token verification and session flow; frontend sign-in and lab browsing | OAuth app and deployment origins; incorrect session/CORS/cookie setup can delay integration |
-| 2. Judge submissions | Weeks 4–6 | Judge0 adapter; background job path; visible/hidden test storage; submission status/results; UI editor and submission feedback | Provider account/quotas and supported versions; async work/retries and hidden-test leakage are key risks |
-| 3. Progress and tutor | Weeks 7–8 | User-scoped attempts, solved state, hint counts, and topic progress; explicit hint levels and user-triggered help; Gemini adapter; curate/approve mixed project-created and external training data; evaluate a selected fine-tuned model and integrate it if it is ready; simple explainable topic/difficulty recommendations | Model/data access, licensing/privacy, compute/hosting, evaluation quality, and prompt quality; fine-tuning or production hosting may exceed the schedule |
-| 4. Integration and hardening | Weeks 9–10 | End-to-end checks across sign-in, visible runs, full submissions, results, explicit hint levels, progress, and recommendations; rate limits, authorization, logging, backups, error handling, accessibility and usability fixes | Requires a stable staging deployment; protect time for bugs and realistic student-code abuse cases |
-| 5. Release readiness | Weeks 11–12 | Production configuration, secrets, HTTPS, migrations/backup restore, monitoring, support/runbook, final course content review and demo rehearsal | University privacy/security review and external provider reliability; do not call it production-ready until release checks pass |
+## Phase 3 · Progress, recommendations, and tutor (weeks 7–8)
 
-### MVP versus later work
+- [x] Add `GET /api/v1/me/submissions` for own recent attempts and `GET /api/v1/me/progress` for solved problems, hint counts, and topic progress.
+- [x] Add `GET /api/v1/me/recommendations` with simple topic and difficulty rules and a short explanation for each suggestion.
+- [x] Connect frontend attempt history, course progress, and recommendations. Verify their API endpoints with local synthetic activity.
+- [ ] Verify the frontend history, progress, and recommendations against live judging and hint activity.
+- [x] Add `POST /api/v1/problems/{problem_id}/hints` and record only the user, problem, requested level, and time.
+- [x] Wire the frontend to offer help after a failed attempt and wait for the student to request the next hint level.
+- [x] Validate explicitly selected levels, cap request sizes and frequency, and return a reviewed hint or a level-specific fallback.
+- [x] Load all three development hint levels for the five problems. Verify hint responses and the request limit on the first lab.
+- [ ] Review authored hints for release and verify level selection from the signed-in frontend.
+- [x] Validate local Qwen pilot replies and return a retry message without charging quota when generation fails.
+- [ ] Build tutor context from approved problem guidance, current code, an optional student question, and safe feedback. Keep hidden cases, answers, proprietary solutions, secrets, and other students’ data out of model context.
+- [x] Implement the Gemini adapter and verify a synthetic reply. Quota review is pending under GRA-30.
+- [ ] Verify external training-data provenance, usage rights, privacy, quality, and evaluation splits. Obtain approval before any training on student submissions.
+- [x] Prepare the [Qwen tutor evaluation service](docs/011-qwen-tutor-evaluation-service.md) using the pinned notebook tokenizer and exported system prompt.
+- [x] Load Colab checkpoint 70 on a CUDA runtime and [verify a live Thai hint](docs/012-qwen-checkpoint-70-live-inference.md) using the notebook prompt and chat template.
+- [ ] Evaluate hint quality across all levels and representative student scenarios. A repeatable harness and a first six-scenario run exist ([022](docs/022-qwen-hint-evaluation-harness.md)); human review and a larger reviewed scenario set are still needed.
+- [x] Agree on [three Qwen hint levels for the local C++ pilot](docs/013-local-qwen-cpp-pilot.md) and integrate them with FastAPI.
+- [ ] Review pilot hint quality and production hosting, privacy, and student integration readiness before release.
 
-**Required first release (MVP):** a small agreed set of Data Structures and Algorithms courses/problems with topic and difficulty metadata; supported language(s); Google sign-in; Monaco editing; Run against visible examples; Submit against visible and hidden tests through isolated Judge0; safe result display; saved attempts, solved state, hint counts, and topic progress; on-demand explicit hint levels (offer help after failure but never auto-show a hint); and explainable rule-based recommendations. The target tutor design uses Gemini and one or more fine-tuned models, but model selection and fine-tuning readiness are open; the release must not claim an unready model is integrated. Confirm which model components can safely be delivered before the release gate. Include production configuration, privacy controls, monitoring, and recovery basics.
+## Phase 4 · Integration and hardening (weeks 9–10)
 
-**Stretch goals:** a second fine-tuned model or advanced model routing; sophisticated personalized recommendations beyond simple topic/difficulty rules; broad course catalog and instructor authoring UI; real-time Judge0 callbacks if polling is sufficient initially; advanced analytics, leaderboards, plagiarism detection, collaborative editing, and additional language/toolchain support. Training and deploying the first fine-tuned model is part of the planned tutor target, but becomes a stretch item if data rights, quality evaluation, compute, or serving capacity are not confirmed early enough for a safe release.
+- [ ] Verify the browser flow end to end across sign-in, course browsing, editing, visible runs, full submissions, hints, progress, and recommendations.
+- [ ] Verify authentication, ownership, CSRF protections, input limits, hidden-test privacy, and judge isolation with realistic student workloads.
+- [x] Set shared PostgreSQL-backed Google sign-in rate limits and verify the per-client limit across two API processes.
+- [ ] Confirm provider budgets and concurrency limits, and configure safe monitoring for abuse and outages.
+- [ ] Verify migrations, encrypted storage and transport, backups and restores, error handling, and logs that omit credentials, code, hidden data, and unnecessary personal information.
+- [ ] Review accessibility and usability. Reserve time for integration fixes, especially OAuth configuration, judging quotas, and tutor readiness.
 
-**Release gate:** a feature is not production-ready solely because its happy path works. Verify access control, hidden-test secrecy, execution isolation and limits, provider outages/timeouts, backup restoration, secret handling, and actual deployment configuration before inviting students.
+## Phase 5 · Release readiness (weeks 11–12)
+
+- [ ] Set up production HTTPS, secret rotation, health monitoring, alerts, and deployment rollback.
+- [ ] Confirm the university’s privacy and security review, data retention policy, and provider commitments.
+- [ ] Review final course content, document support and incident procedures, and rehearse the release demo.
+- [ ] Review which tutor models are ready for launch and keep any unverified model out of the release.
+- [ ] Complete the release checks before inviting students.
+
+## Later work
+
+- [ ] Revisit broader course and language coverage, instructor authoring, and administrative tools after the first release.
+- [ ] Consider Judge0 callbacks, provider token recovery, per-hidden-case internal diagnostics, and richer timing or memory feedback if the team needs them.
+- [ ] Consider advanced recommendations, additional model routing, analytics, leaderboards, plagiarism detection, and collaborative editing after the MVP.
+
+## What is needed to continue
+
+- Password registration and setup need SMTP settings for delivery of recovery email codes. Live Google authentication requires an authorized test account and the matching frontend web client ID.
+- The Judge0 smoke check used a public endpoint with synthetic data. Student judging requires an approved endpoint, configured language IDs and credentials where needed, and a running worker. Review the Arrays unit and its cases and hints before using them for release.
+- Generated tutoring requires a selected model and budget, an approved policy for sending student code, and reviewed training sources and evaluation criteria.
+- Release checks need approved hosting and domains, production database and provider arrangements, and the university's privacy and retention decisions.
+
+The schedule assumes two people and roughly three months. If it slips, reduce course breadth or defer optional features while preserving isolation, hidden-test privacy, and authorization.

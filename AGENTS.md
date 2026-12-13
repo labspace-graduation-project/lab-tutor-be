@@ -2,18 +2,17 @@
 
 ## Project goal and boundaries
 
-Build the backend for a university programming-lab website. The intended stack is FastAPI, PostgreSQL, Google OAuth, Judge0, and a model provider for progressive tutoring; the separate planned frontend uses Next.js and Monaco Editor. Treat all application capabilities as **planned** until source code proves they are implemented.
+Long-term direction: build a tutoring platform for multiple subjects, where students choose subjects and learn through paths, lessons, practice activities, and projects. A tutor should guide reasoning and learning from feedback without immediately giving away answers. This is not a school administration/class-management platform. Shared future capabilities may include subject/path catalogs, activity and project definitions, submissions and practice history, tutoring, progress, skill levels, milestone badges, and explainable recommendations. Subjects may need different evaluators (for example, tests for DSA code and UI/behavior checks for Flutter projects); correctness must come from suitable tests or rubrics, not AI alone. Current scope remains a university DSA programming lab. The intended stack is FastAPI, PostgreSQL, Google OAuth, Judge0, and model providers for progressive tutoring; the separate frontend uses Next.js and Monaco Editor. Treat any capability as implemented only when source code proves it.
 
 The project targets a first release in about three months for a two-person team. The first release should focus on Data Structures and Algorithms course/problem pages, Monaco editing, visible-example runs, full-suite submissions and safe results, Google sign-in, on-demand hint levels, basic progress, and simple explainable recommendations. Keep the course/language scope small and raise schedule risks early.
 
 ## Decisions and open questions
 
-Current plan: recommend starting with managed Judge0 behind a backend adapter, subject to a production review of privacy, retention, quotas, language versions, and service guarantees. The tutor target combines Gemini with one or more fine-tuned models; Gemma and Qwen Coder are candidates, but model selection, training, evaluation, hosting, and callable endpoints are unconfirmed. The training data is planned to combine project-created material and external sources; source permissions, privacy, quality, and evaluation splits must be reviewed. Hosting, exact model/provider, language/course scope, and student-data retention requirements remain open. Do not silently settle these choices or claim integrations work before they are implemented and verified.
+The first Data Structures and Algorithms course supports C and C++. Published courses and problems are public. Current plan: recommend starting with managed Judge0 behind a backend adapter, subject to a production review of privacy, retention, quotas, language versions, and service guarantees. The tutor target combines Gemini with one or more fine-tuned models; Gemma and Qwen Coder are candidates, but model selection, training, evaluation, hosting, and callable endpoints are unconfirmed. The training data is planned to combine project-created material and external sources; source permissions, privacy, quality, and evaluation splits must be reviewed. General multi-subject activities, Flutter evaluation, skill mastery levels, and badges are future work unless source code proves otherwise. Hosting, exact model/provider, compiler versions, course content, and student-data retention requirements remain open. Do not silently settle these choices or claim integrations work before they are implemented and verified.
 
 ## Working rules
 
 - Inspect the repository and relevant files before changing anything. Preserve existing work and explain material changes.
-- Keep commits small, focused, and easy to debug: each commit should represent one logical change, have a descriptive message, and be straightforward to review, revert, or bisect. Group related commits into deliberate batches, then push those batches separately after committing. Do not accumulate unrelated work into one large commit or send all work in one one-time push; push completed batches incrementally so each pushed change can be traced independently.
 - Follow conventions that actually exist. If none exist, propose a small consistent structure and document it; do not claim a formatter, test runner, migration tool, or command exists until configured.
 - Base docs and code on repository evidence. Distinguish implemented behavior, planned work, and open decisions.
 - Validate IDs, language choices, source code, prompts, and all other input; impose sensible size and rate limits. Handle provider failures and malformed responses safely.
@@ -23,8 +22,40 @@ Current plan: recommend starting with managed Judge0 behind a backend adapter, s
 - Make hints explicitly student-triggered and level-based; after a failed submission, the UI may offer help but must not show a hint automatically. Never use hidden-test inputs or expected outputs as tutor context. Use simple topic/difficulty rules with a short explanation for initial recommendations; do not claim adaptive recommendations are implemented until they are.
 - Keep visible-example runs separate from full submissions. A Run request must execute visible examples only; a Submit request may execute hidden tests through the isolated judging service, with hidden inputs and expected answers kept private.
 - Before using external fine-tuning data, verify the source, usage rights, privacy constraints, quality, and evaluation split. Do not train on student submissions without an approved data policy.
-- Do not add or run tests unless the user asks to test or verify implementation. When asked, run only checks that exist or clearly identify any new check added.
+- Run the project's configured tests and lint before opening a pull request. Add tests when the user asks or the repository requires them. State which checks are unavailable and identify any new checks.
+
+## Mandatory task tracking
+
+Follow this workflow in every session for every project task, regardless of size. It covers frontend, backend, AI model, database, documentation, and bug-fix work.
+
+### Before starting
+
+1. Review [PLAN.md](PLAN.md) and the [Linear project](https://linear.app/graduate-project-ai-tutor/project/ai-tutor-for-data-structures-and-algorithms-c-and-c-e28293bbc677) for current status, requirements, acceptance criteria, and dependencies.
+2. Search both records for the same work and reuse the matching Linear issue. Create an issue with scope and acceptance criteria only after confirming that no match exists.
+3. Set the issue to **In Progress** and record the issue link and matching status in `PLAN.md` before implementation.
+
+### During the task
+
+- Keep `PLAN.md` and Linear synchronized by updating both whenever the status, scope, dependencies, blockers, technical decisions, unresolved issues, or next steps change. Maintain one plan record per issue and update it in place.
+- If Linear is unavailable or an update fails, record the failure, the issue link if known, and the pending changes in `PLAN.md`. Report the synchronization failure in the task handoff and keep the task open. When access returns, search again before creating any issue, reconcile the pending updates with the current Linear record, and confirm both records agree.
+
+### Definition of Done
+
+- Run relevant tests and perform a code review of the changes against the issue's acceptance criteria. Record results, including any failed or unavailable checks.
+- Update `PLAN.md` with the work performed, implementation details, test and review results, remaining issues, and next steps.
+- Update the same Linear issue with the change summary, test and review results, outstanding work, and the appropriate status. Verify that both records agree.
+- Mark the task **Done** only after every acceptance criterion is satisfied and verified. Set and confirm **Done** in both records as part of closing the task. Keep incomplete, blocked, unverified, or unsynchronized work open and document what remains.
+
+## Git workflow
+
+- Reserve `main` for stable releases and `develop` for integration through pull requests. Never commit directly to or push directly to either branch.
+- Before any feature, fix, or other change, fetch the latest `develop` and create a dedicated branch from it. Name it `type/short-description` in lowercase with hyphens, using a type such as `feature`, `fix`, `docs`, `refactor`, or `chore`. Keep unrelated work on separate branches.
+- Make small, focused commits with clear messages, such as `feat: add login form validation`.
+- After the configured tests and lint pass, push the work branch and open a pull request into `develop`. Use a short title and describe what changed, why, and how to test it. Link the related issue or documentation when available. Leave the pull request open for the project owner to review and share the branch name and pull request link in one line.
+- Open a single release pull request from `develop` into `main` only after the project owner says the first version is ready. Wait for the owner to review it.
 
 ## Checks and documentation
 
-The FastAPI entry point is `app/main.py` and dependencies are declared in the root `requirements.txt`. No automated test command or database migration exists at bootstrap. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`. Local setup and implementation status are in `README.md`.
+Record significant decisions, agreements, milestones, changes of direction, and accepted trade-offs in a new `docs/NNN-short-name.md` file. Check `docs/` and use the next three-digit number with a lowercase, hyphen-separated name. Never reuse a number or overwrite an existing entry. Use `# NNN - Title`, a `YYYY-MM-DD` date, a type of `Decision`, `Agreement`, or `Milestone`, and sections titled `Summary`, `Context`, and `Outcome / Next steps`. Skip minor edits, small fixes, and routine progress. Tell the project owner the new filename in one line so they can confirm or correct it.
+
+The FastAPI entry point is `app/main.py` and dependencies are declared in the root `requirements.txt`. Database migrations live in `migrations/`. Run `python -m pytest` after installing `requirements-dev.txt` (see `README.md`); no linter is configured. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`. Local setup and implementation status are in `README.md`.
