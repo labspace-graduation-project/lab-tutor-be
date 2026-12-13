@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     smtp_from: EmailStr | None = None
     judge0_base_url: AnyHttpUrl | None = None
     judge0_demo_only: bool = False
+    judge0_team_emails: str = Field(default="", repr=False)
     judge0_api_key: SecretStr | None = None
     judge0_auth_mode: Literal["judge0", "rapidapi"] = "judge0"
     judge0_c_language_id: PositiveInt | None = None
@@ -62,12 +63,14 @@ class Settings(BaseSettings):
         return self
 
     def may_judge(self, email: str | None) -> bool:
-        # .invalid cannot receive registration email. Only provisioned synthetic
-        # accounts can use public CE on hosted staging.
+        # Public CE on hosted staging takes provisioned synthetic accounts (.invalid cannot
+        # receive registration email) and the verified emails the owner lists.
         if self.judge0_demo_only or (
             self.embedded_worker and self.judge0_base_url and self.judge0_base_url.host == "ce.judge0.com"
         ):
-            return bool(email and email.endswith("@lab-tutor.invalid"))
+            email = (email or "").lower()
+            team = {entry.strip().lower() for entry in self.judge0_team_emails.split(",") if entry.strip()}
+            return email.endswith("@lab-tutor.invalid") or email in team
         return True
 
     def judge_language_ids(self) -> dict[str, int]:

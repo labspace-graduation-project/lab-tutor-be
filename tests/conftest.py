@@ -19,6 +19,7 @@ os.environ.update(
     FRONTEND_ORIGIN=ORIGIN,
     SESSION_COOKIE_SECURE="false",
     JUDGE0_DEMO_ONLY="false",
+    JUDGE0_TEAM_EMAILS="",
     EMBEDDED_WORKER="false",
     TUTOR_CHAT="false",
     QWEN_CPP_PILOT="false",

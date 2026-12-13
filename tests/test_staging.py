@@ -38,6 +38,9 @@ def test_demo_scope_checks_api_and_already_queued_work(client, db, make_user, pr
     assert take_work() is None
     db.refresh(attempt)
     assert attempt.status == "judging_error" and attempt.source_code is None
+    monkeypatch.setattr(get_settings(), "judge0_team_emails", "other@example.com, Regular@Example.com")
+    assert client.post("/api/v1/runs", json=body).status_code == 202
+    assert take_work().source == "synthetic"
     user.email = "demo@lab-tutor.invalid"
     db.commit()
     assert client.post("/api/v1/runs", json=body).status_code == 202

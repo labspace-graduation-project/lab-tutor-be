@@ -94,7 +94,7 @@ def submit_attempt(
     except ValueError:
         raise HTTPException(status_code=503, detail="Judging is not configured") from None
     if not settings.may_judge(user.email):
-        raise HTTPException(status_code=403, detail="Judging is limited to synthetic demo accounts")
+        raise HTTPException(status_code=403, detail="Judging is limited to team and demo accounts")
     if catalog.get_problem(db, payload.problem_id) is None:
         raise HTTPException(status_code=404, detail="Problem not found")
     try:
