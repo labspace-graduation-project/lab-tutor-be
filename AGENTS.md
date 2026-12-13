@@ -24,28 +24,6 @@ The first Data Structures and Algorithms course supports C and C++. Published co
 - Before using external fine-tuning data, verify the source, usage rights, privacy constraints, quality, and evaluation split. Do not train on student submissions without an approved data policy.
 - Run the project's configured tests and lint before opening a pull request. Add tests when the user asks or the repository requires them. State which checks are unavailable and identify any new checks.
 
-## Mandatory task tracking
-
-Follow this workflow in every session for every project task, regardless of size. It covers frontend, backend, AI model, database, documentation, and bug-fix work.
-
-### Before starting
-
-1. Review [PLAN.md](PLAN.md) and the [Linear project](https://linear.app/graduate-project-ai-tutor/project/ai-tutor-for-data-structures-and-algorithms-c-and-c-e28293bbc677) for current status, requirements, acceptance criteria, and dependencies.
-2. Search both records for the same work and reuse the matching Linear issue. Create an issue with scope and acceptance criteria only after confirming that no match exists.
-3. Set the issue to **In Progress** and record the issue link and matching status in `PLAN.md` before implementation.
-
-### During the task
-
-- Keep `PLAN.md` and Linear synchronized by updating both whenever the status, scope, dependencies, blockers, technical decisions, unresolved issues, or next steps change. Maintain one plan record per issue and update it in place.
-- If Linear is unavailable or an update fails, record the failure, the issue link if known, and the pending changes in `PLAN.md`. Report the synchronization failure in the task handoff and keep the task open. When access returns, search again before creating any issue, reconcile the pending updates with the current Linear record, and confirm both records agree.
-
-### Definition of Done
-
-- Run relevant tests and perform a code review of the changes against the issue's acceptance criteria. Record results, including any failed or unavailable checks.
-- Update `PLAN.md` with the work performed, implementation details, test and review results, remaining issues, and next steps.
-- Update the same Linear issue with the change summary, test and review results, outstanding work, and the appropriate status. Verify that both records agree.
-- Mark the task **Done** in both records only after every acceptance criterion is satisfied and verified and both tracking updates are confirmed. Keep incomplete, blocked, unverified, or unsynchronized work open and document what remains.
-
 ## Git workflow
 
 - Reserve `main` for stable releases and `develop` for integration through pull requests. Never commit directly to or push directly to either branch.
@@ -58,4 +36,4 @@ Follow this workflow in every session for every project task, regardless of size
 
 Record significant decisions, agreements, milestones, changes of direction, and accepted trade-offs in a new `docs/NNN-short-name.md` file. Check `docs/` and use the next three-digit number with a lowercase, hyphen-separated name. Never reuse a number or overwrite an existing entry. Use `# NNN - Title`, a `YYYY-MM-DD` date, a type of `Decision`, `Agreement`, or `Milestone`, and sections titled `Summary`, `Context`, and `Outcome / Next steps`. Skip minor edits, small fixes, and routine progress. Tell the project owner the new filename in one line so they can confirm or correct it.
 
-The FastAPI entry point is `app/main.py` and dependencies are declared in the root `requirements.txt`. Database migrations live in `migrations/`. No automated test command is configured. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`. Local setup and implementation status are in `README.md`.
+The FastAPI entry point is `app/main.py` and dependencies are declared in the root `requirements.txt`. Database migrations live in `migrations/`. Run `python -m pytest` after installing `requirements-dev.txt` (see `README.md`); no linter is configured. Inspect for newly added project instructions before each implementation task. Update setup instructions and status claims when real code or integrations are added. The detailed proposed architecture and milestones are in `PLAN.md`. Local setup and implementation status are in `README.md`.
