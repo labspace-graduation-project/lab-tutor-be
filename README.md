@@ -10,7 +10,7 @@ Correctness should be decided by suitable tests or rubrics for the activity, not
 
 ## Version 2 (planned)
 
-V1.0.0 is released as a demo ([036](docs/036-v1-release.md)). V2 is approved and **not built**: a practice loop that checks days later, without hints, whether a student can still use a skill, starting with Range Sum Queries. See the [requirements](docs/v2-requirements.md), [API contract](docs/v2-api.md), [practice tables](docs/practice-schema.dbml), [decision 037](docs/037-v2-practice-loop.md) and the [V2 plan](PLAN.md#v2-plan). Everything else in this README describes V1 behaviour that exists.
+V1.0.0 is released as a demo ([036](docs/036-v1-release.md)). V2 is approved and **not built**: a practice loop that checks days later, without in-app hints, whether a student can still use a skill. The target is two Arrays skills, Range Sum Queries then Array Maximum ([038](docs/038-v2-review-outcomes.md)). See the [requirements](docs/v2-requirements.md), [API contract](docs/v2-api.md), [practice tables](docs/practice-schema.dbml), [decision 037](docs/037-v2-practice-loop.md) and the [V2 plan](PLAN.md#v2-plan). Everything else in this README describes V1 behaviour that exists.
 
 ## Product scope and implementation status
 
@@ -197,7 +197,7 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
 - **Gemini** requires a server-side key and project quota review before rollout.
-- **Fine-tuned model:** the Qwen3-4B fine-tune runs as a local C++ pilot. In V2 it becomes the code helper in the chat, while Gemini answers discussion questions ([037](docs/037-v2-practice-loop.md)). Hosting for students is not confirmed. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
+- **Fine-tuned model:** the Qwen3-4B fine-tune runs as a local C++ pilot. In planned V2 it generates C++ hints and may help with code in the chat, each only after passing its own evaluation, while Gemini answers discussion questions ([038](docs/038-v2-review-outcomes.md)). Hosting on Modal is chosen and not built. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
 - **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
 
 ## Tests and checks
