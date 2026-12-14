@@ -75,6 +75,8 @@ To load the [first five Thai-language Arrays problems](docs/006-first-five-array
 
 ## Database schema and record timestamps
 
+The current Alembic head includes [0013 practice storage](docs/041-practice-storage.md). It requires PostgreSQL 15 or newer for NULLS NOT DISTINCT. The migration creates empty tables without enabling V2 routes or importing student activity. Disabling practice must preserve these records. Downgrading to 0012 drops the practice tables and their data.
+
 The [proposed database schema and DBML](docs/001-database-schema.md) describe the target design. Alembic revision `0005_record_timestamps` gives current application tables a timezone-aware `created_at` and adds `updated_at` to courses, topics, problems, visible examples, hidden tests, users, and judging attempts. PostgreSQL refreshes `updated_at` when those rows are updated and preserves their original `created_at`. Existing rows without a recorded creation time use the migration time. The revision also enforces allowed judging statuses and the bounds on hidden-test totals and passes.
 
 Tutoring messages and hint requests retain their creation times as activity records. A tutoring session's latest activity can be read from its messages. The timestamps identify when a row was created or last changed. An edit history with previous values or the person who made a change would require an audit log.
