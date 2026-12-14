@@ -7,17 +7,10 @@ Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tra
 ### [GRA-32](https://linear.app/graduate-project-ai-tutor/issue/GRA-32) — Document the approved V2 direction
 
 - **Status** — In Progress. Documentation only: no application code, no migration. Branch `docs/v2-documentation`.
-- **Done in this branch** — [V2 requirements](docs/v2-requirements.md), [API contract](docs/v2-api.md), [practice tables](docs/practice-schema.dbml), decisions [037](docs/037-v2-practice-loop.md) and [038](docs/038-v2-review-outcomes.md), the planned V2 section in [architecture.md](docs/architecture.md), the [V2 plan](#v2-plan) below, and V2 notes in README.md and AGENTS.md. Linear: milestones V2-A to V2-E, issues GRA-33 to GRA-46, GRA-5 revised to managed Judge0, GRA-12, GRA-13, GRA-14 and GRA-15 moved to V2 milestones.
+- **Done in this branch** — [V2 requirements](docs/v2-requirements.md), [API contract](docs/v2-api.md), [practice tables](docs/practice-schema.dbml), decisions [037](docs/037-v2-practice-loop.md), [038](docs/038-v2-review-outcomes.md) and [039](docs/039-v2-final-review.md), the planned V2 section in [architecture.md](docs/architecture.md), the [V2 plan](#v2-plan) below, and V2 notes in README.md and AGENTS.md.
+- **Linear** — Synchronized on 2026-12-14: milestones V2-A to V2-E and the issues in the [V2 plan](#v2-plan), with owners, dependencies, acceptance criteria and area labels. New issues GRA-47 to GRA-50.
 - **Verification** — See [PR #37](https://github.com/labspace-graduation-project/lab-tutor-be/pull/37).
-- **Pending** — Owner review and merge; the [open decisions](docs/v2-requirements.md#open-decisions). After merge: update the Linear copy of `docs/architecture.md` and paste `docs/practice-schema.dbml` into dbdiagram.io.
-- **Pending Linear updates** (not applied; need approval):
-  - GRA-32: note decision 038; its description still says P1–P8 need approval.
-  - GRA-37: replace the probe criteria with marked hidden tests and the four results (R8–R10).
-  - GRA-34: private content, three review problems, no public test values. GRA-46: Array Maximum first; third and fourth skills are stretch.
-  - GRA-30 (redaction fix) and GRA-12 (Qwen hosting): move to V2-B, before 2027-01-10. GRA-42 depends on both.
-  - GRA-38, GRA-41, GRA-42, GRA-43, GRA-45: acceptance criteria from R11–R18 and R37–R43.
-  - New issues: content validator and loader (R36, R46); V1 backfill (R43); evaluation sets (R44, R45); provider reviews and consent (R47).
-  - Set owners: Yoshi for AI and backend, Pem for frontend.
+- **Pending** — Owner approval and merge; the [open decisions](docs/v2-requirements.md#open-decisions). After merge: update the Linear copy of `docs/architecture.md` and paste `docs/practice-schema.dbml` into dbdiagram.io.
 
 ### [GRA-24](https://linear.app/graduate-project-ai-tutor/issue/GRA-24/deploy-the-website-api-and-database) — V1 staging
 
@@ -71,7 +64,7 @@ The branch recording these reviews only changes this plan. Its configured `pytho
 
 ## V2 plan
 
-Approved on 2026-12-14 ([037](docs/037-v2-practice-loop.md), revised by [038](docs/038-v2-review-outcomes.md)). Rules: [docs/v2-requirements.md](docs/v2-requirements.md). Nothing below is built. Dates are proposed; the deadline is the end of February 2027. Yoshi takes AI and backend, Pem takes frontend, and content is split with cross-review.
+Approved on 2026-12-14 ([037](docs/037-v2-practice-loop.md), revised by [038](docs/038-v2-review-outcomes.md) and [039](docs/039-v2-final-review.md)). Rules: [docs/v2-requirements.md](docs/v2-requirements.md). Nothing below is built. Dates are proposed; the deadline is the end of February 2027. Yoshi takes AI and backend, Pem takes frontend and content.
 
 The phase checklists after this section record V1. V1 items still open that V2 needs are listed under "From V1" below.
 
@@ -85,36 +78,38 @@ The phase checklists after this section record V1. V1 items still open that V2 n
 
 ### Tasks
 
-"New" tasks have no Linear issue yet.
+| Task | Area | Owner | Milestone | Depends on |
+| --- | --- | --- | --- | --- |
+| [GRA-33](https://linear.app/graduate-project-ai-tutor/issue/GRA-33) Practice tables | Backend | Yoshi | V2-A | — |
+| [GRA-47](https://linear.app/graduate-project-ai-tutor/issue/GRA-47) Content validator and loader | Backend | Yoshi | V2-A | GRA-33 |
+| [GRA-34](https://linear.app/graduate-project-ai-tutor/issue/GRA-34) Range Sum private content | Content | Pem | V2-A | GRA-47 |
+| [GRA-35](https://linear.app/graduate-project-ai-tutor/issue/GRA-35) Keep assessment problems private and admit them | Backend | Yoshi | V2-A | GRA-33 |
+| [GRA-5](https://linear.app/graduate-project-ai-tutor/issue/GRA-5) Managed Judge0 | Backend, infrastructure | Yoshi | V2-A | Provider and key |
+| [GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11) Evaluation sets | AI | Yoshi | V2-A | — |
+| [GRA-30](https://linear.app/graduate-project-ai-tutor/issue/GRA-30) Fix chat redaction | Backend | Yoshi | V2-B | — |
+| [GRA-12](https://linear.app/graduate-project-ai-tutor/issue/GRA-12) Host Qwen with authentication | AI, infrastructure | Yoshi | V2-B | — |
+| [GRA-9](https://linear.app/graduate-project-ai-tutor/issue/GRA-9) Training data for level 2 hints | AI | Yoshi | V2-B | — |
+| [GRA-10](https://linear.app/graduate-project-ai-tutor/issue/GRA-10) Level 2 fine-tune | AI | Yoshi | V2-B | GRA-9 |
+| [GRA-36](https://linear.app/graduate-project-ai-tutor/issue/GRA-36) Skill check, lesson and status API | Backend | Yoshi | V2-B | GRA-33 |
+| [GRA-37](https://linear.app/graduate-project-ai-tutor/issue/GRA-37) Misconception diagnostics | Backend | Yoshi | V2-B | GRA-33, GRA-34 |
+| [GRA-41](https://linear.app/graduate-project-ai-tutor/issue/GRA-41) Misconception hints and profile API | Backend | Yoshi | V2-B | GRA-37 |
+| [GRA-38](https://linear.app/graduate-project-ai-tutor/issue/GRA-38) Reviews, guided practice, Today's Practice | Backend | Yoshi | V2-B | GRA-35, GRA-36, GRA-37 |
+| [GRA-42](https://linear.app/graduate-project-ai-tutor/issue/GRA-42) Qwen hints and code help, go/no-go | AI, backend | Yoshi | V2-B | GRA-11, GRA-12, GRA-30 |
+| [GRA-39](https://linear.app/graduate-project-ai-tutor/issue/GRA-39) Skill and misconception in AI context | AI | Yoshi | V2-B | GRA-30, GRA-37 |
+| [GRA-40](https://linear.app/graduate-project-ai-tutor/issue/GRA-40) Today's Practice, check and lesson screens | Frontend | Pem | V2-B | GRA-36, GRA-38 |
+| [GRA-43](https://linear.app/graduate-project-ai-tutor/issue/GRA-43) Diagnostics, chat modes, review screens | Frontend | Pem | V2-B | GRA-37, GRA-38, GRA-42 |
+| [GRA-44](https://linear.app/graduate-project-ai-tutor/issue/GRA-44) Progress with evidence, mistake profile | Frontend | Pem | V2-B | GRA-36, GRA-38, GRA-41 |
+| [GRA-45](https://linear.app/graduate-project-ai-tutor/issue/GRA-45) Test-out rules | Backend | Yoshi | V2-C | GRA-38 |
+| [GRA-49](https://linear.app/graduate-project-ai-tutor/issue/GRA-49) Test-out screens | Frontend | Pem | V2-C | GRA-43, GRA-45 |
+| [GRA-46](https://linear.app/graduate-project-ai-tutor/issue/GRA-46) Array Maximum, then stretch skills | Content | Pem | V2-D | GRA-34, GRA-45 |
+| [GRA-24](https://linear.app/graduate-project-ai-tutor/issue/GRA-24) Public staging, email, backups | Infrastructure | Yoshi | V2-E | — |
+| [GRA-48](https://linear.app/graduate-project-ai-tutor/issue/GRA-48) Provider reviews and data deletion | Infrastructure | Yoshi | V2-E | GRA-5, GRA-12, GRA-30 |
+| [GRA-50](https://linear.app/graduate-project-ai-tutor/issue/GRA-50) Consent notice | Frontend | Pem | V2-E | GRA-48 |
+| [GRA-13](https://linear.app/graduate-project-ai-tutor/issue/GRA-13) End-to-end and security checks | Infrastructure | Yoshi | V2-E | GRA-24, GRA-46, GRA-49, GRA-50 |
+| [GRA-14](https://linear.app/graduate-project-ai-tutor/issue/GRA-14) Student trial | Infrastructure | Yoshi | V2-E | GRA-5, GRA-13, GRA-48 |
+| [GRA-15](https://linear.app/graduate-project-ai-tutor/issue/GRA-15) Report and defense | Content | Yoshi | V2-E | GRA-14 |
 
-| Task | Area | Milestone | Depends on |
-| --- | --- | --- | --- |
-| [GRA-33](https://linear.app/graduate-project-ai-tutor/issue/GRA-33) Practice tables | Backend | V2-A | — |
-| New: content validator and loader | Backend | V2-A | GRA-33 |
-| [GRA-34](https://linear.app/graduate-project-ai-tutor/issue/GRA-34) Range Sum private content | Content | V2-A | — |
-| [GRA-35](https://linear.app/graduate-project-ai-tutor/issue/GRA-35) Keep assessment problems private and admit them | Backend | V2-A | GRA-33 |
-| [GRA-5](https://linear.app/graduate-project-ai-tutor/issue/GRA-5) Managed Judge0 | Backend | V2-A | Provider and key from the owner |
-| New: evaluation sets for hints and code help | AI | V2-A | — |
-| [GRA-30](https://linear.app/graduate-project-ai-tutor/issue/GRA-30) Fix chat redaction | Backend | V2-B | — |
-| [GRA-12](https://linear.app/graduate-project-ai-tutor/issue/GRA-12) Host Qwen with authentication | AI | V2-B | — |
-| [GRA-36](https://linear.app/graduate-project-ai-tutor/issue/GRA-36) Skill check, lesson and status API | Backend | V2-B | GRA-33 |
-| [GRA-37](https://linear.app/graduate-project-ai-tutor/issue/GRA-37) Misconception diagnostics | Backend | V2-B | GRA-33, GRA-34 |
-| [GRA-41](https://linear.app/graduate-project-ai-tutor/issue/GRA-41) Misconception hints and profile API | Backend | V2-B | GRA-37 |
-| [GRA-38](https://linear.app/graduate-project-ai-tutor/issue/GRA-38) Review, expiry, void and recovery, Today's Practice, date change | Backend | V2-B | GRA-35, GRA-36 |
-| [GRA-42](https://linear.app/graduate-project-ai-tutor/issue/GRA-42) Qwen hints and code help, evaluation and go/no-go | AI, backend | V2-B | GRA-12, GRA-30, evaluation sets |
-| [GRA-39](https://linear.app/graduate-project-ai-tutor/issue/GRA-39) Skill and misconception in AI context | AI | V2-B | GRA-37 |
-| [GRA-40](https://linear.app/graduate-project-ai-tutor/issue/GRA-40) Today's Practice, skill check, lesson screens | Frontend | V2-B | GRA-36, GRA-38 |
-| [GRA-43](https://linear.app/graduate-project-ai-tutor/issue/GRA-43) Problem page diagnostics, chat modes, review screen | Frontend | V2-B | GRA-37, GRA-38, GRA-42 |
-| [GRA-44](https://linear.app/graduate-project-ai-tutor/issue/GRA-44) Progress with evidence, mistake profile | Frontend | V2-B | GRA-36, GRA-41 |
-| New: backfill V1 activity | Backend | V2-B | GRA-38 |
-| [GRA-45](https://linear.app/graduate-project-ai-tutor/issue/GRA-45) Test-out | Backend, frontend | V2-C | GRA-38, GRA-43 |
-| [GRA-46](https://linear.app/graduate-project-ai-tutor/issue/GRA-46) Array Maximum skill, then stretch skills | Content, backend | V2-D | GRA-45 |
-| New: provider reviews, consent notice, data deletion plan | All | V2-E | GRA-5, GRA-12 |
-| [GRA-13](https://linear.app/graduate-project-ai-tutor/issue/GRA-13) End-to-end and security checks | All | V2-E | V2-D |
-| [GRA-14](https://linear.app/graduate-project-ai-tutor/issue/GRA-14) Student trial | All | V2-E | GRA-13, GRA-5, provider reviews |
-| [GRA-15](https://linear.app/graduate-project-ai-tutor/issue/GRA-15) Report and defense | All | V2-E | GRA-14 |
-
-Acceptance criteria are on each Linear issue; where they differ from the requirements, the requirements win until Linear is updated. "Break your own code" (feature 9) has no issue; add one only after V2-D.
+Acceptance criteria are on each Linear issue; the requirements win if they differ. Yoshi reviews Pem's content.
 
 ### From V1, still needed
 

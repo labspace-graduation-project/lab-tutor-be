@@ -1,7 +1,7 @@
 # Lab Tutor V2 API contract
 
 - Status: **Planned.** None of these endpoints or fields exist yet. The V1 contract that exists is in [README.md](../README.md).
-- Rules: [v2-requirements.md](v2-requirements.md) (rule numbers R1–R47, details P1–P8).
+- Rules: [v2-requirements.md](v2-requirements.md) (rule numbers R1–R48, details P1–P8).
 - Tables: [practice-schema.dbml](practice-schema.dbml).
 
 ## Conventions (same as V1)
@@ -53,14 +53,14 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 "diagnostics": [{"skill_id": 1, "code": "right_end_excluded", "label": "นับไม่ถึงตำแหน่ง r"}]
 ```
 
-- Lists only misconceptions with a **Detected** result (R9). Empty when there is none. The other results are stored but not returned.
+- Lists only misconceptions with a **Detected** result (R9), in authored priority order, so the first is the current one (R12). Empty when there is none. The other results are stored but not returned.
 - Present as soon as the attempt is finished. There is no separate waiting state.
 - Empty while the student has an open assessment on that skill (R18).
 - Test inputs, patterns and the student's hidden output are never returned.
 
 ### Hints
 
-- With `qwen_hints` on, a C++ request takes the V1 pilot body (`level`, `language`, `source_code`, optional `attempt_id` and `request_id`). The backend adds any detected misconception (R12).
+- With `qwen_hints` on, a C++ request takes the V1 pilot body (`level`, `language`, `source_code`, optional `attempt_id` and `request_id`). The backend adds the current misconception (R12).
 - If Qwen cannot deliver (unavailable, rejected, or the 10 replies are used), the response is `200` with a prepared hint. This replaces V1's `429` for an exhausted quota. The per-minute rate limit still returns `429`.
 - `source` is `qwen`, `authored` (prepared, general or misconception-specific) or `fallback` (generic text).
 - History returns the exact text that was shown.
@@ -72,6 +72,7 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 
 - `discuss` goes to Gemini (R13); `422` when `chat` is false. `source_code` and `attempt_id` are ignored, so discussion never receives the student's code.
 - `code` requires `source_code`. It returns `422` if the language is not in `code_help_languages`, and `503` if the model is unavailable. The backend chooses the model (R14); the student does not.
+- A `request_id` repeated with a different `mode` is a different body: `409`.
 - Every delivered reply counts toward the 10 AI replies per problem, shared with hints (R16). Response unchanged: `{"reply", "quota_remaining"}`.
 - History rows add `"mode"`.
 - `409` for a skill with an open assessment (**P3**).
@@ -93,6 +94,7 @@ The worker judges a queued attempt that was admitted this way, even if the asses
   "skill_id": 1,
   "status": "solved_with_help",
   "awaiting_verification": false,
+  "provisional": false,
   "updated_at": "2026-12-20T09:00:00Z",
   "evidence": {"kind": "submission", "attempt_id": "uuid", "problem_id": 5, "at": "2026-12-20T09:00:00Z"},
   "help_used": ["hint", "ai_reply"],
@@ -102,7 +104,7 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 }]
 ```
 
-`status` uses the codes in R19. `evidence.kind` is `submission`, `check_answer`, `lesson_completion`, `hint`, `ai_reply` or `assessment`. Every skill of the course is listed, `not_started` included.
+`status` uses the codes in R19. `evidence.kind` is `submission`, `check_answer`, `lesson_completion`, `hint`, `ai_reply` or `assessment`. Evidence is a summary and never includes source code (R21). `provisional` is `true` only for a provisional `independent` (R48). Every skill of the course is listed, `not_started` included.
 
 `GET /me/skills/{skill_id}/history` returns status changes, newest first: `[{"from", "to", "evidence", "recovery", "at"}]`.
 
@@ -120,7 +122,7 @@ Two or three items. No answers are returned.
 
 `POST /skills/{skill_id}/check/answers`
 
-Request: `{"item_id": 3, "answer": "10", "request_id": "uuid"}`. `answer` is 1–200 characters.
+Request: `{"item_id": 3, "answer": "10", "request_id": "uuid"}`. `answer` is 1–200 characters, compared as in R6.
 
 Response: `{"correct": true, "explanation": "…", "recommend": null}`. `recommend` is `null` until every item is answered, then `lab` (all correct) or `lesson`. The first answer to an item counts. Answering starts the skill (R42).
 
@@ -155,11 +157,11 @@ Request: `{"lesson_id": 2, "exercise_answer": "4", "request_id": "uuid"}`. Respo
 }]
 ```
 
-`state` is `active` or `cleared` (R37). Only misconceptions detected at least once are listed. While an assessment on a skill is open, that skill's entries are left out.
+`state` is `not_assessed`, `active`, `awaiting_verification` or `cleared` (R37). Every core misconception is listed; one never detected has `times: 0` and `null` for `first_at`, `last_at` and `last_attempt_id`. While an assessment on a skill is open, that skill's entries are left out.
 
 ### Assessments: reviews and test-out
 
-An assessment is one review (one problem) or one test-out (two problems).
+An assessment is one review (one problem) or one test-out (usually two problems, more when coverage needs it).
 
 `POST /skills/{skill_id}/test-out` with `{"request_id": "uuid"}` creates a test-out. `409` if the skill is started (R42) or its test-out was used (**P6**).
 
@@ -167,7 +169,7 @@ An assessment is one review (one problem) or one test-out (two problems).
 
 ```json
 [{"id": "uuid", "skill_id": 1, "kind": "review", "state": "open", "due_at": "…", "expires_at": "…",
-  "recovery": false, "problems": [{"problem_id": 41, "result": null}]}]
+  "recovery": false, "follow_up": false, "problems": [{"problem_id": 41, "result": null}]}]
 ```
 
 `state` is `scheduled`, `due`, `open`, `passed`, `failed` or `void`. `due` is a scheduled assessment whose `due_at` has passed. `problems` is empty until the assessment starts. `result` is `null`, `passed` or `failed`.
@@ -200,7 +202,6 @@ Not HTTP endpoints. Each is run by the team against a chosen database.
 | Command | Does |
 | --- | --- |
 | `python -m app.practice_clock --user-email student@example.com --days 3` | Moves that student's scheduled review dates earlier and writes an audit event (**P1**). Refuses unless `PRACTICE_CLOCK_ALLOWED=true` |
-| `python -m app.practice_backfill` | One-time backfill of V1 activity (R43). Safe to run twice |
 | `python -m app.practice_content <directory>` | Validates private content (R36) and loads it |
 
 ## Limits

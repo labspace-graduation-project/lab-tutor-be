@@ -1,7 +1,7 @@
 # Lab Tutor V2 requirements
 
 - Status: **Planned.** Nothing on this page is built unless it says "V1, built".
-- Approved on 2026-12-14 ([decision 037](037-v2-practice-loop.md)) and revised after review the same day ([decision 038](038-v2-review-outcomes.md)).
+- Approved on 2026-12-14 ([decision 037](037-v2-practice-loop.md)) and revised after review the same day (decisions [038](038-v2-review-outcomes.md) and [039](039-v2-final-review.md)).
 - Submission deadline: end of February 2027.
 - Tracking: [GRA-32](https://linear.app/graduate-project-ai-tutor/issue/GRA-32) and the V2 milestones in [PLAN.md](../PLAN.md#v2-plan).
 
@@ -22,9 +22,10 @@ The pitch: C and C++ data-structure practice in Thai that spots the specific mis
 | In V2 | Later |
 | --- | --- |
 | Arrays labs from V1: Range Sum Queries first, then Array Maximum (**target: two skills**) | Other courses and subjects |
-| A third and fourth skill as a stretch goal | Badges, course builder, teacher views |
+| Stretch: First Occurrence, then Check Non-decreasing | Badges, course builder, teacher views |
 | C and C++ | Other languages |
 | Rule-based decisions and prepared assessment problems | A trained model that decides what a student sees; AI-generated assessments |
+| | Break your own code: the student writes an input they think will make their code fail |
 
 Not a school or class-management system: no class rooms, no instructor dashboard, no confidence ratings.
 
@@ -38,27 +39,24 @@ Not a school or class-management system: no class rooms, no instructor dashboard
 | 4 | Thai AI tutor | Three hint levels, a chat for discussion and help with the student's own code | Hints, Gemini chat, Qwen service |
 | 5 | Delayed review | A new problem on the same skill 3 days later, no in-app help | Editor, Run, Submit, Judge0 worker |
 | 6 | Skill progress with evidence | Each skill's status and the work that earned it | Progress page |
-| 7 | Mistake profile | Which misconceptions were detected and which are cleared | None |
-| 8 | Test-out | Strong students skip a skill's lesson and lab by passing two unseen problems | Run, Submit, Judge0 worker |
-| 9 | Break your own code (optional) | The student writes an input they think will make their code fail | Run |
-
-Feature 9 is built only if time allows after milestone V2-D.
+| 7 | Mistake profile | Every core misconception and its state | None |
+| 8 | Test-out | Strong students skip a skill's lesson and lab by passing unseen problems, usually two | Run, Submit, Judge0 worker |
 
 ## Business rules
 
-Rule numbers are stable. R34 and later were added by decision 038.
+Rule numbers are stable. R34 to R47 were added by decision 038 and R48 by decision 039.
 
 ### Skills and problems
 
 - R1. A skill belongs to one course and has a fixed position. Range Sum Queries is the first skill.
-- R2. Each skill has one **lab** problem, one **guided** easy problem (R22a), at least **three review** problems and two **test-out** problems. Review and test-out problems are different problems.
-- R3. At least one of the two test-out problems is medium difficulty.
+- R2. Each skill has one **lab** problem, one **guided** easy problem (R22a), at least **three review** problems and two **test-out** problems, or more when two cannot cover every core misconception (R35). Review and test-out problems are different problems.
+- R3. At least one test-out problem is medium difficulty.
 - R4. Review and test-out problems are **assessment problems**. They are never listed in the public catalog. A student can read, run or submit one only through their own open assessment, or through guided practice that reuses it (R22a).
 
 ### Skill check and micro-lesson
 
 - R5. A skill check is **optional** and has two or three questions. All correct: recommend going to the lab. Any wrong: recommend the micro-lesson, which the student may skip. Skipping the check is neither passing nor failing.
-- R6. Expected answers to check items and lesson exercises stay in the backend. The browser receives only whether the answer was correct and an explanation.
+- R6. Expected answers to check items and lesson exercises stay in the backend. The browser receives only whether the answer was correct and an explanation. A check answer is compared after trimming it and collapsing runs of spaces, then by exact match.
 - R7. A micro-lesson can be linked to one misconception. After a detection, the student is offered that lesson before hint level 2.
 
 ### Misconception diagnostics
@@ -79,13 +77,22 @@ Only **Detected** is shown to the student as a diagnosis. Inconclusive and Not c
 
 ### Misconception status and review selection
 
-- R37. Misconception status is separate from skill status. A misconception is **active** for a student after any Detected result on any submission. It is **cleared** only by an assessment in which all of these hold: a problem of the assessment covers it, that problem is accepted, and no submission anywhere in the assessment detects it. A later Detected result makes it active again. Guided practice and recovery attempts on seen problems do not clear it. Passing an assessment and clearing a misconception are different outcomes.
-- R38. The review problem is chosen when the review **starts**, from the student's misconception status at that time: among unseen review problems, prefer those covering the most active misconceptions, then the lowest position. If no unseen problem covers an active misconception, offer another unseen review problem. It can complete the review, and the misconception stays active.
+- R37. Misconception status is separate from skill status. Every core misconception of a skill has one state, listed even when nothing was detected:
+
+| State | When |
+| --- | --- |
+| **Not assessed** | Never Detected, and no assessment has cleared it |
+| **Active** | The latest Detected or Not detected result is Detected |
+| **Awaiting verification** | Detected before; the latest such result is Not detected, but no assessment has cleared it |
+| **Cleared** | An assessment cleared it, and it has not been Detected since |
+
+An assessment **clears** a misconception only if a problem of the assessment covers it, that problem is accepted, the accepted submission itself is Not detected for it, and no submission anywhere in the assessment detects it. A later Detected result makes it active again. Guided practice and recovery attempts on seen problems do not clear it. Passing an assessment and clearing a misconception are different outcomes.
+- R38. The review problem is chosen when the review **starts**, from the student's misconception states at that time: among unseen review problems, prefer those covering the most misconceptions that are active or awaiting verification, then the lowest position. If no unseen problem covers one, offer another unseen review problem. It can complete the review, and the state is unchanged.
 
 ### Hints and AI help
 
 - R11. Hints are **three levels** per problem, requested by the student in order and never shown automatically. For C++, **Qwen** generates them once it passes the hint evaluation (R44). **Prepared hints** are used for C, and whenever Qwen is unavailable, fails validation or has not passed.
-- R12. When the student's latest submission on the problem has a Detected result, the misconception is given to Qwen as context, so the hint is about the student's own code. A level can also have a prepared **misconception-specific version**, used as the fallback in place of the general one.
+- R12. When the student's latest judged submission on the problem has a Detected result, the **current misconception** is given to Qwen as context, so the hint is about the student's own code. When several are detected, the current one is the first in the content's authored priority order. It is chosen again after every judged submission. A level can also have a prepared **misconception-specific version**, used as the fallback in place of the general one.
 - R13. **Gemini** answers discussion questions in the problem chat: concepts, approach, reading the problem. V1 built the chat; it is off on staging ([028](028-tutor-chat-design.md)). Discussion mode never receives the student's code.
 - R14. **Code help** is the chat mode for questions about the student's own code. It never writes the corrected code. Qwen serves C++ if it passes the code help evaluation (R44). Gemini serves C, and C++ if Qwen fails, only if Gemini passes the same evaluation (R45). If neither passes for a language, code help is off for that language. Only code help mode ever accepts code.
 - R15. AI context includes the skill name and any detected misconception. It never includes hidden tests, their inputs or outputs, patterns, answer keys, names, emails or IDs.
@@ -103,8 +110,8 @@ Only **Detected** is shown to the student as a diagnosis. Inconclusive and Not c
 | `practising` | Practising | Started and not yet passed; or failed a review |
 | `solved_with_help` | Solved with help | Passed the lab after help (R20) |
 | `solved_review_pending` | Solved, review pending | Passed the lab with no help |
-| `tested_out_review_pending` | Tested out, review pending | Passed both test-out problems |
-| `independent` | Solved without in-app hints | Passed a review. Final in V2 |
+| `tested_out_review_pending` | Tested out, review pending | Passed the test-out |
+| `independent` | Solved without in-app hints | Passed a review. Provisional while R48 applies; otherwise final in V2 |
 
 | From | Event | To |
 | --- | --- | --- |
@@ -113,23 +120,24 @@ Only **Detected** is shown to the student as a diagnosis. Inconclusive and Not c
 | `practising`, never passed | First accepted lab submission, without help | `solved_review_pending` |
 | `practising` | Test-out passed | `tested_out_review_pending` |
 | Any of the three passed statuses, or `practising` | Review passed | `independent` |
-| Any of the three passed statuses | Review failed | `practising` |
+| Any of the three passed statuses, or provisional `independent` | Review failed | `practising` |
 
 A void assessment (R40) changes nothing. After a failed review, only a passed review moves the status on.
 
 - R20. **Help** is problem-specific: any hint level, prepared or generated, and any delivered AI reply within the lab, in either chat mode (**P8**), before the lab's first accepted submission. Skill checks, micro-lessons and other general teaching are not help, before or after a submission.
-- R21. Every status change stores what caused it: a submission, check answer, lesson completion, hint, AI reply or assessment. The progress page shows it as evidence.
+- R21. Every status change stores what caused it: a submission, check answer, lesson completion, hint, AI reply or assessment. The progress page shows it as evidence: a short summary that never includes source code.
 - R42. A skill **starts** at the first of: answering a skill-check question, completing its micro-lesson, a Run or Submit on its lab, a hint or delivered AI reply on its lab, or starting its test-out. Opening a page does not start it.
 
 ### Delayed review
 
 - R22. A failed review sets the skill to `practising` and offers the micro-lesson. After the student's **first** failed review of the skill, a new review is scheduled 2 days later, if an unseen review problem exists.
 - R22a. After the **second and each later** failed review of the skill, the micro-lesson is followed by **guided practice**: the skill's guided problem, where hints and AI help are allowed. A review problem the student has already attempted may also be reused as guided practice. After guided practice is accepted, a review on an unseen problem is scheduled 2 days later, if one exists. Guided practice is also offered when a first failure leaves no unseen review problem. A void assessment is not a failure.
-- R41. When no unseen review problem is left, the skill shows **awaiting independent verification**: a note on `practising` (or on a review-pending status), not a new status and not a failure. Other learning continues wherever prerequisite rules permit. Review problems published later become eligible.
+- R41. When no unseen review problem is left, the skill shows **awaiting independent verification**: a note on `practising`, a review-pending status or provisional `independent`, not a new status and not a failure. Other learning continues. Review problems published later become eligible.
 - R23. A review is due **3 days** after the first accepted lab submission or a passed test-out. Three days is a starting value to adjust after the pilot.
 - R24. A review uses a review problem the student has not seen. The only exception is a recovery attempt (R40). A problem used in guided practice is never fresh assessment evidence.
 - R25. Passing means an accepted full submission on the review problem.
 - R26. For the demo, an admin can move a student's review dates forward (how: **P1**).
+- R48. When a review is passed while a misconception of the skill is active or awaiting verification, the status is `independent` but **provisional**, and one follow-up review is scheduled 3 days later if an unseen review problem exists. It is no longer provisional once no misconception of the skill is active or awaiting verification after the follow-up. If the follow-up is passed and one still is, the status stays provisional and no further review is scheduled. A failed follow-up is a failed review (R22).
 
 ### Assessment time limit and failures
 
@@ -138,19 +146,19 @@ A void assessment (R40) changes nothing. After a failed review, only a passed re
 
 ### Test-out
 
-- R27. Test-out is offered while a skill is not started (R42). Both problems must pass with no help.
-- R28. If both pass, the skill's lesson and lab are skipped and a review is scheduled (R23).
-- R29. If either fails, the student continues on the normal path (optional check, lesson, lab). A detection offers its micro-lesson.
-- R30. Nothing is ever locked. A student who tested out can still open the lab. One test-out per skill (**P6**), not counting void ones.
+- R27. Test-out is offered while a skill is not started (R42), including by a button on the Progress page. Every problem of the test-out must pass with no help.
+- R28. If all pass, the skill's lesson and lab are skipped and a review is scheduled (R23).
+- R29. If any fails, the student continues on the normal path (optional check, lesson, lab). A detection offers its micro-lesson.
+- R30. Nothing is ever locked, and no skill is a prerequisite of another. A student who tested out can still open the lab. One test-out per skill (**P6**), not counting void ones.
 
 ### Today's Practice
 
 - R31. Items are built by rules and each has a one-sentence Thai reason.
-- R32. Order: an open assessment to resume, reviews that are due, guided practice, a skill in progress, then the next skill (with a test-out offer if R27 applies). At most 3 items (**P5**).
+- R32. Order: an open assessment to resume, reviews that are due, a skill in progress (guided practice counts as one), then the next skill (with a test-out offer if R27 applies). At most 3 items (**P5**).
 
-### Existing V1 activity
+### V1 activity
 
-- R43. A one-time backfill derives statuses from V1 records when V2 launches. A lab accepted with no earlier hint or AI reply becomes `solved_review_pending`; with earlier help, `solved_with_help`; started but not accepted, `practising`. The first review of both solved statuses is due 3 days after the backfill runs. Original submission and completion times are kept. V1 submissions have no diagnostic results.
+- R43. Removed (decision 039). There is no backfill: V1 has been used only for development and testing, with no real students, so V2 reads no V1 activity. Every skill starts `not_started`.
 
 ### Pilot
 
@@ -158,13 +166,13 @@ A void assessment (R40) changes nothing. After a failed review, only a passed re
 
 ## Content specification
 
-Each skill's lab exists from V1. For the two-skill target, each needs one guided, three review and two test-out problems (**12 new problems**), check questions, lessons, prepared hints and marked tests.
+Each skill's lab exists from V1. For the two-skill target, each needs one guided, at least three review and at least two test-out problems (**at least 12 new problems**), check questions, lessons, prepared hints and marked tests, and an authored priority order of its misconceptions.
 
 - R34. Each skill defines at least one **core misconception**. Array Maximum's is starting the maximum at zero, which fails when every value is negative.
 - R35. Coverage:
   - the skill's lab covers all of its core misconceptions;
   - each core misconception is covered by at least two different review problems;
-  - the two test-out problems together cover all core misconceptions;
+  - the test-out problems together cover all core misconceptions;
   - a problem may cover several, and a review problem need not cover all of them.
 - R36. A content validation script checks content before it is loaded for students, and refuses it if any check fails:
   - the counts in R2, the difficulty rule in R3, two or three check questions, and three prepared hint levels on lab and guided problems;
@@ -176,6 +184,8 @@ Each skill's lab exists from V1. For the two-skill target, each needs one guided
 - R46. Assessment problems, marked tests and their patterns, check answers and lesson answers are **private content**. They are kept outside the public repositories and loaded by a command. Automated tests use made-up content. V1 lab hidden tests are already public and stay so; marked tests added to a V1 lab are private, and use a position range that the public seed never uses, because the seed skips positions that already exist.
 
 ## Model evaluation
+
+Each capability has its own backend setting (Qwen hints, and code help for each language and model). It is off by default and turned on only after that capability has passed.
 
 Go/no-go date: **2027-01-10**. A capability that has not passed by then is treated as failed and uses its fallback. Hints and code help are separate capabilities: passing one does not pass the other. Fix the chat redaction bug ([GRA-30](https://linear.app/graduate-project-ai-tutor/issue/GRA-30)) before evaluating either model.
 
@@ -223,19 +233,17 @@ P1–P8 were added while writing and approved on 2026-12-14. Decision 038 update
 
 ## Ownership
 
-Yoshi: AI and backend. Pem: frontend. Content work is split between them, and each reviews the other's.
+Yoshi: AI and backend. Pem: frontend and content. Yoshi reviews the content.
 
 ## Open decisions
 
 | Decision | Status on 2026-12-14 | Needed by |
 | --- | --- | --- |
-| Which misconception-specific prepared hint is used when several are detected at once | Open | GRA-41 |
-| How an active misconception is cleared once no further review is scheduled, for example when the skill is `independent` after a review that did not cover it | Open | GRA-38 |
 | When the replacement for a void assessment is due, and when a review on a newly published problem is due | Open | GRA-38 |
 | Whether guided problems appear in the public catalog while `PRACTICE_LOOP` is off | Open | GRA-34 |
 | Pass mark for the human review of Qwen hints | Open | Before 2027-01-10 |
 | Whether consent (R47) is recorded by the backend or only in the browser, as V1 chat does | Open | Before the trial |
-| Third and fourth skills (stretch) | Open | After the second skill works |
+| Length and content limits for micro-lessons | Open | GRA-34 |
 | Whether 3 days fits the trial dates in February | Open | V2-E planning |
 | Managed Judge0 provider, key and privacy review | The owner is looking for a provider | Before the trial |
 
@@ -244,7 +252,7 @@ Yoshi: AI and backend. Pem: frontend. Content work is split between them, and ea
 | Risk | Effect | Mitigation |
 | --- | --- | --- |
 | 2027-01-10 needs the Range Sum flow, the redaction fix, hosted Qwen and the evaluation sets with human review | The date is missed | Start hosting and evaluation content first; fallbacks in R44 and R45 |
-| Content load: 12 new problems with tests, patterns, checks and lessons | Two skills slip | Finish Range Sum completely before Array Maximum |
+| Content load: at least 12 new problems with tests, patterns, checks and lessons, owned by one person | Two skills slip | Finish Range Sum completely before Array Maximum |
 | Level 2 Qwen hints have often failed validation ([022](022-qwen-hint-evaluation-harness.md)), and appended instructions made results worse ([023](023-first-release-decisions.md)) | Hints fall back to prepared ones | Evaluate with misconception context early |
 | Qwen runs only with a loopback frontend origin (`app/core/config.py`); its service has no authentication and only produces hints | No Qwen on staging | Host on Modal with authentication; build the code help route |
 | Gemini free tier: 18+ only, prompts may be reviewed | May fail R47 | Review early; consider the paid tier |

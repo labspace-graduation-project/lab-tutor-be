@@ -178,7 +178,7 @@ Gemini receives public problem data, up to five answered pairs, the new question
 
 ## Planned submission history and audit events
 
-Any signed-in student can attempt a published problem. Full submissions will retain the exact source sent for judging so their owner can reopen it from history. Visible-only runs will keep source only as needed for judging. The retention period for saved submissions and tutor conversations is open.
+Any signed-in student can attempt a published problem. Full submissions will retain the exact source sent for judging so their owner can reopen it from history. Visible-only runs will keep source only as needed for judging. This is not built: the worker clears the source when it claims an attempt, so history cannot reopen code. The retention period for saved submissions and tutor conversations is open.
 
 Record user actions and automated domain changes such as judge status transitions in `audit_events`. Each event stores the actor type, actor when available, target, action, affected field names, and time. Keep credentials, secrets, student source code, and private test values out of audit events.
 

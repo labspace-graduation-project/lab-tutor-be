@@ -112,13 +112,14 @@ flowchart LR
   T[Today's Practice] --> C[Optional skill check]
   C --> L[Lab: V1 problem page]
   C -. wrong answer: recommended .-> M[Micro-lesson] --> L
-  T -. not started .-> O[Test-out: 2 unseen problems, no help]
-  O -- both pass --> R
-  O -- either fails --> L
+  T -. not started .-> O[Test-out: unseen problems, no help]
+  O -- all pass --> R
+  O -- any fails --> L
   L -- full submit --> D[Judging with marked hidden tests]
   D -- detected --> H[Hint with misconception, or lesson] --> L
   D -- accepted --> R[Review due in 3 days: unseen problem, no help]
   R -- pass --> I[Solved without in-app hints]
+  I -. provisional: one follow-up .-> R
   R -- fail --> P[Practising: new review in 2 days, or guided practice]
   P --> R
   R -- judge failure --> V[Void: replacement or recovery] --> R
