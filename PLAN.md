@@ -120,10 +120,9 @@ Acceptance criteria are on each Linear issue; the requirements win if they diffe
 ### Blockers and decisions
 
 - Managed Judge0 provider, key and review (blocks the trial). The owner is looking for a provider.
-- Privacy and retention reviews for Judge0, Gemini and Modal (block the trial).
+- Privacy and retention reviews for Judge0, Gemini and Modal, GRA-48 (block the trial).
 - 2027-01-10 is the tightest date: redaction fix, Qwen hosting, evaluation sets and the Range Sum flow.
 - Open rules: see [docs/v2-requirements.md](docs/v2-requirements.md#open-decisions).
-- GRA-27 and GRA-28 describe the same workflow rule; the owner should close one as a duplicate.
 
 ## Broader product direction (future scope)
 

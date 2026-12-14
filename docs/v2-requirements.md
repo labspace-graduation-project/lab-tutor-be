@@ -83,7 +83,7 @@ Only **Detected** is shown to the student as a diagnosis. Inconclusive and Not c
 | --- | --- |
 | **Not assessed** | Never Detected, and no assessment has cleared it |
 | **Active** | The latest Detected or Not detected result is Detected |
-| **Awaiting verification** | Detected before; the latest such result is Not detected, but no assessment has cleared it |
+| **Awaiting verification** | Detected before; the latest such result is Not detected, but no assessment has cleared it since its latest Detected result |
 | **Cleared** | An assessment cleared it, and it has not been Detected since |
 
 An assessment **clears** a misconception only if a problem of the assessment covers it, that problem is accepted, the accepted submission itself is Not detected for it, and no submission anywhere in the assessment detects it. A later Detected result makes it active again. Guided practice and recovery attempts on seen problems do not clear it. Passing an assessment and clearing a misconception are different outcomes.
@@ -137,7 +137,7 @@ A void assessment (R40) changes nothing. After a failed review, only a passed re
 - R24. A review uses a review problem the student has not seen. The only exception is a recovery attempt (R40). A problem used in guided practice is never fresh assessment evidence.
 - R25. Passing means an accepted full submission on the review problem.
 - R26. For the demo, an admin can move a student's review dates forward (how: **P1**).
-- R48. When a review is passed while a misconception of the skill is active or awaiting verification, the status is `independent` but **provisional**, and one follow-up review is scheduled 3 days later if an unseen review problem exists. It is no longer provisional once no misconception of the skill is active or awaiting verification after the follow-up. If the follow-up is passed and one still is, the status stays provisional and no further review is scheduled. A failed follow-up is a failed review (R22).
+- R48. When a review is passed and, once it is settled, a misconception of the skill is still active or awaiting verification, the status is `independent` but **provisional**, and one follow-up review is scheduled 3 days later if an unseen review problem exists. It is no longer provisional once no misconception of the skill is active or awaiting verification after the follow-up. If the follow-up is passed and one still is, the status stays provisional and no further review is scheduled. A failed follow-up is a failed review (R22).
 
 ### Assessment time limit and failures
 
