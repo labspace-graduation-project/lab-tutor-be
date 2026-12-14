@@ -8,6 +8,10 @@ The long-term direction includes multiple subjects, shared learning and progress
 
 Correctness should be decided by suitable tests or rubrics for the activity, not by an AI model alone. Keep submitted source and hidden tests private, route untrusted code only through an isolated judging service, and keep credentials and model secrets server-side.
 
+## Version 2 (planned)
+
+V1.0.0 is released as a demo ([036](docs/036-v1-release.md)). V2 is approved and **not built**: a practice loop that checks days later, without hints, whether a student can still use a skill, starting with Range Sum Queries. See the [requirements](docs/v2-requirements.md), [API contract](docs/v2-api.md), [practice tables](docs/practice-schema.dbml), [decision 037](docs/037-v2-practice-loop.md) and the [V2 plan](PLAN.md#v2-plan). Everything else in this README describes V1 behaviour that exists.
+
 ## Product scope and implementation status
 
 - **Long-term vision:** a multi-subject tutoring platform with subject catalogs and learning paths, lessons, activities and projects, subject-appropriate evaluators, tutor conversations and progressive hints, progress, skill levels, milestone badges, and explainable next-practice recommendations.
@@ -193,7 +197,7 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
 - **Gemini** requires a server-side key and project quota review before rollout.
-- **Fine-tuned model:** the target tutor combines Gemini with one or more fine-tuned models. Gemma or Qwen Coder are candidates; selection, training, evaluation, hosting, and callable endpoint are not confirmed. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
+- **Fine-tuned model:** the Qwen3-4B fine-tune runs as a local C++ pilot. In V2 it becomes the code helper in the chat, while Gemini answers discussion questions ([037](docs/037-v2-practice-loop.md)). Hosting for students is not confirmed. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
 - **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
 
 ## Tests and checks

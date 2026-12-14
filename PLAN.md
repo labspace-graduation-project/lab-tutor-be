@@ -4,6 +4,13 @@
 
 Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tracking) for every project task. Track the issue link, status, implementation details, verification results, decisions, blockers, remaining work, and next steps here. Update the same record and its Linear issue together whenever those details change. Record pending Linear updates here if synchronization fails, and reconcile them before marking the task Done.
 
+### [GRA-32](https://linear.app/graduate-project-ai-tutor/issue/GRA-32) — Document the approved V2 direction
+
+- **Status** — In Progress. Documentation only: no application code, no migration. Branch `docs/v2-documentation`.
+- **Done in this branch** — [V2 requirements](docs/v2-requirements.md), [API contract](docs/v2-api.md), [practice tables](docs/practice-schema.dbml), [decision 037](docs/037-v2-practice-loop.md), the planned V2 section and corrected V1 statuses in [architecture.md](docs/architecture.md), the [V2 plan](#v2-plan) below, and V2 notes in README.md and AGENTS.md. Linear: milestones V2-A to V2-E, issues GRA-33 to GRA-46, GRA-5 revised to managed Judge0, GRA-12, GRA-13, GRA-14 and GRA-15 moved to V2 milestones.
+- **Verification** — Both DBML files parse with `@dbml/core`. Range Sum probes checked by compiling the reference solution and two wrong versions. Local links checked. See the pull request for pytest results.
+- **Pending** — Owner approval of proposals P1–P8 in the requirements. The Linear copy of `docs/architecture.md` is updated after this branch merges. The dbdiagram.io diagram is updated by pasting `docs/practice-schema.dbml` (no access from here).
+
 ### [GRA-24](https://linear.app/graduate-project-ai-tutor/issue/GRA-24/deploy-the-website-api-and-database) — V1 staging
 
 In Progress. [Runbook](docs/030-v1-staging.md). Reviewed deployment, privacy and rollback steps. PostgreSQL 18 migrated to 0012 locally and repeat seeding imported five then zero Arrays labs. Public CE 103/105 passed C17/C++17 probes. After correcting the disposable database URL, pytest passed 119 including nine live checks. No lint command configured. Local CE offline. Render Free and Neon Free selected. Added a single-service Blueprint, startup migrations, opt-in seed and wake-on-enqueue worker. Reviewed TLS, queue wakeup and idle behavior. 112 tests passed, nine live tests skipped. Local startup rehearsal returned five labs. No lint command configured. Configured the supplied Vercel origin. Deployed 0592433 to https://lab-tutor-staging.onrender.com with Neon PostgreSQL 18 in Singapore. Verified health, API docs, five Thai labs with two examples each and credentialed CORS preflight. Vercel SSO prevents anonymous end-to-end verification. Deployed 45604e6 with public Judge0 CE (103/105) restricted to synthetic accounts. Reviewed API and worker eligibility. 122 local tests passed including nine live CE checks. GitHub CI passed. No lint configured. First hosted Run returned 503 until the Blueprint variables were approved. Normal password login, C Run (two visible results only), C++ Submit (two visible and 3/3 hidden counts), C compile diagnostics and logout then passed on Render. Confirmed temporary account and attempt cleanup in Neon. Student-provider review, OAuth and HTTPS email remain open. Release awaits staging smoke and owner sign-off.
@@ -53,6 +60,62 @@ The branch recording these reviews only changes this plan. Its configured `pytho
 - **Implementation** — Added the mandatory workflow and Definition of Done to [AGENTS.md](AGENTS.md), imported those instructions from [CLAUDE.md](CLAUDE.md), and linked the workflow from [README.md](README.md). Recorded the decision in [025](docs/025-linear-task-tracking.md).
 - **Verification** — Reviewed the documentation against the issue's acceptance criteria and checked the local links and Git diff. `python -m pytest` passed 104 tests. Seven opt-in live Judge0 tests were skipped. No linter is configured.
 - **Remaining work and next steps** — See [PR #19](https://github.com/labspace-graduation-project/lab-tutor-be/pull/19) for the review and merge into `develop`. The workflow applies to each subsequent task.
+
+## V2 plan
+
+Approved on 2026-12-14 ([decision 037](docs/037-v2-practice-loop.md)). Rules: [docs/v2-requirements.md](docs/v2-requirements.md). Nothing below is built. Dates are proposed; the deadline is the end of February 2027. Who owns each area is not decided yet.
+
+The phase checklists after this section record V1. V1 items still open that V2 needs are listed under "From V1" below.
+
+| Milestone | Target | Exit criterion |
+| --- | --- | --- |
+| V2-A. Foundations | 2026-12-27 | Practice tables migrated, Range Sum content reviewed, assessment problems private, managed Judge0 chosen |
+| V2-B. Range Sum flow | 2027-01-10 | One student can go check → lesson → lab → mistake → hint → review 3 days later, with evidence on the progress page |
+| V2-C. Test-out | 2027-01-17 | A strong student skips Range Sum by passing two unseen problems |
+| V2-D. More skills | 2027-01-31 | About four skills work end to end. Feature freeze. |
+| V2-E. Testing, trial and report | 2027-02-28 | Security and end-to-end checks, student trial, report and defense |
+
+### Tasks
+
+| Issue | Area | Milestone | Depends on | Reuses from V1 |
+| --- | --- | --- | --- | --- |
+| [GRA-33](https://linear.app/graduate-project-ai-tutor/issue/GRA-33) Practice tables | Database | V2-A | — | V1 tables, Alembic |
+| [GRA-34](https://linear.app/graduate-project-ai-tutor/issue/GRA-34) Range Sum check, lesson, probes, four unseen problems | Content | V2-A | — | Seed format, reference solutions |
+| [GRA-35](https://linear.app/graduate-project-ai-tutor/issue/GRA-35) Keep assessment problems private | Backend | V2-A | GRA-33 | Catalog, judging, owner checks |
+| [GRA-5](https://linear.app/graduate-project-ai-tutor/issue/GRA-5) Managed Judge0 | Backend | V2-A | Provider and key from the owner | Judge0 adapter, live tests |
+| [GRA-36](https://linear.app/graduate-project-ai-tutor/issue/GRA-36) Skill check, lesson and status API | Backend | V2-B | GRA-33 | Auth, origin checks |
+| [GRA-37](https://linear.app/graduate-project-ai-tutor/issue/GRA-37) Boundary mistake detection | Backend, AI evaluation | V2-B | GRA-33, GRA-34 | Worker, Judge0 |
+| [GRA-41](https://linear.app/graduate-project-ai-tutor/issue/GRA-41) Mistake-specific hints, mistake profile API | Backend | V2-B | GRA-37 | Hint levels and order |
+| [GRA-38](https://linear.app/graduate-project-ai-tutor/issue/GRA-38) Delayed review, Today's Practice, demo date change | Backend | V2-B | GRA-35, GRA-36 | Recommendation rules |
+| [GRA-42](https://linear.app/graduate-project-ai-tutor/issue/GRA-42) Qwen code helper in the chat | AI, backend | V2-B | — | Chat, Qwen service, validators |
+| [GRA-39](https://linear.app/graduate-project-ai-tutor/issue/GRA-39) Skill and mistake in chat context | AI | V2-B | GRA-37 | Chat context |
+| [GRA-40](https://linear.app/graduate-project-ai-tutor/issue/GRA-40) Today's Practice, skill check, lesson screens | Frontend | V2-B | GRA-36, GRA-38 | Layout, navigation |
+| [GRA-43](https://linear.app/graduate-project-ai-tutor/issue/GRA-43) Problem page mistake, chat modes, review screen | Frontend | V2-B | GRA-38, GRA-42 | Problem page, chat panel |
+| [GRA-44](https://linear.app/graduate-project-ai-tutor/issue/GRA-44) Progress with evidence, mistake profile | Frontend | V2-B | GRA-36 | Progress page |
+| [GRA-45](https://linear.app/graduate-project-ai-tutor/issue/GRA-45) Test-out | Backend, frontend | V2-C | GRA-38, GRA-43 | Assessment screens |
+| [GRA-46](https://linear.app/graduate-project-ai-tutor/issue/GRA-46) Three more Arrays skills | Content, backend | V2-D | GRA-45 | V2-B pipeline |
+| [GRA-12](https://linear.app/graduate-project-ai-tutor/issue/GRA-12) Host Qwen for students | AI | V2-D | GRA-42 | Qwen service |
+| [GRA-13](https://linear.app/graduate-project-ai-tutor/issue/GRA-13) End-to-end and security checks | All | V2-E | V2-D | V1 checks |
+| [GRA-14](https://linear.app/graduate-project-ai-tutor/issue/GRA-14) Student trial | All | V2-E | GRA-13, GRA-5 | — |
+| [GRA-15](https://linear.app/graduate-project-ai-tutor/issue/GRA-15) Report and defense | All | V2-E | GRA-14 | — |
+
+Acceptance criteria are on each Linear issue. "Break your own code" (feature 9) has no issue; add one only after V2-D.
+
+### From V1, still needed
+
+- Fix chat redaction before turning chat on (GRA-30, known issue above).
+- An email service for registration and password reset on hosted staging.
+- Public hosting without the Vercel sign-in.
+- Student data retention and backups.
+
+### Blockers and decisions
+
+- Owner approval of proposals P1–P8 ([requirements](docs/v2-requirements.md#proposals-awaiting-the-owners-approval)).
+- Managed Judge0 provider, key and review (blocks the trial).
+- Qwen hosting (the code helper works only locally until then).
+- Which three skills follow Range Sum Queries (needed by 2027-01-18).
+- Who owns frontend, backend and AI work.
+- GRA-27 and GRA-28 describe the same workflow rule; the owner should close one as a duplicate.
 
 ## Broader product direction (future scope)
 
