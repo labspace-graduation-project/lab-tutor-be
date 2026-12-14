@@ -4,6 +4,14 @@
 
 Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tracking) for every project task. Track the issue link, status, implementation details, verification results, decisions, blockers, remaining work, and next steps here. Update the same record and its Linear issue together whenever those details change. Record pending Linear updates here if synchronization fails, and reconcile them before marking the task Done.
 
+### [GRA-32](https://linear.app/graduate-project-ai-tutor/issue/GRA-32) — Document the approved V2 direction
+
+- **Status** — In Progress. Documentation only: no application code, no migration. Branch `docs/v2-documentation`.
+- **Done in this branch** — [V2 requirements](docs/v2-requirements.md), [API contract](docs/v2-api.md), [practice tables](docs/practice-schema.dbml), decisions [037](docs/037-v2-practice-loop.md), [038](docs/038-v2-review-outcomes.md) and [039](docs/039-v2-final-review.md), the planned V2 section in [architecture.md](docs/architecture.md), the [V2 plan](#v2-plan) below, and V2 notes in README.md and AGENTS.md.
+- **Linear** — Synchronized on 2026-12-14: milestones V2-A to V2-E and the issues in the [V2 plan](#v2-plan), with owners, dependencies, acceptance criteria and area labels. New issues GRA-47 to GRA-50.
+- **Verification** — See [PR #37](https://github.com/labspace-graduation-project/lab-tutor-be/pull/37).
+- **Pending** — Owner approval and merge; the [open decisions](docs/v2-requirements.md#open-decisions). After merge: update the Linear copy of `docs/architecture.md` and paste `docs/practice-schema.dbml` into dbdiagram.io.
+
 ### [GRA-24](https://linear.app/graduate-project-ai-tutor/issue/GRA-24/deploy-the-website-api-and-database) — V1 staging
 
 In Progress. [Runbook](docs/030-v1-staging.md). Reviewed deployment, privacy and rollback steps. PostgreSQL 18 migrated to 0012 locally and repeat seeding imported five then zero Arrays labs. Public CE 103/105 passed C17/C++17 probes. After correcting the disposable database URL, pytest passed 119 including nine live checks. No lint command configured. Local CE offline. Render Free and Neon Free selected. Added a single-service Blueprint, startup migrations, opt-in seed and wake-on-enqueue worker. Reviewed TLS, queue wakeup and idle behavior. 112 tests passed, nine live tests skipped. Local startup rehearsal returned five labs. No lint command configured. Configured the supplied Vercel origin. Deployed 0592433 to https://lab-tutor-staging.onrender.com with Neon PostgreSQL 18 in Singapore. Verified health, API docs, five Thai labs with two examples each and credentialed CORS preflight. Vercel SSO prevents anonymous end-to-end verification. Deployed 45604e6 with public Judge0 CE (103/105) restricted to synthetic accounts. Reviewed API and worker eligibility. 122 local tests passed including nine live CE checks. GitHub CI passed. No lint configured. First hosted Run returned 503 until the Blueprint variables were approved. Normal password login, C Run (two visible results only), C++ Submit (two visible and 3/3 hidden counts), C compile diagnostics and logout then passed on Render. Confirmed temporary account and attempt cleanup in Neon. Student-provider review, OAuth and HTTPS email remain open. Release awaits staging smoke and owner sign-off.
@@ -53,6 +61,68 @@ The branch recording these reviews only changes this plan. Its configured `pytho
 - **Implementation** — Added the mandatory workflow and Definition of Done to [AGENTS.md](AGENTS.md), imported those instructions from [CLAUDE.md](CLAUDE.md), and linked the workflow from [README.md](README.md). Recorded the decision in [025](docs/025-linear-task-tracking.md).
 - **Verification** — Reviewed the documentation against the issue's acceptance criteria and checked the local links and Git diff. `python -m pytest` passed 104 tests. Seven opt-in live Judge0 tests were skipped. No linter is configured.
 - **Remaining work and next steps** — See [PR #19](https://github.com/labspace-graduation-project/lab-tutor-be/pull/19) for the review and merge into `develop`. The workflow applies to each subsequent task.
+
+## V2 plan
+
+Approved on 2026-12-14 ([037](docs/037-v2-practice-loop.md), revised by [038](docs/038-v2-review-outcomes.md) and [039](docs/039-v2-final-review.md)). Rules: [docs/v2-requirements.md](docs/v2-requirements.md). Nothing below is built. Dates are proposed; the deadline is the end of February 2027. Yoshi takes AI and backend, Pem takes frontend and content.
+
+The phase checklists after this section record V1. V1 items still open that V2 needs are listed under "From V1" below.
+
+| Milestone | Target | Exit criterion |
+| --- | --- | --- |
+| V2-A. Foundations | 2026-12-27 | Practice tables migrated, Range Sum private content validated, assessment problems private, managed Judge0 chosen, evaluation sets written |
+| V2-B. Range Sum flow | 2027-01-10 | One student can go check → lesson → lab → detection → hint → review 3 days later, with evidence on the progress page. Model go/no-go recorded |
+| V2-C. Test-out | 2027-01-17 | A strong student skips Range Sum by passing two unseen problems |
+| V2-D. Second skill | 2027-01-31 | Array Maximum works end to end. Feature freeze. Third and fourth skills only if this is met early |
+| V2-E. Testing, trial and report | 2027-02-28 | Security and end-to-end checks, student trial, report and defense |
+
+### Tasks
+
+| Task | Area | Owner | Milestone | Depends on |
+| --- | --- | --- | --- | --- |
+| [GRA-33](https://linear.app/graduate-project-ai-tutor/issue/GRA-33) Practice tables | Backend | Yoshi | V2-A | — |
+| [GRA-47](https://linear.app/graduate-project-ai-tutor/issue/GRA-47) Content validator and loader | Backend | Yoshi | V2-A | GRA-33 |
+| [GRA-34](https://linear.app/graduate-project-ai-tutor/issue/GRA-34) Range Sum private content | Content | Pem | V2-A | GRA-47 |
+| [GRA-35](https://linear.app/graduate-project-ai-tutor/issue/GRA-35) Keep assessment problems private and admit them | Backend | Yoshi | V2-A | GRA-33 |
+| [GRA-5](https://linear.app/graduate-project-ai-tutor/issue/GRA-5) Managed Judge0 | Backend, infrastructure | Yoshi | V2-A | Provider and key |
+| [GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11) Evaluation sets | AI | Yoshi | V2-A | — |
+| [GRA-30](https://linear.app/graduate-project-ai-tutor/issue/GRA-30) Fix chat redaction | Backend | Yoshi | V2-B | — |
+| [GRA-12](https://linear.app/graduate-project-ai-tutor/issue/GRA-12) Host Qwen with authentication | AI, infrastructure | Yoshi | V2-B | — |
+| [GRA-9](https://linear.app/graduate-project-ai-tutor/issue/GRA-9) Training data for level 2 hints | AI | Yoshi | V2-B | — |
+| [GRA-10](https://linear.app/graduate-project-ai-tutor/issue/GRA-10) Level 2 fine-tune | AI | Yoshi | V2-B | GRA-9 |
+| [GRA-36](https://linear.app/graduate-project-ai-tutor/issue/GRA-36) Skill check, lesson and status API | Backend | Yoshi | V2-B | GRA-33 |
+| [GRA-37](https://linear.app/graduate-project-ai-tutor/issue/GRA-37) Misconception diagnostics | Backend | Yoshi | V2-B | GRA-33, GRA-34 |
+| [GRA-41](https://linear.app/graduate-project-ai-tutor/issue/GRA-41) Misconception hints and profile API | Backend | Yoshi | V2-B | GRA-37 |
+| [GRA-38](https://linear.app/graduate-project-ai-tutor/issue/GRA-38) Reviews, guided practice, Today's Practice | Backend | Yoshi | V2-B | GRA-35, GRA-36, GRA-37 |
+| [GRA-42](https://linear.app/graduate-project-ai-tutor/issue/GRA-42) Qwen hints and code help, go/no-go | AI, backend | Yoshi | V2-B | GRA-11, GRA-12, GRA-30 |
+| [GRA-39](https://linear.app/graduate-project-ai-tutor/issue/GRA-39) Skill and misconception in AI context | AI | Yoshi | V2-B | GRA-30, GRA-37 |
+| [GRA-40](https://linear.app/graduate-project-ai-tutor/issue/GRA-40) Today's Practice, check and lesson screens | Frontend | Pem | V2-B | GRA-36, GRA-38 |
+| [GRA-43](https://linear.app/graduate-project-ai-tutor/issue/GRA-43) Diagnostics, chat modes, review screens | Frontend | Pem | V2-B | GRA-37, GRA-38, GRA-42 |
+| [GRA-44](https://linear.app/graduate-project-ai-tutor/issue/GRA-44) Progress with evidence, mistake profile | Frontend | Pem | V2-B | GRA-36, GRA-38, GRA-41 |
+| [GRA-45](https://linear.app/graduate-project-ai-tutor/issue/GRA-45) Test-out rules | Backend | Yoshi | V2-C | GRA-38 |
+| [GRA-49](https://linear.app/graduate-project-ai-tutor/issue/GRA-49) Test-out screens | Frontend | Pem | V2-C | GRA-43, GRA-45 |
+| [GRA-46](https://linear.app/graduate-project-ai-tutor/issue/GRA-46) Array Maximum, then stretch skills | Content | Pem | V2-D | GRA-34, GRA-45 |
+| [GRA-24](https://linear.app/graduate-project-ai-tutor/issue/GRA-24) Public staging, email, backups | Infrastructure | Yoshi | V2-E | — |
+| [GRA-48](https://linear.app/graduate-project-ai-tutor/issue/GRA-48) Provider reviews and data deletion | Infrastructure | Yoshi | V2-E | GRA-5, GRA-12, GRA-30 |
+| [GRA-50](https://linear.app/graduate-project-ai-tutor/issue/GRA-50) Consent notice | Frontend | Pem | V2-E | GRA-48 |
+| [GRA-13](https://linear.app/graduate-project-ai-tutor/issue/GRA-13) End-to-end and security checks | Infrastructure | Yoshi | V2-E | GRA-24, GRA-46, GRA-49, GRA-50 |
+| [GRA-14](https://linear.app/graduate-project-ai-tutor/issue/GRA-14) Student trial | Infrastructure | Yoshi | V2-E | GRA-5, GRA-13, GRA-48 |
+| [GRA-15](https://linear.app/graduate-project-ai-tutor/issue/GRA-15) Report and defense | Content | Yoshi | V2-E | GRA-14 |
+
+Acceptance criteria are on each Linear issue; the requirements win if they differ. Yoshi reviews Pem's content.
+
+### From V1, still needed
+
+- An email service for registration and password reset on hosted staging.
+- Public hosting without the Vercel sign-in.
+- Backups. Retention for the pilot is set by R47.
+
+### Blockers and decisions
+
+- Managed Judge0 provider, key and review (blocks the trial). The owner is looking for a provider.
+- Privacy and retention reviews for Judge0, Gemini and Modal, GRA-48 (block the trial).
+- 2027-01-10 is the tightest date: redaction fix, Qwen hosting, evaluation sets and the Range Sum flow.
+- Open rules: see [docs/v2-requirements.md](docs/v2-requirements.md#open-decisions).
 
 ## Broader product direction (future scope)
 

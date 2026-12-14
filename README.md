@@ -8,6 +8,10 @@ The long-term direction includes multiple subjects, shared learning and progress
 
 Correctness should be decided by suitable tests or rubrics for the activity, not by an AI model alone. Keep submitted source and hidden tests private, route untrusted code only through an isolated judging service, and keep credentials and model secrets server-side.
 
+## Version 2 (planned)
+
+V1.0.0 is released as a demo ([036](docs/036-v1-release.md)). V2 is approved and **not built**: a practice loop that checks days later, without in-app hints, whether a student can still use a skill. The target is two Arrays skills, Range Sum Queries then Array Maximum ([038](docs/038-v2-review-outcomes.md)). See the [requirements](docs/v2-requirements.md), [API contract](docs/v2-api.md), [practice tables](docs/practice-schema.dbml), [decision 037](docs/037-v2-practice-loop.md) and the [V2 plan](PLAN.md#v2-plan). Everything else in this README describes V1 behaviour that exists.
+
 ## Product scope and implementation status
 
 - **Long-term vision:** a multi-subject tutoring platform with subject catalogs and learning paths, lessons, activities and projects, subject-appropriate evaluators, tutor conversations and progressive hints, progress, skill levels, milestone badges, and explainable next-practice recommendations.
@@ -174,7 +178,7 @@ Gemini receives public problem data, up to five answered pairs, the new question
 
 ## Planned submission history and audit events
 
-Any signed-in student can attempt a published problem. Full submissions will retain the exact source sent for judging so their owner can reopen it from history. Visible-only runs will keep source only as needed for judging. The retention period for saved submissions and tutor conversations is open.
+Any signed-in student can attempt a published problem. Full submissions will retain the exact source sent for judging so their owner can reopen it from history. Visible-only runs will keep source only as needed for judging. This is not built: the worker clears the source when it claims an attempt, so history cannot reopen code. The retention period for saved submissions and tutor conversations is open.
 
 Record user actions and automated domain changes such as judge status transitions in `audit_events`. Each event stores the actor type, actor when available, target, action, affected field names, and time. Keep credentials, secrets, student source code, and private test values out of audit events.
 
@@ -193,7 +197,7 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
 - **Gemini** requires a server-side key and project quota review before rollout.
-- **Fine-tuned model:** the target tutor combines Gemini with one or more fine-tuned models. Gemma or Qwen Coder are candidates; selection, training, evaluation, hosting, and callable endpoint are not confirmed. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
+- **Fine-tuned model:** the Qwen3-4B fine-tune runs as a local C++ pilot. In planned V2 it generates C++ hints and may help with code in the chat, each only after passing its own evaluation, while Gemini answers discussion questions ([038](docs/038-v2-review-outcomes.md)). Hosting on Modal is chosen and not built. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
 - **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
 
 ## Tests and checks
@@ -226,5 +230,5 @@ Likely integration issues to check as the planned services are added include:
 - **Pending integration:** reviewed course content and verification with Google sign-in and the Judge0 instance selected for student traffic.
 - **Implemented in source for Phase 3:** attempt history, solved status, hint counts, topic progress, rule-based recommendations, and explicit hint levels with authored guidance and a general fallback. Gemini tutor chat is implemented and off by default.
 - **Pending for Phase 3:** reviewed problem hints, live verification, fine-tuned model selection and integration, and training data review.
-- **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and student-data retention requirements.
+- **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and production student-data retention requirements (V2 pilot data: R47 in [the requirements](docs/v2-requirements.md#privacy-and-retention)).
 
