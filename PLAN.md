@@ -62,6 +62,10 @@ The branch recording these reviews only changes this plan. Its configured `pytho
 - **Verification** — Reviewed the documentation against the issue's acceptance criteria and checked the local links and Git diff. `python -m pytest` passed 104 tests. Seven opt-in live Judge0 tests were skipped. No linter is configured.
 - **Remaining work and next steps** — See [PR #19](https://github.com/labspace-graduation-project/lab-tutor-be/pull/19) for the review and merge into `develop`. The workflow applies to each subsequent task.
 
+### [GRA-33](https://linear.app/graduate-project-ai-tutor/issue/GRA-33) — Practice storage
+
+In Progress. Revision 0013_practice adds 17 empty practice tables, including ordered lessons, diagnostic evidence, consent history and replacement links. V1 tables stay unchanged. On disposable PostgreSQL 18 the upgrade from seeded 0012, downgrade and re-upgrade preserved five labs with no practice backfill. Fresh database suite passed 136 tests, 9 live tests skipped. No backend lint command configured. Review pending. Next steps are the private loader and admission checks. See [041](docs/041-practice-storage.md).
+
 ## V2 plan
 
 Approved on 2026-12-14 ([037](docs/037-v2-practice-loop.md), revised by [038](docs/038-v2-review-outcomes.md) and [039](docs/039-v2-final-review.md)). Rules: [docs/v2-requirements.md](docs/v2-requirements.md). Nothing below is built. Dates are proposed; the deadline is the end of February 2027. Yoshi takes AI and backend, Pem takes frontend and content.
