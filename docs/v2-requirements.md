@@ -47,7 +47,7 @@ Feature 9 is built only if time allows after milestone V2-D.
 ### Skills and problems
 
 - R1. A skill belongs to one course and has a fixed position. Range Sum Queries is the first skill.
-- R2. Each skill has one **lab** problem (a V1 Arrays lab), at least two **review** problems and two **test-out** problems. Review and test-out problems are different problems.
+- R2. Each skill has one **lab** problem, one **guided** easy problem (R22a), at least two **review** problems and two **test-out** problems. Review and test-out problems are different problems.
 - R3. At least one of the two test-out problems is medium difficulty.
 - R4. Review and test-out problems are **assessment problems**. They are never listed in the public catalog. Only a student with an open review or test-out for them can read, run or submit them.
 
@@ -79,7 +79,7 @@ Checked on 2026-12-14 by compiling `solutions/arrays/5_range_sum_queries.cpp` an
 - R15. The chat context includes the skill name and any confident mistake label. It never includes hidden tests, probe inputs, expected outputs, answer keys, names, emails or IDs.
 - R16. Every AI reply, from Gemini or Qwen, counts toward **10 per student per problem**. Prewritten hints are free. This is the V1 rule, kept.
 - R17. Qwen replaces Gemini for discussion only if it passes the same human review (20 Thai questions including attempts to get the full solution) at least as well as Gemini ([GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11)).
-- R18. During a review or test-out, hints and both AI helpers are unavailable for that problem (enforced on the server: **Proposal P3**).
+- R18. During a review or test-out, hints and both AI helpers are unavailable for that problem (enforced on the server: **P3**).
 
 ### Skill status
 
@@ -94,28 +94,29 @@ Checked on 2026-12-14 by compiling `solutions/arrays/5_range_sum_queries.cpp` an
 | `tested_out_review_pending` | Tested out, review pending | Passed both test-out problems |
 | `independent` | Solved without in-app hints | Passed a review |
 
-- R20. **Help** means, on the lab problem before its first accepted submission: any hint level or the micro-lesson (agreed), or an AI reply (**Proposal P8**).
+- R20. **Help** means, on the lab problem before its first accepted submission: any hint level or the micro-lesson (agreed), or an AI reply (**P8**).
 - R21. Every status change stores the submission or answer that caused it. The progress page shows it as evidence.
 - R22. A failed review sets the skill back to `practising`, offers the micro-lesson and schedules a new review 2 days later.
+- R22a. When a student has failed every review problem of a skill, they get the micro-lesson and then the skill's **guided** easy problem, where hints and both AI helpers are allowed, to rebuild the basics. The skill stays `practising`. Another review is scheduled only when the skill has a review problem this student has not seen (decided 2026-12-14).
 
 ### Delayed review
 
 - R23. A review is due **3 days** after the lab is passed or the test-out is passed. Three days is a starting value to adjust after the pilot.
 - R24. A review uses a review problem this student has not seen. A review problem is never repeated for the same student.
 - R25. Passing means an accepted full submission on the review problem.
-- R26. For the demo, an admin can move a student's review dates forward (how: **Proposal P1**).
+- R26. For the demo, an admin can move a student's review dates forward (how: **P1**).
 
 ### Test-out
 
 - R27. Test-out is offered for a skill the student has not started. Both problems must pass with no help.
 - R28. If both pass, the skill's lesson and lab are skipped and a review is scheduled (R23).
 - R29. If either fails, the student goes to the skill check and the normal path. A detected mistake opens its micro-lesson first.
-- R30. Nothing is ever locked. A student who tested out can still open the lab. One test-out per skill (**Proposal P6**).
+- R30. Nothing is ever locked. A student who tested out can still open the lab. One test-out per skill (**P6**).
 
 ### Today's Practice
 
 - R31. Items are built by rules and each has a one-sentence Thai reason.
-- R32. Order: reviews that are due, then a skill in progress, then the next skill (with a test-out offer if R27 applies). At most 3 items (**Proposal P5**).
+- R32. Order: reviews that are due, then a skill in progress, then the next skill (with a test-out offer if R27 applies). At most 3 items (**P5**).
 
 ### Pilot
 
@@ -130,11 +131,11 @@ V1 rules continue: session cookie, origin check on writes, owner checks on every
 - Student code reaches Qwen only from the backend. Gemini's free tier may be reviewed by people, so the chat warns students and requires the 18+ confirmation (V1).
 - Real students are not judged on public Judge0 CE. A managed Judge0 is required first ([GRA-5](https://linear.app/graduate-project-ai-tutor/issue/GRA-5)).
 
-## Proposals awaiting the owner's approval
+## Details added while writing (approved)
 
-These are details added while writing the documents. They were not discussed. Each is marked **Proposal** where it appears.
+These details were added while writing the documents and approved by the owner on 2026-12-14. Each is marked with its number where it appears.
 
-| # | Proposal | Why |
+| # | Detail | Why |
 | --- | --- | --- |
 | P1 | R26's date change is a backend command run by the team, not a button on the website | A public button could let anyone move dates |
 | P2 | Assessment problems are left out of progress totals and recommendations | Otherwise totals change when a review opens |
@@ -147,20 +148,19 @@ These are details added while writing the documents. They were not discussed. Ea
 
 ## Open decisions
 
-| Decision | Needed by |
-| --- | --- |
-| Which other three Arrays skills follow Range Sum Queries | V2-D (2027-01-18) |
-| What happens when a student has failed every review problem for a skill | V2-B |
-| Who builds frontend, backend and AI work | Now |
-| Whether 3 days fits the trial dates in February | V2-E planning |
-| Where Qwen is hosted for students (today it runs only on a local machine) | Before the trial |
-| Managed Judge0 provider, key and privacy review | Before the trial |
+| Decision | Status on 2026-12-14 | Needed by |
+| --- | --- | --- |
+| Which three skills follow Range Sum Queries | The owner proposes sorting algorithms. Suggested: bubble sort, insertion sort and binary search, each with a lab that prints intermediate steps (a plain "sort this array" lab cannot show which algorithm was used). These labs do not exist yet. | 2027-01-18 |
+| Who builds which part | Two people: Yoshi (currently on AI and backend) and Pem. Split not decided. | Now |
+| Whether 3 days fits the trial dates in February | Open | V2-E planning |
+| Where Qwen is hosted for students | Open. Options in [GRA-12](https://linear.app/graduate-project-ai-tutor/issue/GRA-12). | Before the trial |
+| Managed Judge0 provider, key and privacy review | The owner is looking for a provider | Before the trial |
 
 ## Risks
 
 | Risk | Effect | Mitigation |
 | --- | --- | --- |
-| Content load: per skill, check items, a lesson, probes and four assessment problems with tests | Four skills may not fit by 31 January | Finish Range Sum fully first; cut to three skills if V2-C slips |
+| Content load: per skill, check items, a lesson, probes, a guided problem and four assessment problems with tests; sorting skills also need new labs | Four skills may not fit by 31 January | Finish Range Sum fully first; cut to three skills if V2-C slips |
 | Qwen runs only with a loopback frontend origin (`app/core/config.py`) | The code helper cannot reach students on staging | Host Qwen (GRA-12) or demo it locally and say so |
 | Gemini free tier: 18+ only, prompts may be reviewed | Trial limited to adult university students | Keep the V1 warning and consent step |
 | Public Judge0 CE receives hidden and probe inputs | Not acceptable for real students | Managed Judge0 before the trial |

@@ -30,6 +30,7 @@ The Range Sum lab counts positions from 0 and includes both ends, so the planned
 ## Outcome / Next steps
 
 - Requirements, API, database and architecture for V2 are in [v2-requirements.md](v2-requirements.md), [v2-api.md](v2-api.md), [practice-schema.dbml](practice-schema.dbml) and [architecture.md](architecture.md). All are marked planned.
-- Eight details added while writing (P1–P8 in the requirements) await the owner's approval.
+- Eight details added while writing (P1–P8 in the requirements) were approved by the owner the same day.
+- Also decided the same day: a student who fails every review problem gets the micro-lesson and a guided easy problem with help allowed (R22a).
 - Milestones V2-A to V2-E and their issues are in [PLAN.md](../PLAN.md#v2-plan) and Linear.
-- Still open: the other three skills, who builds which part, Qwen hosting for students, and the managed Judge0 provider.
+- Still open: the other three skills (the owner proposes sorting algorithms), who builds which part (Yoshi is currently on AI and backend, with Pem), Qwen hosting for students, and the managed Judge0 provider.

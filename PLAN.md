@@ -9,7 +9,7 @@ Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tra
 - **Status** — In Progress. Documentation only: no application code, no migration. Branch `docs/v2-documentation`.
 - **Done in this branch** — [V2 requirements](docs/v2-requirements.md), [API contract](docs/v2-api.md), [practice tables](docs/practice-schema.dbml), [decision 037](docs/037-v2-practice-loop.md), the planned V2 section and corrected V1 statuses in [architecture.md](docs/architecture.md), the [V2 plan](#v2-plan) below, and V2 notes in README.md and AGENTS.md. Linear: milestones V2-A to V2-E, issues GRA-33 to GRA-46, GRA-5 revised to managed Judge0, GRA-12, GRA-13, GRA-14 and GRA-15 moved to V2 milestones.
 - **Verification** — Both DBML files parse with `@dbml/core`. Range Sum probes checked by compiling the reference solution and two wrong versions. Local links checked. See the pull request for pytest results.
-- **Pending** — Owner approval of proposals P1–P8 in the requirements. The Linear copy of `docs/architecture.md` is updated after this branch merges. The dbdiagram.io diagram is updated by pasting `docs/practice-schema.dbml` (no access from here).
+- **Pending** — None on scope: P1–P8 approved by the owner on 2026-12-14, and R22a (guided easy problem) added. The Linear copy of `docs/architecture.md` is updated after this branch merges. The dbdiagram.io diagram is updated by pasting `docs/practice-schema.dbml` (no access from here).
 
 ### [GRA-24](https://linear.app/graduate-project-ai-tutor/issue/GRA-24/deploy-the-website-api-and-database) — V1 staging
 
@@ -110,11 +110,10 @@ Acceptance criteria are on each Linear issue. "Break your own code" (feature 9) 
 
 ### Blockers and decisions
 
-- Owner approval of proposals P1–P8 ([requirements](docs/v2-requirements.md#proposals-awaiting-the-owners-approval)).
-- Managed Judge0 provider, key and review (blocks the trial).
+- Managed Judge0 provider, key and review (blocks the trial). The owner is looking for a provider.
 - Qwen hosting (the code helper works only locally until then).
-- Which three skills follow Range Sum Queries (needed by 2027-01-18).
-- Who owns frontend, backend and AI work.
+- Which three skills follow Range Sum Queries (needed by 2027-01-18). The owner proposes sorting algorithms; sorting labs would be new content.
+- Who owns frontend, backend and AI work: Yoshi is currently on AI and backend; the split with Pem is not decided.
 - GRA-27 and GRA-28 describe the same workflow rule; the owner should close one as a duplicate.
 
 ## Broader product direction (future scope)

@@ -66,9 +66,9 @@ Table practice_skill_problems {
     (skill_id, role, position) [unique]
   }
   checks {
-    `role IN ('lab', 'review', 'test_out')` [name: 'ck_practice_skill_problems_role']
+    `role IN ('lab', 'guided', 'review', 'test_out')` [name: 'ck_practice_skill_problems_role']
   }
-  Note: 'R2-R4. Exactly one lab per skill, enforced by a partial unique index on (skill_id) where role = lab.'
+  Note: 'R2-R4, R22a. Guided problems are published and allow help. Exactly one lab and one guided problem per skill, enforced by a partial unique index on (skill_id) where role = lab.'
 }
 
 Table practice_check_items {

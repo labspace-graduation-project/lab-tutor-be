@@ -11,7 +11,7 @@
 - `POST` routes also require the configured frontend `Origin` (`require_frontend_origin`).
 - Student responses send `Cache-Control: no-store`.
 - Writes that may be retried take a client `request_id` (UUID). Repeating the same key and body returns the saved result.
-- All practice routes answer `404` while `PRACTICE_LOOP` is off (**Proposal P7**).
+- All practice routes answer `404` while `PRACTICE_LOOP` is off (**P7**).
 
 | Status | Meaning |
 | --- | --- |
@@ -32,9 +32,9 @@ All changes are additive. Clients that ignore new fields keep working.
 | `GET /tutor/capabilities` | Adds `"practice": bool` and `"code_helper": bool` |
 | `GET /submissions/{id}` | Adds `mistake` (below) on finished full submissions of skill problems |
 | `POST /runs`, `POST /submissions` | Also accept an assessment problem for its owner while the assessment is open (R4) |
-| `GET`, `POST /problems/{id}/hints` | May return the mistake-specific version of a level (R12). Returns `409` for assessment problems (**Proposal P3**). Stops calling Qwen once the code helper ships (R14); saved `source: "qwen"` hints stay in history |
+| `GET`, `POST /problems/{id}/hints` | May return the mistake-specific version of a level (R12). Returns `409` for assessment problems (**P3**). Stops calling Qwen once the code helper ships (R14); saved `source: "qwen"` hints stay in history |
 | `GET`, `POST /problems/{id}/chat` | `POST` adds `mode`. Returns `409` for assessment problems |
-| `GET /me/progress`, `GET /me/recommendations` | Leave out assessment problems (**Proposal P2**) |
+| `GET /me/progress`, `GET /me/recommendations` | Leave out assessment problems (**P2**) |
 
 ### `mistake` on an attempt
 
@@ -58,7 +58,7 @@ All changes are additive. Clients that ignore new fields keep working.
 - `discuss` goes to Gemini (R13). `code` goes to Qwen (R14) and requires `source_code`.
 - Both count toward the shared 10 AI replies per problem (R16). Response unchanged: `{"reply", "quota_remaining"}`.
 - `code` returns `503` when Qwen is unavailable. While Qwen supports C++ only, `code` with `language: "c"` returns `422`.
-- The student chooses the mode (**Proposal P4**). History rows add `"mode"`, derived from the model already saved on each reply (`tutoring_messages.model_key`), so no schema change is needed.
+- The student chooses the mode (**P4**). History rows add `"mode"`, derived from the model already saved on each reply (`tutoring_messages.model_key`), so no schema change is needed.
 
 ## New endpoints
 
@@ -141,7 +141,7 @@ Request: `{"lesson_id": 2, "exercise_answer": "4", "request_id": "uuid"}`. Respo
 
 An assessment is one review (one problem) or one test-out (two problems).
 
-`POST /skills/{skill_id}/test-out` with `{"request_id": "uuid"}` creates a test-out (R27). `409` if the skill is started or a test-out already happened (**Proposal P6**).
+`POST /skills/{skill_id}/test-out` with `{"request_id": "uuid"}` creates a test-out (R27). `409` if the skill is started or a test-out already happened (**P6**).
 
 `GET /me/assessments?state=open`
 
@@ -170,11 +170,11 @@ The student uses the V1 `POST /runs` and `POST /submissions` with that `problem_
 ]}
 ```
 
-`kind` is `review_due`, `continue_skill`, `start_skill` or `test_out_offer`. Order follows R32. At most 3 items (**Proposal P5**).
+`kind` is `review_due`, `continue_skill`, `guided_problem` (R22a), `start_skill` or `test_out_offer`. Order follows R32. At most 3 items (**P5**).
 
 ## Admin date change (demo)
 
-Not an HTTP endpoint (**Proposal P1**). A backend command run by the team against a chosen database:
+Not an HTTP endpoint (**P1**). A backend command run by the team against a chosen database:
 
 ```sh
 python -m app.practice_clock --user-email student@example.com --days 3
