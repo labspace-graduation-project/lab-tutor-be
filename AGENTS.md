@@ -8,7 +8,7 @@ The project targets a first release in about three months for a two-person team.
 
 ## Decisions and open questions
 
-The first Data Structures and Algorithms course supports C and C++. Published courses and problems are public. Current plan: recommend starting with managed Judge0 behind a backend adapter, subject to a production review of privacy, retention, quotas, language versions, and service guarantees. Planned V2 tutor roles (decisions 038 and 039): the fine-tuned Qwen3-4B model generates C++ hints once it passes evaluation, with prepared hints as the free fallback and for C; Gemini answers discussion questions; chat code help uses a model that passes its own evaluation. Qwen is to be hosted on Modal; that is not built. The training data is planned to combine project-created material and external sources; source permissions, privacy, quality, and evaluation splits must be reviewed. General multi-subject activities, Flutter evaluation, skill mastery levels, and badges are future work unless source code proves otherwise. V2 (the practice loop: skill checks, micro-lessons, mistake detection, delayed review, test-out) is approved and planned; [docs/v2-requirements.md](docs/v2-requirements.md) is its single source of truth, and none of it is built until source code proves it. Use "V2" only for that product version. Keep V2 private assessment content (problems, marked tests, patterns, check and lesson answers) out of this public repository. Call the tables from migration 0009 the platform catalog schema, and prefix new V2 tables with `practice_`. Hosting, exact model/provider, compiler versions, course content, and production student-data retention requirements remain open (V2 pilot data is covered by R47 in docs/v2-requirements.md). Do not silently settle these choices or claim integrations work before they are implemented and verified.
+The first Data Structures and Algorithms course supports C and C++. Published courses and problems are public. V2 follows decision 040. The training data is planned to combine project-created material and external sources; source permissions, privacy, quality, and evaluation splits must be reviewed. General multi-subject activities, Flutter evaluation, skill mastery levels, and badges are future work unless source code proves otherwise. V2 (the practice loop: skill checks, micro-lessons, mistake detection, delayed review, test-out) is approved and planned; [docs/v2-requirements.md](docs/v2-requirements.md) is its single source of truth, and none of it is built until source code proves it. Use "V2" only for that product version. Keep V2 private assessment content (problems, marked tests, patterns, check and lesson answers) out of this public repository. Call the tables from migration 0009 the platform catalog schema, and prefix new V2 tables with `practice_`. Hosting, exact model/provider, compiler versions, course content, and production student-data retention requirements remain open (V2 pilot data is covered by R47 in docs/v2-requirements.md). Do not silently settle these choices or claim integrations work before they are implemented and verified.
 
 ## Working rules
 
@@ -18,7 +18,7 @@ The first Data Structures and Algorithms course supports C and C++. Published co
 - Validate IDs, language choices, source code, prompts, and all other input; impose sensible size and rate limits. Handle provider failures and malformed responses safely.
 - Treat submitted code as untrusted. Send it only to the isolated judging service; never execute it inside the API process or expose hidden tests, expected outputs, Judge0 credentials, model keys, OAuth secrets, or session secrets to the frontend.
 - Enforce ownership checks for student submissions, hints, and progress. Avoid logging source code, hidden test data, credentials, or unnecessary personal data.
-- Give progressive AI hints that guide reasoning. Do not reveal a complete solution by default. Keep hidden tests and answer keys out of model context, treat generated content as untrusted, and provide a safe fallback if the model is unavailable.
+- Give progressive AI hints that guide reasoning. Do not reveal a complete solution by default. Keep hidden tests and answer keys out of model context, treat generated content as untrusted, and return a safe unavailable error in V2 if the model fails.
 - Make hints explicitly student-triggered and level-based; after a failed submission, the UI may offer help but must not show a hint automatically. Never use hidden-test inputs or expected outputs as tutor context. Use simple topic/difficulty rules with a short explanation for initial recommendations; do not claim adaptive recommendations are implemented until they are.
 - Keep visible-example runs separate from full submissions. A Run request must execute visible examples only; a Submit request may execute hidden tests through the isolated judging service, with hidden inputs and expected answers kept private.
 - Before using external fine-tuning data, verify the source, usage rights, privacy constraints, quality, and evaluation split. Do not train on student submissions without an approved data policy.
@@ -45,6 +45,24 @@ Follow this workflow in every session for every project task, regardless of size
 - Update `PLAN.md` with the work performed, implementation details, test and review results, remaining issues, and next steps.
 - Update the same Linear issue with the change summary, test and review results, outstanding work, and the appropriate status. Verify that both records agree.
 - Mark the task **Done** only after every acceptance criterion is satisfied and verified. Set and confirm **Done** in both records as part of closing the task. Keep incomplete, blocked, unverified, or unsynchronized work open and document what remains.
+
+## V2 decisions (planned)
+
+Follow [decision 040](docs/040-learning-cycle.md). Never expose private assignments in public routes, URLs, search or API results. Enforce authorization on the backend. Never put assessment material into AI context or public fixtures.
+
+**Diagnose → Learn → Guided Practice → Independent Assessment → Delayed Review → Adapt.** A valid first lab pass or test-out qualifies the student. Only an unseen, unassisted review verifies independence. Guided practice is dedicated and private. The practice switch preserves existing progress. All changes are planned, with V1 behavior unchanged when disabled.
+
+Each skippable lesson targets 3–5 minutes and 2,500 Thai characters excluding code (soft guidance only). One objective, ≥1 worked example and one retrieval exercise. Split complex topics into ordered lessons. No timer or assessment solutions.
+
+First valid lab acceptance or passed test-out starts configurable 72h default. Keep overdue available. Fixed 48h retry and one 72h provisional follow-up. Use unseen same-skill problems only. Keep original due date for invalid reviews, immediately available if due. Preserve void reasons, attempts and unique links. Wait when exhausted. Invalid qualifying evidence requires a valid replacement pass and fresh interval.
+
+All three V2 levels are Qwen-only for separately qualified C and C++. One controlled regeneration on validation failure. Share 10 delivered AI replies per student/problem. Return 429 for exhausted quota or 503 for unavailable/unreliable output. No prepared fallback, charge or advancement on error. Practice continues.
+
+Per language AND level, score final results after at most one retry, missing replies fail. Development ≥20 held-out samples and ≥85% human pass by Jan 10. Trial ≥100 and ≥90% human before student access. Both require ≥90% automated, ≥95% technical correctness and zero observed solution leaks.
+
+Store student, type, version, accepted and withdrawn timestamps on backend. Current terms, privacy acknowledgement and research consent required for adults in pilot. Withdrawal of any required item stops pilot activity. AI training independent and optional, no training authorized by this change.
+
+Use a provider-independent managed Judge0 CE adapter. Selection awaits owner approval after estimates, live checks and privacy review. Demo time shifts require explicit authorization in demo or test only. Adaptive timing is future work.
 
 ## Git workflow
 

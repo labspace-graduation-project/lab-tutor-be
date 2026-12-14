@@ -43,7 +43,7 @@ Table hint_requests {
   request_id uuid
   reply varchar(600)
   reply_source varchar(10)
-  Note: 'V1, built. V2 CHANGE: ck_hint_requests_reply_pair must allow reply and reply_source without request_id, so every shown hint is saved (R16).'
+  Note: 'V1 unchanged. V2 persists only delivered Qwen hints with a request UUID and exact text. No prepared fallback.'
 }
 
 Table tutoring_messages {
@@ -137,15 +137,17 @@ Table practice_mistake_types {
 Table practice_lessons {
   id integer [pk, increment]
   skill_id integer [not null]
-  mistake_type_id integer [note: 'Null for the general lesson of the skill (R7)']
+  mistake_type_id integer [note: 'Null for the general topic']
+  position integer [not null]
+  objective text [not null]
   title varchar(200) [not null]
-  body text [not null, note: 'Markdown, Thai, PQ4R where it fits']
+  body text [not null, note: 'Thai Markdown including at least one worked example. Warn over 2500 Thai characters excluding code. No timer.']
   exercise_prompt text [not null]
   exercise_answer varchar(200) [not null, note: 'Private (R6)']
   explanation text [not null]
 
   indexes {
-    (skill_id, mistake_type_id) [unique, note: 'NULLS NOT DISTINCT, so there is one general lesson per skill']
+    (skill_id, mistake_type_id, position) [unique, note: 'NULLS NOT DISTINCT within general and misconception series']
   }
 }
 
@@ -191,19 +193,25 @@ Table practice_mistake_detections {
   Note: 'R9. One row per covered misconception for every finished full submission, not_checked and infrastructure failures included, written in the same transaction as the result. Runs write none. Hidden output is compared in the worker and not stored. The state in R37 is derived from these rows and the assessments.'
 }
 
-Table practice_mistake_hints {
-  problem_id integer [not null]
-  mistake_type_id integer [not null]
-  level smallint [not null]
-  hint varchar(600) [not null]
-
+Table practice_consents {
+  id bigint [pk, increment]
+  user_id integer [not null]
+  consent_type varchar(30) [not null]
+  version varchar(64) [not null]
+  accepted_at timestamptz [not null]
+  withdrawn_at timestamptz
+  acceptance_request_id uuid [not null]
+  withdrawal_request_id uuid
   indexes {
-    (problem_id, mistake_type_id, level) [pk]
+    (user_id, acceptance_request_id) [unique]
+    (user_id, withdrawal_request_id) [unique]
+    (user_id, consent_type, accepted_at)
   }
   checks {
-    `level BETWEEN 1 AND 3` [name: 'ck_practice_mistake_hints_level']
+    `consent_type IN ('terms', 'privacy', 'research', 'ai_training')`
+    `withdrawn_at IS NULL OR withdrawn_at >= accepted_at`
   }
-  Note: 'R12. Prepared fallback for a misconception.'
+  Note: 'R47. One active row per user, type and version via partial unique index. Check current versions. Reacceptance creates a new row. Preserve history until pilot deletion or anonymization.'
 }
 
 Table practice_chat_modes {
@@ -224,13 +232,17 @@ Table practice_assessments {
   user_id integer [not null]
   skill_id integer [not null]
   kind varchar(10) [not null]
-  state varchar(10) [not null]
-  due_at timestamptz [not null]
+  state varchar(24) [not null]
+  due_at timestamptz [note: 'UTC eligibility. Null while qualifying evidence is invalid. Preserve original dates on void rows.']
+  qualifying_attempt_id uuid
+  qualifying_assessment_id uuid
+  void_reason varchar(80)
+  pending_reason varchar(40)
   started_at timestamptz
   expires_at timestamptz
   closing_at timestamptz [note: 'Set by finish or expiry; no more submissions are linked']
   finished_at timestamptz
-  replaces_id uuid [note: 'The void assessment this one replaces (R40)']
+  replaces_id uuid [unique, note: 'One successor per void. Same owner, skill and assessment kind. Retain history.']
   is_follow_up boolean [not null, default: false, note: 'R48']
   request_id uuid
   created_at timestamptz [not null, default: `now()`]
@@ -243,16 +255,19 @@ Table practice_assessments {
   }
   checks {
     `kind IN ('review', 'test_out')` [name: 'ck_practice_assessments_kind']
-    `state IN ('scheduled', 'open', 'passed', 'failed', 'void')` [name: 'ck_practice_assessments_state']
+    `state IN ('scheduled', 'pending_replacement', 'open', 'passed', 'failed', 'void')` [name: 'ck_practice_assessments_state']
+    `(state = 'void') = (void_reason IS NOT NULL)`
+    `(state = 'pending_replacement') = (pending_reason IS NOT NULL)`
+    `due_at IS NOT NULL OR state = 'pending_replacement' OR state = 'void'`
+    `replaces_id IS NULL OR replaces_id <> id`
   }
-  Note: 'R23-R30, R39-R40. "due" is derived from due_at. Partial unique indexes: one non-void test_out per user and skill, and one scheduled or open assessment per user and skill.'
+  Note: 'Derive due from scheduled and due_at. Partial unique indexes for one non-void test-out and one active obligation per user, skill and kind including pending. Suspend dependent review when its qualifier is void. Lock the student and skill to prevent concurrent starts or duplicate successors.'
 }
 
 Table practice_assessment_problems {
   assessment_id uuid [not null]
   problem_id integer [not null]
   user_id integer [not null]
-  is_recovery boolean [not null, default: false]
   first_seen_at timestamptz
   passed boolean
   passing_attempt_id uuid
@@ -261,7 +276,7 @@ Table practice_assessment_problems {
     (assessment_id, problem_id) [pk]
     (user_id, problem_id)
   }
-  Note: 'R24. The migration adds a partial unique index on (user_id, problem_id) where first_seen_at is not null and not is_recovery. A recovery row is the only repeat. A carried-over accepted result (R40) is copied with passed = true and no first_seen_at.'
+  Note: 'Unique (user_id, problem_id) where first_seen_at is not null. Carry accepted results with original passing_attempt_id and no new disclosure. No repeats.'
 }
 
 Table practice_assessment_attempts {
@@ -274,7 +289,7 @@ Table practice_guided_practice {
   id bigint [pk, increment]
   user_id integer [not null]
   skill_id integer [not null]
-  problem_id integer [not null, note: 'The guided problem, or a review problem the student already attempted']
+  problem_id integer [not null, note: 'Dedicated guided role only, never an assessment problem']
   created_at timestamptz [not null, default: `now()`]
   accepted_attempt_id uuid
 
@@ -314,7 +329,6 @@ Table practice_skill_events {
   evidence_message_id bigint
   evidence_assessment_id uuid
   help_used jsonb [not null, default: '[]', note: 'Subset of ["hint", "ai_reply"] (R20)']
-  recovery boolean [not null, default: false]
   created_at timestamptz [not null, default: `now()`]
 
   indexes {
@@ -342,16 +356,17 @@ Ref: practice_diagnostic_patterns.mistake_type_id > practice_mistake_types.id
 Ref: practice_mistake_detections.attempt_id > judging_attempts.id [delete: cascade]
 Ref: practice_mistake_detections.user_id > users.id [delete: cascade]
 Ref: practice_mistake_detections.mistake_type_id > practice_mistake_types.id
-Ref: practice_mistake_hints.problem_id > problems.id [delete: cascade]
-Ref: practice_mistake_hints.mistake_type_id > practice_mistake_types.id
 Ref: practice_assessments.user_id > users.id [delete: cascade]
 Ref: practice_assessments.skill_id > practice_skills.id
-Ref: practice_assessments.replaces_id > practice_assessments.id [delete: set null]
+Ref: practice_assessments.replaces_id > practice_assessments.id
+Ref: practice_assessments.qualifying_assessment_id > practice_assessments.id
+Ref: practice_assessments.qualifying_attempt_id > judging_attempts.id
+Ref: practice_consents.user_id > users.id
 Ref: practice_assessment_problems.assessment_id > practice_assessments.id [delete: cascade]
 Ref: practice_assessment_problems.problem_id > problems.id
 Ref: practice_assessment_problems.user_id > users.id [delete: cascade]
 Ref: practice_assessment_problems.passing_attempt_id > judging_attempts.id [delete: set null]
-Ref: practice_assessment_attempts.attempt_id - judging_attempts.id [delete: cascade]
+Ref: practice_assessment_attempts.attempt_id > judging_attempts.id [delete: cascade]
 Ref: practice_assessment_attempts.assessment_id > practice_assessments.id [delete: cascade]
 Ref: practice_guided_practice.user_id > users.id [delete: cascade]
 Ref: practice_guided_practice.skill_id > practice_skills.id

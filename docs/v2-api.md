@@ -11,7 +11,8 @@
 - `POST` routes also require the configured frontend `Origin` (`require_frontend_origin`).
 - Student responses send `Cache-Control: no-store`.
 - Writes that may be retried take a client `request_id` (UUID). Repeating the same key and body returns the saved result.
-- All practice routes answer `404`, and every change to a V1 route below is inactive, while `PRACTICE_LOOP` is off (**P7**).
+- With PRACTICE_LOOP off, practice routes return 404, private assignments and history stay inaccessible, and stored progress survives. Preserve V1 public behavior. Never route a pilot session around consent via V1. Consent management remains accessible for withdrawal.
+- Pilot participation requires current mandatory records. Enforce before activity and outbound dispatch, including queued work. Allow access to consent management without prior acceptance. Return 403 when participation is denied. Never trust a browser flag.
 
 | Status | Meaning |
 | --- | --- |
@@ -25,7 +26,7 @@
 
 ## Admitting unpublished problems
 
-V1 accepts published problems only, in the judging routes, the judging worker, hints and chat. Assessment problems stay unpublished, so V2 adds a second admission rule:
+Private guided, review and test-out items are unpublished. Exclude from catalog, search, direct public URLs, public totals and recommendations. Only disclose through the owner routes below. Reject foreign, guessed or disabled private IDs with 404. Recheck every request. Guided roles never overlap assessments.
 
 | Student has | Run and Submit | Hints and chat |
 | --- | --- | --- |
@@ -39,18 +40,18 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 
 | Endpoint | Change |
 | --- | --- |
-| `GET /tutor/capabilities` | Adds `"practice": bool`, `"qwen_hints": bool` and `"code_help_languages": ["c", "cpp"]` (only languages with a model that passed). With practice on, `qwen_cpp_pilot` equals `qwen_hints` |
+| `GET /tutor/capabilities` | Adds `practice`, `hint_languages` and `code_help_languages`. Language arrays contain only qualified `c` or `cpp` values for this environment. Empty disables that mode. V1 pilot flags do not authorize V2 hints. |
 | `GET /submissions/{id}` | Adds `diagnostics` (below). `hidden_summary` counts marked tests like any hidden test |
 | `GET /me/submissions` | Adds `"practice_only": bool`. Such problems have no public page |
 | `POST /runs`, `POST /submissions` | Admit unpublished problems as above |
 | `GET`, `POST /problems/{id}/hints` | See [Hints](#hints) |
 | `GET`, `POST /problems/{id}/chat` | See [Chat](#chat) |
-| `GET /me/progress`, `GET /me/recommendations` | Leave out assessment problems (**P2**) |
+| `GET /me/progress`, `GET /me/recommendations` | Exclude private guided and assessment problems. |
 
 ### `diagnostics` on an attempt
 
 ```json
-"diagnostics": [{"skill_id": 1, "code": "right_end_excluded", "label": "นับไม่ถึงตำแหน่ง r"}]
+{"diagnostics": [{"skill_id": 1, "code": "right_end_excluded", "label": "นับไม่ถึงตำแหน่ง r"}]}
 ```
 
 - Lists only misconceptions with a **Detected** result (R9), in authored priority order, so the first is the current one (R12). Empty when there is none. The other results are stored but not returned.
@@ -60,9 +61,9 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 
 ### Hints
 
-- With `qwen_hints` on, a C++ request takes the V1 pilot body (`level`, `language`, `source_code`, optional `attempt_id` and `request_id`). The backend adds the current misconception (R12).
-- If Qwen cannot deliver (unavailable, rejected, or the 10 replies are used), the response is `200` with a prepared hint. This replaces V1's `429` for an exhausted quota. The per-minute rate limit still returns `429`.
-- `source` is `qwen`, `authored` (prepared, general or misconception-specific) or `fallback` (generic text).
+- POST requires `level` (1–3), `language`, `source_code` and UUID `request_id`, with optional owned `attempt_id`. Validate using V1 size and language limits. Only user-initiated levels in order, on eligible labs or dedicated guidance. Use the current prioritized misconception.
+- Qwen only for eligible C/C++. Retry validation failure once within the 60-second total budget. Return `503` for disabled or unreliable generation and `429` for quota or rate limits. Never substitute authored text. No charge, progress, history or level advance on failure.
+- A successful `200` returns `problem_id`, `level`, `hint`, `source: "qwen"` and `quota_remaining`. Store exact text once per request. The ten-reply budget is shared with chat.
 - History returns the exact text that was shown.
 - `409` for a skill with an open assessment (**P3**).
 
@@ -70,7 +71,7 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 
 `POST` takes the V1 body plus `"mode": "discuss" | "code"` (default `discuss`). The chat routes answer when `chat` is true or `code_help_languages` is not empty.
 
-- `discuss` goes to Gemini (R13); `422` when `chat` is false. `source_code` and `attempt_id` are ignored, so discussion never receives the student's code.
+- `discuss` goes to Gemini. Return `422` when discussion is disabled. Strip editor code, attempt feedback and code-bearing history from provider context even when both modes share UI history.
 - `code` requires `source_code`. It returns `422` if the language is not in `code_help_languages`, and `503` if the model is unavailable. The backend chooses the model (R14); the student does not.
 - A `request_id` repeated with a different `mode` is a different body: `409`.
 - Every delivered reply counts toward the 10 AI replies per problem, shared with hints (R16). Response unchanged: `{"reply", "quota_remaining"}`.
@@ -78,6 +79,18 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 - `409` for a skill with an open assessment (**P3**).
 
 ## New endpoints
+
+### Pilot consent
+
+`GET /me/consents` returns the current notice versions and actual providers plus owned records. Expose no other student identifiers.
+
+```json
+{"versions":{"terms":"1","privacy":"1","research":"1","ai_training":"1"},"providers":[],"pilot_allowed":false,"history":[{"id":1,"type":"terms","version":"1","accepted_at":"2027-01-01T00:00:00Z","withdrawn_at":null}]}
+```
+
+- `POST /me/consents` takes `{"type":"research","version":"1","request_id":"uuid"}` per affirmative choice. Reject stale versions with 409. Record server time and deduplicate active grants.
+- `POST /me/consents/{id}/withdraw` takes `{"request_id":"uuid"}`. Set withdrawal once, preserve history and return 404 for foreign IDs. Both writes return the refreshed GET shape. Reacceptance creates a separate grant.
+- Require terms, privacy acknowledgement and research for adult pilot participation. Training is independent, optional and off until chosen. Revoking a required grant stops participation. Never send consent records to providers.
 
 ### Skills and status
 
@@ -106,7 +119,7 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 
 `status` uses the codes in R19. `evidence.kind` is `submission`, `check_answer`, `lesson_completion`, `hint`, `ai_reply` or `assessment`. Evidence is a summary and never includes source code (R21). `provisional` is `true` only for a provisional `independent` (R48). Every skill of the course is listed, `not_started` included.
 
-`GET /me/skills/{skill_id}/history` returns status changes, newest first: `[{"from", "to", "evidence", "recovery", "at"}]`.
+`GET /me/skills/{skill_id}/history` returns newest first `[{"from", "to", "evidence", "at"}]`. Include safe replacement references in assessment evidence.
 
 `GET /me/skills/{skill_id}/guided` returns the current guided-practice problem in the V1 problem detail shape, with `problem_id`. `404` when guided practice is not offered (R22a).
 
@@ -131,10 +144,10 @@ Response: `{"correct": true, "explanation": "…", "recommend": null}`. `recomme
 `GET /skills/{skill_id}/lesson?mistake=right_end_excluded`
 
 ```json
-{"id": 2, "title": "…", "body": "Markdown, Thai", "exercise": {"prompt": "…"}}
+{"lessons":[{"id":2,"position":1,"title":"…","objective":"…","body":"…","exercise":{"prompt":"…"}}]}
 ```
 
-Without `mistake`, returns the skill's general lesson. Body is Markdown; render it without raw HTML. `409` for a skill with an open assessment.
+Without `mistake` return the general series. Return lessons by position, each with a worked example in safe Markdown. No raw HTML, reading timer or answer key. Any unit may be skipped. First completion starts the skill. Both lesson routes return `409` during an open assessment on this skill.
 
 `POST /skills/{skill_id}/lesson/complete`
 
@@ -169,16 +182,20 @@ An assessment is one review (one problem) or one test-out (usually two problems,
 
 ```json
 [{"id": "uuid", "skill_id": 1, "kind": "review", "state": "open", "due_at": "…", "expires_at": "…",
-  "recovery": false, "follow_up": false, "problems": [{"problem_id": 41, "result": null}]}]
+  "replaces_id":null,"void_reason":null,"pending_reason":null,"follow_up":false,"problems":[{"problem_id":41,"result":null}]}]
 ```
 
-`state` is `scheduled`, `due`, `open`, `passed`, `failed` or `void`. `due` is a scheduled assessment whose `due_at` has passed. `problems` is empty until the assessment starts. `result` is `null`, `passed` or `failed`.
+States are `scheduled`, `due`, `pending_replacement`, `open`, `passed`, `failed` or `void`. Derive due from the server clock. Overdue stays due. Never expose problem IDs before start. Per-item result is null, passed or failed. Void reasons are safe codes, never provider details.
 
-`POST /me/assessments/{id}/start` with `{"request_id": "uuid"}` chooses the problems (R38), sets `expires_at` and returns the assessment. Allowed for a `due` review, or a test-out that has not started. A void assessment's replacement appears as a new assessment.
+- For a void review preserve the original due time, link at most one successor by replaces_id and offer it immediately if due. No eligible unseen item means pending_reason `no_unseen_problem`. Recheck on publication, retaining eligibility. Carry valid passed test-out items without redisclosing them. Never reuse seen problems.
+- Invalid qualifying evidence suspends dependent review with pending_reason `invalid_qualifier` and null due_at. A valid replacement pass restarts REVIEW_INTERVAL_HOURS (default 72) from completion. Keep first failure retry at 48 hours, subsequent retries 48 hours after guided acceptance, and one provisional follow-up at 72 hours. No pending start action in Today.
+- A void test-out resumes through its linked replacement, bypassing ordinary first-start eligibility only for that replacement. Reject duplicate creation, early start and pending starts with 409. Serialize creation, start and settlement per student and skill.
+
+`POST /me/assessments/{id}/start` with `{"request_id": "uuid"}` chooses the problems (R38), sets `expires_at` and returns the assessment. Allowed for a `due` review, or a test-out that has not started. A void assessment’s replacement appears as a new assessment. Use stable request IDs for retries. Recheck eligibility under a lock at start, preventing parallel creation or a start after another start trigger.
 
 `GET /me/assessments/{id}/problems/{problem_id}` returns the V1 problem detail shape while the assessment is open; the first call marks the problem seen. `404` otherwise.
 
-The student uses `POST /runs` and `POST /submissions` with that `problem_id`. An assessment closes when all its problems are accepted, when the student finishes, or at expiry.
+The student uses `POST /runs` and `POST /submissions` with that `problem_id` after disclosure. Require the owned open assignment and first_seen_at, reject requests before disclosure. An assessment closes when all its problems are accepted, when the student finishes, or at expiry.
 
 `POST /me/assessments/{id}/finish` with `{"request_id": "uuid"}` returns the assessment. While a submission received in time is still being judged, it stays `open` and settles when judging ends (R39, R40). No further submissions are linked.
 
@@ -201,7 +218,7 @@ Not HTTP endpoints. Each is run by the team against a chosen database.
 
 | Command | Does |
 | --- | --- |
-| `python -m app.practice_clock --user-email student@example.com --days 3` | Moves that student's scheduled review dates earlier and writes an audit event (**P1**). Refuses unless `PRACTICE_CLOCK_ALLOWED=true` |
+| `python -m app.practice_clock --user-email student@example.com --days 3` | Audit shifts to scheduled dates. Require authorized operator, explicit `PRACTICE_CLOCK_ALLOWED=true` and demo/test environment. Always deny on pilot or production. |
 | `python -m app.practice_content <directory>` | Validates private content (R36) and loads it |
 
 ## Limits
