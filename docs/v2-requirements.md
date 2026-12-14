@@ -146,6 +146,10 @@ These details were added while writing the documents and approved by the owner o
 | P7 | V2 is behind a `PRACTICE_LOOP` setting, off by default | V1 keeps working while V2 is built |
 | P8 | R20 counts AI replies as help | The agreed rule names hints and micro-lessons only |
 
+## Decided after approval
+
+- 2026-12-14: Qwen is hosted on Modal (serverless GPU) for students ([GRA-12](https://linear.app/graduate-project-ai-tutor/issue/GRA-12)). The local service stays as a backup for the live demo.
+
 ## Open decisions
 
 | Decision | Status on 2026-12-14 | Needed by |
@@ -153,7 +157,6 @@ These details were added while writing the documents and approved by the owner o
 | Which three skills follow Range Sum Queries | The owner proposes sorting algorithms. Suggested: bubble sort, insertion sort and binary search, each with a lab that prints intermediate steps (a plain "sort this array" lab cannot show which algorithm was used). These labs do not exist yet. | 2027-01-18 |
 | Who builds which part | Two people: Yoshi (currently on AI and backend) and Pem. Split not decided. | Now |
 | Whether 3 days fits the trial dates in February | Open | V2-E planning |
-| Where Qwen is hosted for students | Open. Options in [GRA-12](https://linear.app/graduate-project-ai-tutor/issue/GRA-12). | Before the trial |
 | Managed Judge0 provider, key and privacy review | The owner is looking for a provider | Before the trial |
 
 ## Risks
@@ -161,7 +164,7 @@ These details were added while writing the documents and approved by the owner o
 | Risk | Effect | Mitigation |
 | --- | --- | --- |
 | Content load: per skill, check items, a lesson, probes, a guided problem and four assessment problems with tests; sorting skills also need new labs | Four skills may not fit by 31 January | Finish Range Sum fully first; cut to three skills if V2-C slips |
-| Qwen runs only with a loopback frontend origin (`app/core/config.py`) | The code helper cannot reach students on staging | Host Qwen (GRA-12) or demo it locally and say so |
+| Qwen runs only with a loopback frontend origin (`app/core/config.py`) and its service has no authentication | The code helper cannot reach students on staging | Host Qwen on Modal (decided 2026-12-14), lift the loopback rule and add a shared secret (GRA-12); keep the local service as a demo backup |
 | Gemini free tier: 18+ only, prompts may be reviewed | Trial limited to adult university students | Keep the V1 warning and consent step |
 | Public Judge0 CE receives hidden and probe inputs | Not acceptable for real students | Managed Judge0 before the trial |
 | Probes may label a different bug as a boundary mistake | Wrong diagnosis shown | Require both probes (R9); test with several wrong solutions |

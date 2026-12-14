@@ -111,7 +111,7 @@ Acceptance criteria are on each Linear issue. "Break your own code" (feature 9) 
 ### Blockers and decisions
 
 - Managed Judge0 provider, key and review (blocks the trial). The owner is looking for a provider.
-- Qwen hosting (the code helper works only locally until then).
+- Qwen hosting: Modal chosen on 2026-12-14 (GRA-12). Needs the loopback rule lifted and a shared secret before students use it.
 - Which three skills follow Range Sum Queries (needed by 2027-01-18). The owner proposes sorting algorithms; sorting labs would be new content.
 - Who owns frontend, backend and AI work: Yoshi is currently on AI and backend; the split with Pem is not decided.
 - GRA-27 and GRA-28 describe the same workflow rule; the owner should close one as a duplicate.
