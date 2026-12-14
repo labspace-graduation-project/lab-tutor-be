@@ -230,5 +230,5 @@ Likely integration issues to check as the planned services are added include:
 - **Pending integration:** reviewed course content and verification with Google sign-in and the Judge0 instance selected for student traffic.
 - **Implemented in source for Phase 3:** attempt history, solved status, hint counts, topic progress, rule-based recommendations, and explicit hint levels with authored guidance and a general fallback. Gemini tutor chat is implemented and off by default.
 - **Pending for Phase 3:** reviewed problem hints, live verification, fine-tuned model selection and integration, and training data review.
-- **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and student-data retention requirements.
+- **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and production student-data retention requirements (V2 pilot data: R47 in [the requirements](docs/v2-requirements.md#privacy-and-retention)).
 

@@ -11,20 +11,6 @@ The project owner reviewed the V2 documents before merging and settled how diagn
 
 [037](037-v2-practice-loop.md) approved V2. Reviewing its documents against the code found that assessment problems could not be judged under the V1 publication rule, probes were tied to a skill although they ran on different problems, help stayed reachable during a review, and probe values were published in a public repository.
 
-### What this supersedes
-
-| Earlier | Superseded part |
-| --- | --- |
-| [037](037-v2-practice-loop.md), decision 2 | "About four Arrays skills" becomes a target of two |
-| 037, decision 3 | Two private probes and "not sure" become marked hidden tests and four results |
-| 037, decision 5 | "Hints are the three prewritten levels" becomes Qwen hints with a prepared fallback |
-| 037, decision 6 | C gets code help from Gemini only if Gemini passes the evaluation |
-| 037, guided practice (Outcome) | It no longer waits until every review problem is failed; it follows the second failed review (R22a) |
-| [028](028-tutor-chat-design.md) | For V2: hints are not prewritten only, and discussion chat no longer receives the student's code |
-| [018](018-first-release-agreements.md) | Indefinite retention no longer applies to pilot data |
-
-Earlier records are left unchanged.
-
 The decisions are:
 
 1. Diagnostics are marked hidden tests run in the normal judging pass, with the results Detected, Not detected, Inconclusive and Not checked, one per misconception per submission. The separate probe run is dropped.
@@ -38,6 +24,20 @@ The decisions are:
 9. The delivery target is two skills, Range Sum Queries then Array Maximum; four is a stretch.
 10. Providers that receive student code need a review and consent; the pilot is for adults; pilot data is deleted or anonymised afterwards.
 11. Yoshi takes AI and backend, Pem takes frontend, and both share content.
+
+### What this supersedes
+
+| Earlier | Superseded part |
+| --- | --- |
+| [037](037-v2-practice-loop.md), decision 2 | "About four Arrays skills" becomes a target of two |
+| 037, decision 3 | Two private probes and "not sure" become marked hidden tests and four results |
+| 037, decision 5 | "Hints are the three prewritten levels" becomes Qwen hints with a prepared fallback |
+| 037, decision 6 | C gets code help from Gemini only if Gemini passes the evaluation |
+| 037, guided practice (Outcome) | It no longer waits until every review problem is failed; it follows the second failed review (R22a) |
+| [028](028-tutor-chat-design.md) | For V2: hints are not prewritten only, and discussion chat no longer receives the student's code |
+| [018](018-first-release-agreements.md) | Indefinite retention no longer applies to pilot data |
+
+Earlier records are left unchanged.
 
 ## Outcome / Next steps
 

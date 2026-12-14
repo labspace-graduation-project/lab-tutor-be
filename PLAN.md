@@ -11,7 +11,7 @@ Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tra
 - **Verification** — See [PR #37](https://github.com/labspace-graduation-project/lab-tutor-be/pull/37).
 - **Pending** — Owner review and merge; the [open decisions](docs/v2-requirements.md#open-decisions). After merge: update the Linear copy of `docs/architecture.md` and paste `docs/practice-schema.dbml` into dbdiagram.io.
 - **Pending Linear updates** (not applied; need approval):
-  - GRA-32: note decision 038.
+  - GRA-32: note decision 038; its description still says P1–P8 need approval.
   - GRA-37: replace the probe criteria with marked hidden tests and the four results (R8–R10).
   - GRA-34: private content, three review problems, no public test values. GRA-46: Array Maximum first; third and fourth skills are stretch.
   - GRA-30 (redaction fix) and GRA-12 (Qwen hosting): move to V2-B, before 2027-01-10. GRA-42 depends on both.
