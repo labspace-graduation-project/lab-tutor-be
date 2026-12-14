@@ -10,7 +10,11 @@ Correctness should be decided by suitable tests or rubrics for the activity, not
 
 ## Version 2 (planned)
 
-V1.0.0 is released as a demo ([036](docs/036-v1-release.md)). V2 is approved and **not built**: a practice loop that checks days later, without in-app hints, whether a student can still use a skill. The target is two Arrays skills, Range Sum Queries then Array Maximum ([038](docs/038-v2-review-outcomes.md)). See the [requirements](docs/v2-requirements.md), [API contract](docs/v2-api.md), [practice tables](docs/practice-schema.dbml), [decision 037](docs/037-v2-practice-loop.md) and the [V2 plan](PLAN.md#v2-plan). Everything else in this README describes V1 behaviour that exists.
+V1.0.0 is the released demo. See [V2 decision 040](docs/040-learning-cycle.md) and the [delivery plan](PLAN.md#v2-plan).
+
+**Diagnose → Learn → Guided Practice → Independent Assessment → Delayed Review → Adapt.** A valid first lab pass or test-out qualifies the student. Only an unseen, unassisted review verifies independence. Guided practice is dedicated and private. The practice switch preserves existing progress. All changes are planned, with V1 behavior unchanged when disabled.
+
+V2 uses separately evaluated Qwen hints for C and C++ with no authored fallback. Versioned backend consent gates the adult pilot. Managed Judge0 CE selection is pending. See [trial sizing](docs/judge0-trial.md). The setup and runtime details below describe V1.
 
 ## Product scope and implementation status
 
@@ -51,7 +55,7 @@ Open `http://127.0.0.1:8000/health` for `{"status":"ok"}` or `http://127.0.0.1:8
 
 ## PostgreSQL and public catalog
 
-The [platform v2 database migration](docs/017-platform-schema-v2-migration.md) creates the new PostgreSQL tables and snapshots the existing DSA data. The [public catalog endpoints](docs/019-platform-v2-public-catalog.md) read v2 paths, skills, units, and public revisions with the existing API response format. Judging, level hints, and progress still use the legacy DSA tables. During this transition, the catalog only serves published, migrated first revisions that the current Judge0 worker can grade.
+The [platform catalog database migration](docs/017-platform-schema-v2-migration.md) creates the new PostgreSQL tables and snapshots the existing DSA data. The [public catalog endpoints](docs/019-platform-v2-public-catalog.md) read v2 paths, skills, units, and public revisions with the existing API response format. Judging, level hints, and progress still use the legacy DSA tables. During this transition, the catalog only serves published, migrated first revisions that the current Judge0 worker can grade.
 
 For Docker Compose, copy `.env.example` to `.env` if needed and set `LAB_TUTOR_POSTGRES_PASSWORD` to a local password. Set `DATABASE_URL` to `postgresql+psycopg://lab_tutor:PASSWORD@127.0.0.1:5433/lab_tutor` using that same password. URL-encode special characters in the URL only. Run `docker compose up -d --wait db` from the repository root. The Compose service binds to loopback on port `5433` and keeps its data in a named volume. The image uses the password to initialize a new volume.
 
@@ -67,7 +71,7 @@ Apply migrations from the repository root with `python -m alembic upgrade head` 
 
 Both list routes accept `limit` (default 25, maximum 100) and `offset` (default 0, maximum 10,000). Draft courses and problems are private. The initial migration creates an empty catalog for reviewed course content. The starter-code language keys are `c` and `cpp`.
 
-To load the [first five Thai-language Arrays problems](docs/006-first-five-array-problems.md), activate the virtual environment and run `python -m app.seed_first_lab` after applying migrations. The command uses a direct local database connection. It publishes the Data Structures and Algorithms course and all five problems in the agreed order. Each problem includes C and C++ starters, two visible examples, three private development cases, and three authored hints. Rerun the command on an existing local database to add missing problems and preserve the original IDs and content. The starter format is a full program that reads standard input and writes the required answers to standard output. Review the wording, cases, and starter code before using this content for release. The public catalog reads the platform v2 tables, which the seed command fills. If you add problems to the legacy tables by hand, run `SELECT platform_import_missing_dsa_catalog();` afterward or they will not appear in the public catalog. See [the first-release decisions](docs/023-first-release-decisions.md).
+To load the [first five Thai-language Arrays problems](docs/006-first-five-array-problems.md), activate the virtual environment and run `python -m app.seed_first_lab` after applying migrations. The command uses a direct local database connection. It publishes the Data Structures and Algorithms course and all five problems in the agreed order. Each problem includes C and C++ starters, two visible examples, four development cases including the large case, and three authored hints. Rerun the command on an existing local database to add missing problems and preserve the original IDs and content. The starter format is a full program that reads standard input and writes the required answers to standard output. Review the wording, cases, and starter code before using this content for release. The public catalog reads the platform v2 tables, which the seed command fills. If you add problems to the legacy tables by hand, run `SELECT platform_import_missing_dsa_catalog();` afterward or they will not appear in the public catalog. See [the first-release decisions](docs/023-first-release-decisions.md).
 
 ## Database schema and record timestamps
 
@@ -197,7 +201,7 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
 - **Gemini** requires a server-side key and project quota review before rollout.
-- **Fine-tuned model:** the Qwen3-4B fine-tune runs as a local C++ pilot. In planned V2 it generates C++ hints and may help with code in the chat, each only after passing its own evaluation, while Gemini answers discussion questions ([038](docs/038-v2-review-outcomes.md)). Hosting on Modal is chosen and not built. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
+- **Fine-tuned model:** the Qwen3-4B fine-tune runs as a local C++ pilot. In planned V2 it generates separately gated C and C++ hints and may help with code in the chat, each only after passing its own evaluation, while Gemini answers discussion questions ([040](docs/040-learning-cycle.md)). Hosting on Modal is chosen and not built. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
 - **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
 
 ## Tests and checks
@@ -231,4 +235,3 @@ Likely integration issues to check as the planned services are added include:
 - **Implemented in source for Phase 3:** attempt history, solved status, hint counts, topic progress, rule-based recommendations, and explicit hint levels with authored guidance and a general fallback. Gemini tutor chat is implemented and off by default.
 - **Pending for Phase 3:** reviewed problem hints, live verification, fine-tuned model selection and integration, and training data review.
 - **Open decisions:** final provider/configuration for Judge0, C and C++ compiler versions, first course content, tutor model selection and serving, training data and evaluation, deployment/hosting, and production student-data retention requirements (V2 pilot data: R47 in [the requirements](docs/v2-requirements.md#privacy-and-retention)).
-

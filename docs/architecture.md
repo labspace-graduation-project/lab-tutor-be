@@ -57,7 +57,7 @@ flowchart TD
   V -.->|history| S[AI replies are reread as saved. Prepared hints are looked up again]
 ```
 
-Level order, the prepared-hint fallback and saved history are built. Hints are never shown unless the student asks. In V2 (planned), Qwen generates C++ hints once it passes evaluation, prepared hints are the free fallback and cover C, and the chat gains a code help mode ([038](038-v2-review-outcomes.md)).
+Level order, the prepared-hint fallback and saved history are built. Hints are never shown unless the student asks. Decision 040 limits this fallback to V1. Planned V2 hints require separately qualified Qwen for each language.
 
 ## Data
 
@@ -117,20 +117,41 @@ flowchart LR
   O -- any fails --> L
   L -- full submit --> D[Judging with marked hidden tests]
   D -- detected --> H[Hint with misconception, or lesson] --> L
-  D -- accepted --> R[Review due in 3 days: unseen problem, no help]
+  D -- accepted --> R[Review due after configurable 72h on unseen problem without help]
   R -- pass --> I[Solved without in-app hints]
   I -. provisional: one follow-up .-> R
   R -- fail --> P[Practising: new review in 2 days, or guided practice]
   P --> R
-  R -- judge failure --> V[Void: replacement or recovery] --> R
+  R -- unresolved infrastructure failure --> V[Void: preserve due date]
+  V -- unseen available --> R
+  V -- exhausted --> W[Pending replacement]
+  W -- eligible content published --> R
 ```
 
 | Part | V2 change | Reuses |
 | --- | --- | --- |
 | API | New practice routes; a second admission rule for unpublished assessment and guided problems; new fields on attempts, capabilities and chat | V1 auth, origin and owner checks |
 | Judging worker | Compares marked hidden tests with misconception patterns while judging, and settles assessments | V1 queue, Judge0 adapter and limits |
-| Hints | Qwen for C++ once it passes; free prepared fallback with misconception versions | `problem_hints`, level order, quota |
+| Hints | Qualified Qwen per C or C++ language, one validation retry then error | Ordered levels and shared quota |
 | Chat | `discuss` mode to Gemini without code; `code` mode to the model that passed; one shared 10-reply quota | V1 chat, Qwen service |
-| Database | New `practice_*` tables linked to V1 tables, and one relaxed V1 check on `hint_requests` | V1 tables. The platform catalog tables are not extended. |
+| Database | New `practice_*` tables linked to V1 tables, including backend consent history and replacement links | V1 tables. The platform catalog tables are not extended. |
 | Content | Private content outside the repository, validated and loaded by a command | Seed format |
-| Code runner | Managed Judge0 before real students | Judge0 adapter |
+| Code runner | Managed Judge0 CE after research and approval | Judge0 adapter |
+
+### Decision 040
+
+**Diagnose → Learn → Guided Practice → Independent Assessment → Delayed Review → Adapt.** A valid first lab pass or test-out qualifies the student. Only an unseen, unassisted review verifies independence. Guided practice is dedicated and private. The practice switch preserves existing progress. All changes are planned, with V1 behavior unchanged when disabled.
+
+Each skippable lesson targets 3–5 minutes and 2,500 Thai characters excluding code (soft guidance only). One objective, ≥1 worked example and one retrieval exercise. Split complex topics into ordered lessons. No timer or assessment solutions.
+
+First valid lab acceptance or passed test-out starts configurable 72h default. Keep overdue available. Fixed 48h retry and one 72h provisional follow-up. Use unseen same-skill problems only. Keep original due date for invalid reviews, immediately available if due. Preserve void reasons, attempts and unique links. Wait when exhausted. Invalid qualifying evidence requires a valid replacement pass and fresh interval.
+
+All three V2 levels are Qwen-only for separately qualified C and C++. One controlled regeneration on validation failure. Share 10 delivered AI replies per student/problem. Return 429 for exhausted quota or 503 for unavailable/unreliable output. No prepared fallback, charge or advancement on error. Practice continues.
+
+Per language AND level, score final results after at most one retry, missing replies fail. Development ≥20 held-out samples and ≥85% human pass by Jan 10. Trial ≥100 and ≥90% human before student access. Both require ≥90% automated, ≥95% technical correctness and zero observed solution leaks.
+
+Store student, type, version, accepted and withdrawn timestamps on backend. Current terms, privacy acknowledgement and research consent required for adults in pilot. Withdrawal of any required item stops pilot activity. AI training independent and optional, no training authorized by this change.
+
+Use a provider-independent managed Judge0 CE adapter. Selection awaits owner approval after estimates, live checks and privacy review. Demo time shifts require explicit authorization in demo or test only. Adaptive timing is future work.
+
+See [API contracts](v2-api.md), [schema](practice-schema.dbml) and [supplier comparison](judge0-trial.md).
