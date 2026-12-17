@@ -14,3 +14,7 @@ The schema follows [decision 040](https://github.com/labspace-graduation-project
 ## Outcome / Next steps
 
 In Progress. Revision 0013_practice adds 17 empty practice tables, including ordered lessons, diagnostic evidence, consent history and replacement links. V1 tables stay unchanged. On disposable PostgreSQL 18 the upgrade from seeded 0012, downgrade and re-upgrade preserved five labs with no practice backfill. Fresh database suite passed 136 tests, 9 live tests skipped. No backend lint command configured. Review pending. Next steps are the private loader and admission checks.
+
+## February scope
+
+[Decision 043](043-february-v2-agreement.md) reuses existing practice storage where it fits the Range Sum check, lesson and diagnostics, versioned consent and prepared hints in V1 `problem_hints`. Migration 0013 does not establish the dedicated study lifecycle. Define storage for private assignments, closure and follow-up timestamps, counted submissions, interruption and pilot withdrawal before treating it as supported. Check the [protocol](evaluation-plan.md). The platform catalog schema and migration are unchanged by this documentation.

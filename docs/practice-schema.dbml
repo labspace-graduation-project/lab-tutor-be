@@ -1,3 +1,7 @@
+// February scope follows decision 043 and docs/041-practice-storage.md.
+// This diagram describes existing practice storage and broader design.
+// Dedicated study lifecycle storage is pending design.
+
 // Lab Tutor V2 practice tables. Status: PLANNED. Migration 0013_practice adds them (GRA-33); nothing reads them yet.
 // Rules: docs/v2-requirements.md. API: docs/v2-api.md.
 // These tables extend the V1 tables that judging, hints and progress use today.

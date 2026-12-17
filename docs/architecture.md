@@ -1,5 +1,7 @@
 # Lab Tutor architecture, data and main screens
 
+February delivery follows [decision 043](043-february-v2-agreement.md). The regular Range Sum lab reuses V1 components. The C++ study needs separate private task admission and session state over the same judge. The broader product flow below is historical design for deferred work. See the [study protocol](evaluation-plan.md).
+
 Status on 2026-12-14. "Built" is on `develop`. "Planned" does not exist yet. Scope: V1.0.0 (DSA labs in C and C++), released as a demo on 2026-12-13, and the planned V2 practice loop at the end of this page. A copy is in [Linear](https://linear.app/graduate-project-ai-tutor/document/lab-tutor-architecture-data-and-main-screens-3d7f40627938). Table details are in [001](001-database-schema.md) and [platform-schema-v2.dbml](platform-schema-v2.dbml).
 
 ## System

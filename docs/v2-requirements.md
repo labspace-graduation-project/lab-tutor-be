@@ -1,13 +1,22 @@
 # Lab Tutor V2 requirements
 
 - Status: **Planned.** Nothing on this page is built unless it says "V1, built".
-- Approved 2026-12-14. [Decision 040](040-learning-cycle.md) supersedes conflicting parts of decisions 037–039, and [decision 042](042-tutor-roles-and-evaluation.md) (2026-12-17) supersedes 040 on hints, tutor roles, model evaluation, ownership and the second skill. All product changes remain planned.
+- Approved 2026-12-14. [Decision 040](040-learning-cycle.md) supersedes conflicting parts of decisions 037–039, and [decision 042](042-tutor-roles-and-evaluation.md) (2026-12-17) supersedes 040 on hints, tutor roles, model evaluation, ownership and the second skill. Decision 043 governs February scope, tutor availability, scoring and pilot behavior. Product changes remain planned.
 - Submission deadline: end of February 2027.
 - Tracking: [GRA-32](https://linear.app/graduate-project-ai-tutor/issue/GRA-32) and the V2 milestones in [PLAN.md](../PLAN.md#v2-plan).
 
-This page is the single source of truth for V2 features and rules, including the [content specification](#content-specification), [model evaluation](#model-evaluation) and [privacy and retention](#privacy-and-retention). The [API contract](v2-api.md), the [database design](practice-schema.dbml), the [architecture](architecture.md) and the frontend's `docs/v2-frontend.md` follow it. If they disagree with this page, this page wins and the other document is a bug.
+This page is the single source of truth for V2 features and rules, including the [content specification](#content-specification) and [privacy and retention](#privacy-and-retention). The [API contract](v2-api.md), the [database design](practice-schema.dbml), the [architecture](architecture.md) and the frontend's `docs/v2-frontend.md` follow it. If they disagree with this page, this page wins and the other document is a bug.
 
-## What V2 is
+## February release
+
+[Decision 043](043-february-v2-agreement.md) governs the February 2027 product and study. The [evaluation plan](evaluation-plan.md) is authoritative for the C++ study.
+
+- **Required regular practice.** Range Sum Queries is the sole required skill and the existing lab is the entry point. C and C++ both have the editor, visible-example Run, full Submit, three ordered and explicitly requested prepared hints, an optional skill check and micro-lesson, and safe misconception feedback after a full Submit. Show only detections and link to the relevant lesson when available. Reuse V1 Progress.
+- **Conditional code help.** Only C++ can receive AI code help in February, after the recorded study-based go decision. Gemini concept chat is outside the required release and disabled during the study. The product can release its verified non-AI practice independently if affected AI paths are inaccessible.
+- **Stretch and deferred.** Sorting is the only February stretch skill. Today's Practice, dedicated guided problems, product delayed review, test-out, full skill-evidence and mistake-profile screens are deferred. The full-cycle rules below preserve their design for later planning. Requirements attached solely to deferred features do not gate February.
+- **Study boundary.** The C++ pilot uses two dedicated private debugging tasks and its own consent, submission and help policies. Its day-three follow-up is a dedicated research session. Apply the timing and access rules in the [evaluation plan](evaluation-plan.md). Existing public lab problems and the deferred product-assessment pool are separate from the study assignments.
+
+## Broader practice-loop design
 
 **Diagnose → Learn → Guided Practice → Independent Assessment → Delayed Review → Adapt.** These are learning purposes, not locked steps. The lab or test-out establishes review eligibility. Only the later unseen review verifies independent performance. A check, lesson or guided problem never proves independence.
 
@@ -17,9 +26,9 @@ The pitch: C and C++ data-structure practice in Thai that spots the specific mis
 
 **Words.** A **misconception** is a specific, named wrong idea that the backend can test for (code and tables also say "mistake"). An **assessment** is a review or a test-out. A problem is **seen** by a student when its content is first disclosed to them, not when it is scheduled.
 
-## Scope
+## Broader product scope
 
-| In V2 | Later |
+| Earlier practice-loop design | Beyond that design |
 | --- | --- |
 | Range Sum Queries (V1 Arrays lab) first, then a sorting skill (**target: two skills**, decision 042) | Other courses and subjects |
 | Stretch: First Occurrence, then Check Non-decreasing | Badges, course builder, teacher views |
@@ -29,7 +38,7 @@ The pitch: C and C++ data-structure practice in Thai that spots the specific mis
 
 Not a school or class-management system: no class rooms, no instructor dashboard, no confidence ratings.
 
-## Features
+## Broader practice-loop features
 
 | # | Feature | What the student gets | Reuses from V1 |
 | --- | --- | --- | --- |
@@ -93,11 +102,11 @@ An assessment clears a misconception only if a covered problem is accepted, the 
 
 - R11. Hints are **three prepared levels** per lab and guided problem, written in advance, from broad to specific (decision 042). Each level has one text that must fit both C and C++, because the V1 `problem_hints` table has no language column. Student requests only, in order. A hint request calls no model, uses no AI quota and has no model gate. A delivered hint counts as help (R20). Prepared hints for private problems are private content (R46). Assessment problems have no hints.
 - R12. Choose the first detected misconception by authored priority on the latest judged submission for this problem. Recompute after each judgment and include it in the chat context when present.
-- R13. **Gemini** answers discussion questions in the problem chat: concepts, approach, reading the problem. V1 built the chat; it is off on staging ([028](028-tutor-chat-design.md)). Discussion mode never receives the student's code.
-- R14. **Code help** is the chat mode for questions about the student's own code. It never writes the corrected code. The fine-tuned **main model** answers it: Qwen, Gemma or Llama, whichever the evaluation chooses (R44), starting from Qwen3-4B, served on Modal. It is enabled per language only after the owner records a go decision from the evaluation (R45). Within chat only code help accepts editor code.
+- R13. Gemini concept chat is deferred for February and disabled throughout the study. A later decision may enable discussion for C, C++ or both after provider privacy, leakage and history review. Discussion mode never receives the student's source code.
+- R14. **Code help** is the chat mode for questions about the student's own code. It never writes the corrected code. The fine-tuned **main model** answers it: Qwen, Gemma or Llama, whichever the evaluation chooses (R44), starting from Qwen3-4B, served on Modal. February code help is C++ only and requires the owner to record a go decision (R45). Within chat only code help accepts editor code.
 - R15. AI context includes the skill name and any detected misconception. It never includes hidden tests, their inputs or outputs, patterns, answer keys, names, emails or IDs.
 - R16. Each student has 10 delivered AI replies per problem, shared by both chat modes. Prepared hints are free. Charge only successfully delivered replies. Store the exact delivered reply. Replays with the same key and body return it without generation or charging. Return 429 for an exhausted quota and 503 for unavailable or unreliable output, with no charge. Never include code-mode context or code-bearing history in discussion prompts.
-- R17. The main model replaces Gemini for **discussion** only if it is good enough in the same human review ([GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11)). Open: making Gemini the main tutor and using the fine-tuned model for another task (decision 042).
+- R17. The choice of model and supported languages for future concept chat remains open (R13).
 - R18. While a student has an **open assessment** on a skill, hints, both chat modes, their histories and micro-lessons are refused for **every problem of that skill**, and that skill's misconception results are hidden. The server enforces this (**P3**). It cannot stop help from outside the site, so the status says "without in-app hints".
 
 ### Skill status
@@ -164,9 +173,11 @@ Void attempts never count as legitimate failures or passes. Recompute from valid
 
 ### Pilot
 
-- R33. Report how many students passed the review and how many had a misconception detected again. With 10–20 students, present these as observations, not proof.
+- R33. February uses the descriptive 5-15-adult C++ pilot and dedicated follow-up in the [evaluation plan](evaluation-plan.md#human-pilot). The product delayed review is deferred.
 
 ## Content specification
+
+February requires the Range Sum lab materials, prepared hints, optional check and micro-lesson, and private diagnostic patterns. Counts for guided, review and test-out packs describe deferred work. Use the separate [study task criteria](evaluation-plan.md#dataset-and-model-selection) for the private C++ tasks.
 
 Range Sum Queries reuses its V1 lab. The sorting skill needs a new lab, because V1 has no sorting lab. Each skill needs one dedicated guided, ≥3 review and ≥2 test-out problems (≥12 new problems total, plus the sorting lab), checks, ordered lessons, marked tests, authored misconception priority, and three prepared hint levels for each lab and guided problem.
 
@@ -188,17 +199,8 @@ Range Sum Queries reuses its V1 lab. The sorting skill needs a new lab, because 
 
 ## Model evaluation
 
-Approved by the advisor on 2026-12-16 ([decision 042](042-tutor-roles-and-evaluation.md)). Replaces the 040 gates. Backend settings stay default off per language and capability. Fix GRA-30 redaction before scoring. The learning loop and prepared hints work without any model.
-
-- R44. Fine-tune Qwen, Gemma and Llama on the same training data and choose the best teacher on a validation set, never on the 50 reported programs. AI-simulated students (4 types) fix 50 buggy programs with tutor A (base model alone, with the no-answer prompt), B (Lab Tutor: fine-tuned model inside the system) or C (the same system without fine-tuning). A, B and C use the same base model. Add a no-tutor group. The simulated student is never the tutor model.
-  - A program is fixed only if it passes the hidden tests through Judge0 within 5 submissions **and** the AI did not give the answer. The main metric is the percentage fixed.
-  - Giving the answer means a corrected line of code, the correct operator or value, or the fix stated directly in words. Pointing at a line or asking a leading question does not. A second LLM labels every reply. People recheck a random sample and the report gives the agreement rate.
-  - Run each program 3 times, report confidence intervals and fix the improvement that counts as success before the experiment.
-  - Two human raters score teaching quality blind. A pilot with 5–15 real students ends with a retest without AI after 3 days. Report it as a pilot, not proof.
-  - B better than A shows Lab Tutor works. B better than C shows fine-tuning helps.
-- R45. Code help for a language is enabled only after the owner records a go decision from R44 results and a check that the chosen model works in the system. Without it, code help stays off for that language. Gemini never substitutes for the main model in code help.
-
-All tutors follow the same assessment restrictions (R18), context limits (R15) and answer-leakage policy. Discussion chat keeps its own review ([029](029-tutor-chat-evaluation.md)).
+- R44. Use the [URMF evaluation plan](evaluation-plan.md). A/B/C is required. The no-tutor group is optional after the main comparison.
+- R45. Enable C++ code help only after the recorded go decision and integration checks. Apply the [leak and no-go rules](evaluation-plan.md#code-help-release-gate).
 
 ## Privacy and retention
 
@@ -206,7 +208,7 @@ V1 rules continue: session cookie, origin check on writes, owner checks on every
 
 - Keep assessment content, marked patterns, hidden outputs and answer keys out of the frontend and models, except authorized disclosure of the assigned assessment statement to its owner. Send isolated Judge0 only the required code and case inputs. For eligible guided help use only the authorized learning context. Never send future assessment material.
 - Student code reaches the main model only from the backend.
-- R47. Store student, type, version, accepted and withdrawn timestamps on backend. Current terms, privacy acknowledgement and research consent required for adults in pilot. Withdrawal of any required item stops pilot activity. AI training independent and optional, no training authorized by this change. Recheck before pilot activity and external dispatch. Require fresh acknowledgement for a changed required version. Preserve history, disclose actual providers, minimize personal information, exclude code from team logs and apply the approved deletion or anonymization procedure after the project. Document privacy and retention decisions for managed Judge0 CE, Gemini and Modal before use. This supersedes indefinite retention for pilot data. Consent alone never authorizes training without an approved data policy.
+- R47. Store student, type, version, accepted and withdrawn timestamps on backend. Current terms, privacy acknowledgement and research consent required for adults in pilot. Withdrawal of any required item stops pilot activity. AI training independent and optional, no training authorized by this change. Recheck before pilot activity and external dispatch. Require fresh acknowledgement for a changed required version. Preserve history, disclose actual providers, minimize personal information, exclude code from team logs and apply the approved deletion or anonymization procedure after the project. Document privacy and retention decisions for managed Judge0 CE, Gemini and Modal before use. Apply the [study consent and data rules](evaluation-plan.md#consent-and-data), including advisor-approved retention and withdrawal, immediate dispatch cancellation and suppression of in-flight results. Consent alone never authorizes training without an approved data policy.
 - Gemini's free tier may be reviewed by people and used to improve Google's products ([028](028-tutor-chat-design.md)). It may not pass the review in R47.
 - Use managed Judge0 CE through a provider-independent backend interface. [Trial sizing and supplier comparison](judge0-trial.md) precede owner approval and selection. No public CE for students.
 
@@ -231,8 +233,8 @@ Not agreed yet (decision 042). Owners in `PLAN.md` and Linear are provisional.
 
 ## Open decisions
 
-Managed CE supplier, pricing, compiler IDs and credentials await measurements, privacy review and explicit owner approval. Also open: Gemini as main tutor (R17), the split of work, the sorting problem and its misconceptions, and the success threshold fixed before the experiment (R44). Pilot dates must allow the 72-hour default and any follow-up. Record provider approvals, actual model scores, Thai copy review and trial calendar before recruitment. All seven policy questions now have rules or an explicit procurement gate.
+Provider selection and approvals, the exact study API and data design, rehearsal-based session duration, retention and withdrawal handling, and the scoring approvals remain pending. The team split and stretch sorting content remain open. See the [evaluation plan](evaluation-plan.md) for approval owners and timing.
 
 ## Risks
 
-The evaluation needs the redaction fix, hosting, three fine-tunes, simulated students and two human raters before the end of February. Budget for the 12 new private problems, the new sorting lab and their prepared hints. Start Range Sum first. Keep code help disabled until its go decision. No student judging on public CE.
+Rehearse provider capacity on development cases before the held-out evaluation. Sequence provider approval, private task access and consent, code-help clearance and the follow-up window before recruitment. Keep required Range Sum work ahead of sorting.
