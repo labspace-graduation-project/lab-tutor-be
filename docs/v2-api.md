@@ -40,7 +40,7 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 
 | Endpoint | Change |
 | --- | --- |
-| `GET /tutor/capabilities` | Adds `practice`, `hint_languages` and `code_help_languages`. Language arrays contain only qualified `c` or `cpp` values for this environment. Empty disables that mode. V1 pilot flags do not authorize V2 hints. |
+| `GET /tutor/capabilities` | Adds `practice` and `code_help_languages`. The array contains only `c` or `cpp` values with a recorded go decision (R45). Empty disables code help. Prepared hints need no capability flag (decision 042). |
 | `GET /submissions/{id}` | Adds `diagnostics` (below). `hidden_summary` counts marked tests like any hidden test |
 | `GET /me/submissions` | Adds `"practice_only": bool`. Such problems have no public page |
 | `POST /runs`, `POST /submissions` | Admit unpublished problems as above |
@@ -61,10 +61,11 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 
 ### Hints
 
-- POST requires `level` (1–3), `language`, `source_code` and UUID `request_id`, with optional owned `attempt_id`. Validate using V1 size and language limits. Only user-initiated levels in order, on eligible labs or dedicated guidance. Use the current prioritized misconception.
-- Qwen only for eligible C/C++. Retry validation failure once within the 60-second total budget. Return `503` for disabled or unreliable generation and `429` for quota or rate limits. Never substitute authored text. No charge, progress, history or level advance on failure.
-- A successful `200` returns `problem_id`, `level`, `hint`, `source: "qwen"` and `quota_remaining`. Store exact text once per request. The ten-reply budget is shared with chat.
-- History returns the exact text that was shown.
+Prepared hints, as in V1 (decision 042). No model call.
+
+- POST requires `level` (1–3) and `language` (`c` or `cpp`), with optional UUID `request_id`. Only user-initiated levels in order, on eligible labs or dedicated guidance. Skipping a level returns `409`. Assessment problems have no hints.
+- A successful `200` returns `problem_id`, `level`, `hint` and `source: "authored"`. Hints use no AI quota and never return `503`. V1 hint rate limits apply (`429`).
+- History returns each requested level, with the prepared text read from current content as in V1.
 - `409` for a skill with an open assessment (**P3**).
 
 ### Chat
@@ -72,9 +73,9 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 `POST` takes the V1 body plus `"mode": "discuss" | "code"` (default `discuss`). The chat routes answer when `chat` is true or `code_help_languages` is not empty.
 
 - `discuss` goes to Gemini. Return `422` when discussion is disabled. Strip editor code, attempt feedback and code-bearing history from provider context even when both modes share UI history.
-- `code` requires `source_code`. It returns `422` if the language is not in `code_help_languages`, and `503` if the model is unavailable. The backend chooses the model (R14); the student does not.
+- `code` requires `source_code`. It returns `422` if the language is not in `code_help_languages`, and `503` if the main model is unavailable or its reply fails validation. The backend uses the main model chosen by the evaluation (R14); the student does not choose.
 - A `request_id` repeated with a different `mode` is a different body: `409`.
-- Every delivered reply counts toward the 10 AI replies per problem, shared with hints (R16). Response unchanged: `{"reply", "quota_remaining"}`.
+- Every delivered reply counts toward the 10 AI replies per problem, shared by both modes; prepared hints are free (R16). `429` when the quota is used up. Response unchanged: `{"reply", "quota_remaining"}`.
 - History rows add `"mode"`.
 - `409` for a skill with an open assessment (**P3**).
 
@@ -229,4 +230,4 @@ Not HTTP endpoints. Each is run by the team against a chosen database.
 | Test-out creation | 1 per skill per student, void ones aside |
 | Assessment duration | 2 hours, set by `ASSESSMENT_MINUTES` |
 | Diagnostics | No extra Judge0 runs; marked tests are part of the 20-case limit |
-| Chat (both modes) | V1 limits: 8 per student and 120 overall per minute; 10 AI replies per problem, shared with hints |
+| Chat (both modes) | V1 limits: 8 per student and 120 overall per minute; 10 AI replies per problem, shared by both chat modes |

@@ -14,7 +14,7 @@ V1.0.0 is the released demo. See [V2 decision 040](docs/040-learning-cycle.md) a
 
 **Diagnose → Learn → Guided Practice → Independent Assessment → Delayed Review → Adapt.** A valid first lab pass or test-out qualifies the student. Only an unseen, unassisted review verifies independence. Guided practice is dedicated and private. The practice switch preserves existing progress. All changes are planned, with V1 behavior unchanged when disabled.
 
-V2 uses separately evaluated Qwen hints for C and C++ with no authored fallback. Versioned backend consent gates the adult pilot. Managed Judge0 CE selection is pending. See [trial sizing](docs/judge0-trial.md). The setup and runtime details below describe V1.
+V2 uses prepared hints, Gemini for discussion and a fine-tuned main model for code help after its evaluation ([042](docs/042-tutor-roles-and-evaluation.md)). Versioned backend consent gates the adult pilot. Managed Judge0 CE selection is pending. See [trial sizing](docs/judge0-trial.md). The setup and runtime details below describe V1.
 
 ## Product scope and implementation status
 
@@ -203,7 +203,7 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
 - **Gemini** requires a server-side key and project quota review before rollout.
-- **Fine-tuned model:** the Qwen3-4B fine-tune runs as a local C++ pilot. In planned V2 it generates separately gated C and C++ hints and may help with code in the chat, each only after passing its own evaluation, while Gemini answers discussion questions ([040](docs/040-learning-cycle.md)). Hosting on Modal is chosen and not built. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
+- **Fine-tuned model:** the Qwen3-4B fine-tune runs as a local C++ pilot. In planned V2 a fine-tuned main model (Qwen, Gemma or Llama, chosen by evaluation) answers code questions in the chat after a go decision, Gemini answers discussion questions, and hints are prepared ([042](docs/042-tutor-roles-and-evaluation.md)). Hosting on Modal is chosen and not built. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
 - **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
 
 ## Tests and checks
