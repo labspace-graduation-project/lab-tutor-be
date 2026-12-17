@@ -1,4 +1,4 @@
-// Lab Tutor V2 practice tables. Status: PLANNED. No migration exists yet (GRA-33).
+// Lab Tutor V2 practice tables. Status: PLANNED. Migration 0013_practice adds them (GRA-33); nothing reads them yet.
 // Rules: docs/v2-requirements.md. API: docs/v2-api.md.
 // These tables extend the V1 tables that judging, hints and progress use today.
 // They do not use or extend the platform catalog schema (docs/platform-schema-v2.dbml).
@@ -43,7 +43,14 @@ Table hint_requests {
   request_id uuid
   reply varchar(600)
   reply_source varchar(10)
-  Note: 'V1 unchanged. V2 persists only delivered Qwen hints with a request UUID and exact text. No prepared fallback.'
+  Note: 'V1, built and unchanged. V2 records each requested prepared hint level here, as V1 does (decision 042).'
+}
+
+Table problem_hints {
+  problem_id integer
+  level smallint
+  hint text
+  Note: 'V1, built and unchanged. Prepared hints, levels 1-3. V2 lab and guided problems use it (R11). Hints of private problems are loaded from the private pack (R46). No migration.'
 }
 
 Table tutoring_messages {
@@ -380,5 +387,6 @@ Ref: practice_skill_events.evidence_attempt_id > judging_attempts.id [delete: se
 Ref: practice_skill_events.evidence_check_answer_id > practice_check_answers.id [delete: set null]
 Ref: practice_skill_events.evidence_lesson_completion_id > practice_lesson_completions.id [delete: set null]
 Ref: practice_skill_events.evidence_hint_request_id > hint_requests.id [delete: set null]
+Ref: problem_hints.problem_id > problems.id
 Ref: practice_skill_events.evidence_message_id > tutoring_messages.id [delete: set null]
 Ref: practice_skill_events.evidence_assessment_id > practice_assessments.id [delete: set null]
