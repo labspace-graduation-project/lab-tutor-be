@@ -1,0 +1,34 @@
+# Local Judge0 CE for development only. Binds to 127.0.0.1; passwords are throwaway.
+# Needs a Linux kernel with cgroup v1 (see README).
+x-judge0: &judge0
+  image: judge0/judge0:1.13.1
+  environment: &env
+    REDIS_HOST: redis
+    REDIS_PASSWORD: local-dev-redis
+    POSTGRES_HOST: db
+    POSTGRES_DB: judge0
+    POSTGRES_USER: judge0
+    POSTGRES_PASSWORD: local-dev-pg
+    ENABLE_WAIT_RESULT: "false"
+    MAX_QUEUE_SIZE: "50"
+  privileged: true
+
+services:
+  server:
+    <<: *judge0
+    ports:
+      - "127.0.0.1:2358:2358"
+    depends_on: [db, redis]
+  workers:
+    <<: *judge0
+    command: ["./scripts/workers"]
+    depends_on: [db, redis]
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: local-dev-pg
+  redis:
+    image: redis:7
+    command: ["redis-server", "--requirepass", "local-dev-redis"]
