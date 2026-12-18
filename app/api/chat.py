@@ -76,11 +76,11 @@ def context(db, uid, problem, q, display_name):
         data["feedback"] = public_feedback(rows)
         for example in data["feedback"]:
             if "stdout_excerpt" in example:
-                example["stdout_excerpt"] = redact(example["stdout_excerpt"], display_name)
+                example["stdout_excerpt"] = redact(example["stdout_excerpt"], display_name, free_text=True)
         for row in rows:
             if (isinstance(row, dict) and row.get("status") == "compile_error"
                     and isinstance(row.get("compile_output"), str)):
-                data["compile_output"] = redact(row["compile_output"][:1000], display_name)
+                data["compile_output"] = redact(row["compile_output"][:1000], display_name, free_text=True)
                 break
     return INSTRUCTIONS + "\n" + json.dumps(data, ensure_ascii=False)
 
@@ -89,6 +89,13 @@ def redact(value: str, name: str | None, *, free_text: bool = False) -> str:
     value = re.sub(r"[\w.+-]+@[\w.-]+", "[redacted]", value)
     if free_text:
         value = re.sub(r"\b\d{9,13}\b", "[redacted]", value)
+    else:
+        # Keep numerical constants in expressions, but scrub comments and string contents.
+        value = re.sub(
+            r'//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?',
+            lambda token: re.sub(r"\b\d{9,13}\b", "[redacted]", token.group()),
+            value,
+        )
     if name and len(name.strip()) >= 2:
         value = re.sub(rf"(?<!\w){re.escape(name.strip())}(?!\w)", "[redacted]", value, flags=re.I)
     return value

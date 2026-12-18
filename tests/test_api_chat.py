@@ -62,12 +62,13 @@ def test_redaction_preserves_code_identifiers_and_numeric_literals(client, probl
     result = send(
         client, problem_id, token,
         message="alice alice@example.com 0812345678",
-        source_code="long alice_total = 1234567890; // alice alice@example.com",
+        source_code="long alice_total = 1234567890; // alice alice@example.com 0812345678",
     )
     assert result.is_success
     system, turns = chat[0]
     assert "alice_total = 1234567890" in system
     assert "alice@example.com" not in system
+    assert "0812345678" not in system
     assert turns == [("student", "[redacted] [redacted] [redacted]")]
 
 
