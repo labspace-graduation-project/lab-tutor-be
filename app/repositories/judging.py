@@ -136,6 +136,40 @@ def load_hidden_cases(db: Session, problem_id: int):
     ).all()
 
 
+def marked_cases(db: Session, problem_id: int, practice: bool):
+    rows = db.execute(text("""
+        SELECT h.input, h.expected_output, p.mistake_type_id, p.output, h.id
+        FROM hidden_tests h
+        LEFT JOIN practice_diagnostic_patterns p ON p.hidden_test_id = h.id
+        WHERE h.problem_id = :pid AND (:practice OR p.mistake_type_id IS NULL)
+        ORDER BY h.position
+    """), {"pid": problem_id, "practice": practice})
+    cases = []
+    patterns = {}
+    last_id = None
+    for row in rows:
+        if row.id != last_id:
+            cases.append((row.input, row.expected_output))
+            last_id = row.id
+            if len(cases) > MAX_CASES:
+                break
+        if row.mistake_type_id is not None:
+            patterns.setdefault(len(cases) - 1, {})[row.mistake_type_id] = row.output
+    return cases, patterns
+
+
+def detected_labels(db: Session, attempt: Attempt):
+    return db.execute(text("""
+        SELECT m.skill_id, m.code, m.label,
+               EXISTS (SELECT 1 FROM practice_lessons WHERE mistake_type_id = m.id) AS lesson_available
+        FROM practice_mistake_detections d JOIN practice_mistake_types m ON m.id = d.mistake_type_id
+        JOIN practice_skill_problems lab ON lab.skill_id = m.skill_id AND lab.role = 'lab'
+        WHERE d.attempt_id = :aid AND d.user_id = :uid AND d.state = 'detected'
+          AND lab.problem_id = :pid
+        ORDER BY m.priority
+    """), {"aid": attempt.id, "uid": attempt.user_id, "pid": attempt.problem_id}).mappings().all()
+
+
 def finish_attempt(
     db: Session,
     attempt_id: UUID,
@@ -143,8 +177,9 @@ def finish_attempt(
     visible_results: list[dict],
     hidden_total: int | None,
     hidden_passed: int | None,
+    diagnoses: dict[int, str] | None = None,
 ) -> None:
-    db.execute(
+    owner = db.scalar(
         update(Attempt)
         .where(Attempt.id == attempt_id, Attempt.status == "running", Attempt.deadline_at > func.now())
         .values(
@@ -152,5 +187,11 @@ def finish_attempt(
             visible_results=visible_results,
             hidden_total=hidden_total,
             hidden_passed=hidden_passed,
-        )
+        ).returning(Attempt.user_id)
     )
+    if owner is not None and diagnoses:
+        db.execute(text("""
+            INSERT INTO practice_mistake_detections(attempt_id, mistake_type_id, user_id, state)
+            VALUES (:aid, :mid, :uid, :state)
+        """), [{"aid": attempt_id, "uid": owner, "mid": mid, "state": state}
+               for mid, state in diagnoses.items()])

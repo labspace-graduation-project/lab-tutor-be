@@ -46,6 +46,7 @@ class AttemptResponse(BaseModel):
     visible_results: list[VisibleResult]
     hidden_summary: HiddenSummary | None = None
     compile_output: str | None = None
+    diagnostics: list[dict] = Field(default_factory=list)
 
 
 async def read_code(request: Request) -> CodeRequest:
@@ -143,4 +144,7 @@ def get_attempt(attempt_id: UUID, response: Response, user: CurrentUser, db: Dat
     attempt = judging.get_owned_attempt(db, attempt_id, user.id)
     if attempt is None:
         raise HTTPException(status_code=404, detail="Attempt not found")
-    return attempt_response(attempt)
+    result = attempt_response(attempt)
+    if get_settings().practice_loop and attempt.kind == "submission" and result.status not in judging.ACTIVE_STATUSES:
+        result.diagnostics = [dict(row) for row in judging.detected_labels(db, attempt)]
+    return result

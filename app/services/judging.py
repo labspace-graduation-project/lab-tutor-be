@@ -29,6 +29,7 @@ class Outcome:
     visible_results: VisibleResults
     hidden_total: int | None = None
     hidden_passed: int | None = None
+    diagnoses: dict[int, str] | None = None
 
 
 def normalize_output(output: bytes) -> bytes:
@@ -41,6 +42,7 @@ def judge_cases(
     source: str,
     visible: list[tuple[str, str]],
     hidden: list[tuple[str, str]],
+    *, patterns: dict[int, dict[int, str]] | None = None,
 ) -> Outcome:
     if not visible or len(visible) + len(hidden) > MAX_CASES:
         return Outcome("judging_error", [])
@@ -53,12 +55,14 @@ def judge_cases(
     verdict: Verdict = "accepted"
     results: VisibleResults = []
     hidden_passed = 0
+    patterns = patterns or {}
+    diagnoses = {mid: "not_checked" for group in patterns.values() for mid in group}
     try:
         for index, (stdin, expected) in enumerate((*visible, *hidden)):
             # Compile messages cost an extra judge request, so ask for them once.
             result = judge.run_case(language, source, stdin, deadline, want_messages=index == 0)
             if result.verdict == "judging_error":
-                return Outcome("judging_error", [])
+                raise JudgeUnavailable
 
             case_verdict = result.verdict
             if case_verdict == "accepted" and normalize_output(result.stdout) != normalize_output(expected.encode("utf-8")):
@@ -75,11 +79,24 @@ def judge_cases(
                 # One copy is enough: every case compiles the same source.
                 if index == 0 and result.compile_output:
                     results[0]["compile_output"] = safe_compile_output(result.compile_output)
-            elif case_verdict == "accepted":
-                hidden_passed += 1
+            else:
+                if case_verdict == "accepted":
+                    hidden_passed += 1
+                for mid, pattern in patterns.get(index - len(visible), {}).items():
+                    if verdict == "compile_error":
+                        continue
+                    state = "inconclusive"
+                    if case_verdict == "accepted":
+                        state = "not_detected"
+                    elif case_verdict == "wrong_answer" and normalize_output(result.stdout) == normalize_output(pattern.encode()):
+                        state = "detected"
+                    diagnoses[mid] = state if diagnoses[mid] in ("not_checked", state) else "inconclusive"
     except JudgeUnavailable:
-        return Outcome("judging_error", [])
+        for mid, state in diagnoses.items():
+            if state != "not_checked" or mid in patterns.get(index - len(visible), {}):
+                diagnoses[mid] = "inconclusive"
+        return Outcome("judging_error", [], diagnoses=diagnoses or None)
 
     if hidden:
-        return Outcome(verdict, results, len(hidden), hidden_passed)
+        return Outcome(verdict, results, len(hidden), hidden_passed, diagnoses or None)
     return Outcome(verdict, results)
