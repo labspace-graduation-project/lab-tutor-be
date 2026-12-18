@@ -105,7 +105,7 @@ In Progress pending reviewed content and frontend integration. Added published s
 
 In Progress. Added the [offline planner](docs/urmf-rehearsal.md) and split-overlap validation. Four targeted tests passed. A one-case synthetic CLI run scheduled 36 sessions and at most 180 submissions. No provider call or held-out contents used. Private cases, simulated prompts and advisor-approved scoring remain open.
 
-Full backend regression on disposable PostgreSQL 18: **145 passed, 9 opt-in live Judge0 tests skipped**. No backend linter configured.
+Full backend regression on disposable PostgreSQL 18: **145 passed, 9 opt-in live Judge0 tests skipped**. No backend linter configured. Review the five-task batch in [backend PR #44](https://github.com/labspace-graduation-project/lab-tutor-be/pull/44) after the February agreement review in [PR #43](https://github.com/labspace-graduation-project/lab-tutor-be/pull/43).
 
 ## Broader product direction (future scope)
 
