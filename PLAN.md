@@ -107,6 +107,10 @@ In Progress. Added the [offline planner](docs/urmf-rehearsal.md) and split-overl
 
 Full backend regression on disposable PostgreSQL 18: **145 passed, 9 opt-in live Judge0 tests skipped**. No backend linter configured. Review the five-task batch in [backend PR #44](https://github.com/labspace-graduation-project/lab-tutor-be/pull/44) after the February agreement review in [PR #43](https://github.com/labspace-graduation-project/lab-tutor-be/pull/43).
 
+### Range Sum implementation
+
+In Progress on feature/range-sum-practice. [GRA-47](https://linear.app/graduate-project-ai-tutor/issue/GRA-47) validates the private pack for [GRA-34](https://linear.app/graduate-project-ai-tutor/issue/GRA-34). [GRA-37](https://linear.app/graduate-project-ai-tutor/issue/GRA-37) adds full-submit diagnoses and [GRA-41](https://linear.app/graduate-project-ai-tutor/issue/GRA-41) enforces authored practice hints. [GRA-40](https://linear.app/graduate-project-ai-tutor/issue/GRA-40) connects the existing frontend activities to the lab. Study admission remains separate. GRA-47 has a transactional importer with isolated program verification and a content digest for safe retries. The synthetic PostgreSQL import test passed, including rejection of incorrect mutations. Live private Judge0 validation is pending.
+
 ## Broader product direction (future scope)
 
 The long-term goal is a tutoring platform for multiple subjects, not a school/class-management system. Students choose subjects and learn through paths, lessons, practice activities, and projects, with an AI tutor that helps them reason through challenges and feedback without immediately supplying answers. Shared capabilities may eventually include subject and path catalogs, activity/project definitions, student submissions and practice history, tutor conversations and progressive hints, progress, skill levels, milestone badges, and explainable next-practice recommendations.
