@@ -8,7 +8,7 @@ The project targets a first release in about three months for a two-person team.
 
 ## Decisions and open questions
 
-The first Data Structures and Algorithms course supports C and C++. Published courses and problems are public. V2 follows decision 040 as revised by decision 042. The training data is planned to combine project-created material and external sources; source permissions, privacy, quality, and evaluation splits must be reviewed. General multi-subject activities, Flutter evaluation, skill mastery levels, and badges are future work unless source code proves otherwise. V2 (the practice loop: skill checks, micro-lessons, mistake detection, delayed review, test-out) is approved and planned; [docs/v2-requirements.md](docs/v2-requirements.md) is its single source of truth, and none of it is built until source code proves it. Use "V2" only for that product version. Keep V2 private assessment content (problems, marked tests, patterns, check and lesson answers) out of this public repository. Call the tables from migration 0009 the platform catalog schema, and prefix new V2 tables with `practice_`. Hosting, exact model/provider, compiler versions, course content, and production student-data retention requirements remain open (V2 pilot data is covered by R47 in docs/v2-requirements.md). Do not silently settle these choices or claim integrations work before they are implemented and verified.
+The first Data Structures and Algorithms course supports C and C++. Published courses and problems are public. V2 February delivery follows decision 043. The training data is planned to combine project-created material and external sources; source permissions, privacy, quality, and evaluation splits must be reviewed. General multi-subject activities, Flutter evaluation, skill mastery levels, and badges are future work unless source code proves otherwise. The smaller February practice release is planned; [docs/v2-requirements.md](docs/v2-requirements.md) is its single source of truth, and none of it is built until source code proves it. Use "V2" only for that product version. Keep V2 private assessment content (problems, marked tests, patterns, check and lesson answers) out of this public repository. Call the tables from migration 0009 the platform catalog schema, and prefix new V2 tables with `practice_`. Hosting, exact model/provider, compiler versions, course content, and production student-data retention requirements remain open (V2 pilot data is covered by R47 in docs/v2-requirements.md). Do not silently settle these choices or claim integrations work before they are implemented and verified.
 
 ## Working rules
 
@@ -58,23 +58,9 @@ Follow this workflow in every session for every project task, regardless of size
 - Update the same Linear issue with the change summary, test and review results, outstanding work, and the appropriate status. Verify that both records agree.
 - Mark the task **Done** only after every acceptance criterion is satisfied and verified. Set and confirm **Done** in both records as part of closing the task. Keep incomplete, blocked, unverified, or unsynchronized work open and document what remains.
 
-## V2 decisions (planned)
+## February V2 agreement
 
-Follow [decision 040](docs/040-learning-cycle.md) as revised by [decision 042](docs/042-tutor-roles-and-evaluation.md). Never expose private assignments in public routes, URLs, search or API results. Enforce authorization on the backend. Never put assessment material into AI context or public fixtures.
-
-**Diagnose → Learn → Guided Practice → Independent Assessment → Delayed Review → Adapt.** A valid first lab pass or test-out qualifies the student. Only an unseen, unassisted review verifies independence. Guided practice is dedicated and private. The practice switch preserves existing progress. All changes are planned, with V1 behavior unchanged when disabled.
-
-Each skippable lesson targets 3–5 minutes and 2,500 Thai characters excluding code (soft guidance only). One objective, ≥1 worked example and one retrieval exercise. Split complex topics into ordered lessons. No timer or assessment solutions.
-
-First valid lab acceptance or passed test-out starts configurable 72h default. Keep overdue available. Fixed 48h retry and one 72h provisional follow-up. Use unseen same-skill problems only. Keep original due date for invalid reviews, immediately available if due. Preserve void reasons, attempts and unique links. Wait when exhausted. Invalid qualifying evidence requires a valid replacement pass and fresh interval.
-
-V2 hints are three prepared levels per lab and guided problem, with no model call and no AI quota. Discussion chat uses Gemini. Code help uses the fine-tuned main model (Qwen, Gemma or Llama, chosen by evaluation) on Modal, only after a recorded go decision. Chat shares 10 delivered AI replies per student and problem. Return 429 for an exhausted quota or 503 for unavailable or unreliable output, with no charge or advancement on error. Practice continues.
-
-Evaluate with the advisor-approved plan in decision 042: fine-tune Qwen, Gemma and Llama, choose on validation, then compare base model, Lab Tutor and Lab Tutor without fine-tuning with simulated students on 50 buggy programs. The main metric is the percentage fixed without the AI giving the answer. Owners of tasks are provisional until the team splits the work. The second V2 skill is sorting.
-
-Store student, type, version, accepted and withdrawn timestamps on backend. Current terms, privacy acknowledgement and research consent required for adults in pilot. Withdrawal of any required item stops pilot activity. AI training independent and optional, no training authorized by this change.
-
-Use a provider-independent managed Judge0 CE adapter. Selection awaits owner approval after estimates, live checks and privacy review. Demo time shifts require explicit authorization in demo or test only. Adaptive timing is future work.
+[Decision 043](docs/043-february-v2-agreement.md) governs February. Range Sum is required in C and C++ with prepared hints, optional check and lesson, and safe Submit diagnostics. The dedicated study is C++ only. Code help requires a go decision. Gemini concept chat and the full product learning cycle are outside the required scope. Follow the documented API and study protocol for private tasks and consent. The browser receives no test data, patterns or answer keys.
 
 ## Git workflow
 

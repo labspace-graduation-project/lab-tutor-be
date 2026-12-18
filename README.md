@@ -8,13 +8,9 @@ The long-term direction includes multiple subjects, shared learning and progress
 
 Correctness should be decided by suitable tests or rubrics for the activity, not by an AI model alone. Keep submitted source and hidden tests private, route untrusted code only through an isolated judging service, and keep credentials and model secrets server-side.
 
-## Version 2 (planned)
+## Version 2
 
-V1.0.0 is the released demo. See [V2 decision 040](docs/040-learning-cycle.md) and the [delivery plan](PLAN.md#v2-plan).
-
-**Diagnose → Learn → Guided Practice → Independent Assessment → Delayed Review → Adapt.** A valid first lab pass or test-out qualifies the student. Only an unseen, unassisted review verifies independence. Guided practice is dedicated and private. The practice switch preserves existing progress. All changes are planned, with V1 behavior unchanged when disabled.
-
-V2 uses prepared hints, Gemini for discussion and a fine-tuned main model for code help after its evaluation ([042](docs/042-tutor-roles-and-evaluation.md)). Versioned backend consent gates the adult pilot. Managed Judge0 CE selection is pending. See [trial sizing](docs/judge0-trial.md). The setup and runtime details below describe V1.
+V1.0.0 is the released demo. The [February V2 agreement](docs/043-february-v2-agreement.md) and [delivery plan](PLAN.md#v2-plan) define a Thai Range Sum practice path in C and C++, plus a separate C++ study. Prepared hints are available in both languages. C++ code help requires the release go decision. Gemini concept chat, guided practice, product delayed review and test-out are outside required February scope. The setup and runtime details below describe V1 and the optional practice activity backend.
 
 ## Product scope and implementation status
 
@@ -215,7 +211,7 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
 - **Gemini** requires a server-side key and project quota review before rollout.
-- **Fine-tuned model:** the Qwen3-4B fine-tune runs as a local C++ pilot. In planned V2 a fine-tuned main model (Qwen, Gemma or Llama, chosen by evaluation) answers code questions in the chat after a go decision, Gemini answers discussion questions, and hints are prepared ([042](docs/042-tutor-roles-and-evaluation.md)). Hosting on Modal is chosen and not built. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
+- **Fine-tuned model:** Qwen3-4B has a local V1 C++ pilot. February AI code help is C++ only, uses the model selected by the study, and requires a go decision. See [decision 043](docs/043-february-v2-agreement.md) and the [evaluation plan](docs/evaluation-plan.md). Model-host verification and approval remain pending.
 - **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
 
 ## Tests and checks
