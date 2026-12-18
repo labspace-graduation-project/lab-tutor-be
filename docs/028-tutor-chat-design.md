@@ -107,6 +107,8 @@ From the [Gemini API terms](https://ai.google.dev/gemini-api/terms) and [pricing
 
 ## Outcome / Next steps
 
+V1 redaction is applied to student text and visible feedback before dispatch. It preserves source-code numeric literals and does not rewrite published problem content. Basic redaction cannot establish provider privacy or V2 readiness.
+
 Approved on 2026-12-13. Before real students use it, check the free limits for the project in AI Studio.
 
 Saved chats follow the retention policy in [018](018-first-release-agreements.md). After approval: implementation plan, backend, then website.

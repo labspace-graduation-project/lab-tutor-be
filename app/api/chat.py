@@ -68,24 +68,29 @@ def history(problem_id: CatalogId, user: CurrentUser, db: Database, settings: Au
     return {"messages": messages, "quota_remaining": remaining(db, user.id, problem_id)}
 
 
-def context(db, uid, problem, q):
+def context(db, uid, problem, q, display_name):
     data = {field: problem[field] for field in ("statement", "constraints", "visible_examples")}
-    data.update(language=q.language, source_code=q.source_code)
+    data.update(language=q.language, source_code=redact(q.source_code, display_name) if q.source_code else None)
     if q.attempt_id and q.source_code:
         rows = judging.tutor_visible_feedback(db, q.attempt_id, uid, problem["id"], q.source_code, q.language)
         data["feedback"] = public_feedback(rows)
+        for example in data["feedback"]:
+            if "stdout_excerpt" in example:
+                example["stdout_excerpt"] = redact(example["stdout_excerpt"], display_name)
         for row in rows:
             if (isinstance(row, dict) and row.get("status") == "compile_error"
                     and isinstance(row.get("compile_output"), str)):
-                data["compile_output"] = row["compile_output"][:1000]
+                data["compile_output"] = redact(row["compile_output"][:1000], display_name)
                 break
     return INSTRUCTIONS + "\n" + json.dumps(data, ensure_ascii=False)
 
 
-def redact(value, name):
-    value = re.sub(r"[\w.+-]+@[\w.-]+|\b\d{9,13}\b", "[redacted]", value)
+def redact(value: str, name: str | None, *, free_text: bool = False) -> str:
+    value = re.sub(r"[\w.+-]+@[\w.-]+", "[redacted]", value)
+    if free_text:
+        value = re.sub(r"\b\d{9,13}\b", "[redacted]", value)
     if name and len(name.strip()) >= 2:
-        value = re.sub(re.escape(name.strip()), "[redacted]", value, flags=re.I)
+        value = re.sub(rf"(?<!\w){re.escape(name.strip())}(?!\w)", "[redacted]", value, flags=re.I)
     return value
 
 
@@ -107,8 +112,8 @@ def ask(problem_id: CatalogId, user: CurrentUser, db: Database, settings: AuthSe
         tutor.next_quota_slot(db, uid, pid)
         chat.begin_call(db, uid, sid, key, question.message)
         turns = chat.recent_pairs(db, sid) + [("student", question.message)]
-        system = redact(context(db, uid, problem, question), user.display_name)
-        turns = [(role, redact(value, user.display_name)) for role, value in turns]
+        system = context(db, uid, problem, question, user.display_name)
+        turns = [(role, redact(value, user.display_name, free_text=True)) for role, value in turns]
         db.commit()
 
         reply = gemini.generate_reply(system, turns, api_key=settings.gemini_api_key.get_secret_value(),
