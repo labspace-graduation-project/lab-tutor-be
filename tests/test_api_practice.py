@@ -53,7 +53,11 @@ def test_authored_hints_ignore_pilot_and_preserve_quota(client, db, problem_id, 
         for _ in range(2):
             result = client.post(url, cookies=cookies, json=body)
             assert result.json() == {"level": level, "problem_id": problem_id, "hint": f"Hint {level}", "source": "authored"}
-    assert len(client.get(url, cookies=cookies).json()) == 3
+    db.execute(text("UPDATE problem_hints SET hint = 'Revised' WHERE problem_id = :pid"), {"pid": problem_id})
+    db.commit()
+    history = client.get(url, cookies=cookies).json()
+    assert [hint["hint"] for hint in history] == ["Hint 1", "Hint 2", "Hint 3"]
+    assert client.post(url, cookies=cookies, json=body).json() == history[-1]
     assert db.scalar(text("SELECT count(*) FROM hint_requests")) == 3
     assert last_slot(db, db.scalar(text("SELECT id FROM users")), problem_id) is None
 

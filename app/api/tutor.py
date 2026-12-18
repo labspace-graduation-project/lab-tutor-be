@@ -100,7 +100,7 @@ def hint_history(problem_id: CatalogId, user: CurrentUser, db: Database, respons
     for row in rows:
         level = row.level
         if settings.practice_loop:
-            hint = tutor.authored_hint(db, problem_id, level)
+            hint = row.reply if row.reply_source == "authored" else tutor.authored_hint(db, problem_id, level)
             if hint:
                 hints.append(HintResponse(problem_id=problem_id, level=level, hint=hint, source="authored"))
             continue
@@ -143,7 +143,7 @@ def request_hint(
         try:
             _, saved_hint, saved_source = tutor.record_request(
                 db, user.id, problem_id, selection.level,
-                request_id=selection.request_id, reply=hint, reply_source="authored",
+                request_id=selection.request_id or uuid4(), reply=hint, reply_source="authored",
             )
             if saved_source != "authored":
                 raise tutor.RequestKeyConflict

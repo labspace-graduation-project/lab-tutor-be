@@ -113,7 +113,7 @@ In Progress on feature/range-sum-practice. [GRA-47](https://linear.app/graduate-
 
 GRA-34 has a local private Thai pack with two checks, one worked lesson, two distinct marked probes and C/C++ verification programs. Structure and pattern separation passed. Human review and approved isolated execution remain pending. GRA-37 classifies marked cases inside Submit and saves evidence with the verdict. The API returns only detected labels and lesson availability to the owner. The judging and diagnosis suites passed 25 tests. Study-specific disclosure remains gated on the separate study lifecycle.
 
-GRA-41 uses only authored hint text in practice, including history, and keeps the Qwen pilot disabled there. The hint, quota and practice suite passed 22 tests. Dedicated study access remains pending. Full regression on disposable PostgreSQL 18 passed 153 tests with nine opt-in live Judge0 skips. [Frontend PR #36](https://github.com/labspace-graduation-project/lab-tutor-fe/pull/36) passed typecheck, lint and build. Live content and browser acceptance remain pending.
+GRA-41 uses only authored hint text in practice, preserves the delivered wording in history and retries, and keeps the Qwen pilot disabled there. The hint, quota and practice suite passed 22 tests. Dedicated study access remains pending. Full regression on disposable PostgreSQL 18 passed 153 tests with nine opt-in live Judge0 skips. [Frontend PR #36](https://github.com/labspace-graduation-project/lab-tutor-fe/pull/36) passed typecheck, lint and build. Edge passed the 320 px keyboard, check retry, lesson completion, skip and capability tests with synthetic API responses. Live acceptance with reviewed private content remains pending.
 
 ## Broader product direction (future scope)
 
