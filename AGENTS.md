@@ -24,6 +24,18 @@ The first Data Structures and Algorithms course supports C and C++. Published co
 - Before using external fine-tuning data, verify the source, usage rights, privacy constraints, quality, and evaluation split. Do not train on student submissions without an approved data policy.
 - Run the project's configured tests and lint before opening a pull request. Add tests when the user asks or the repository requires them. State which checks are unavailable and identify any new checks.
 
+## Engineering principles
+
+- **Keep It Simple (KISS):** Prefer the most straightforward solution that meets the requirements.
+- **Don't Repeat Yourself (DRY):** Reuse shared behavior when it has the same purpose and contract.
+- **You Aren't Gonna Need It (YAGNI):** Implement the requirements in scope.
+- **Maintainability first:** Make code easy to understand, modify, test and debug.
+- **Minimal complexity:** Add abstractions, dependencies, classes and layers only when they clearly simplify current work.
+- **Continuous improvement:** Review each completed change and refactor when a demonstrably better solution exists.
+- **Readability over brevity:** Use shorter code only when it remains clear, correct and maintainable.
+- **Controlled refactoring:** Keep improvements relevant to the task and preserve existing contracts.
+- **Evidence-based completion:** Verify each acceptance criterion and record the evidence before marking a task Done.
+
 ## Mandatory task tracking
 
 Follow this workflow in every session for every project task, regardless of size. It covers frontend, backend, AI model, database, documentation, and bug-fix work.

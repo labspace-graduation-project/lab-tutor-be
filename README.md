@@ -33,6 +33,10 @@ The backend contains PostgreSQL-backed course and problem browsing, Google sign-
 
 Every project task starts with a review of [PLAN.md](PLAN.md) and Linear. Reuse the matching issue or create one after checking for duplicates, then set it to **In Progress** and record the status in the plan before implementation. The [Definition of Done](AGENTS.md#definition-of-done) requires relevant tests, code review, and synchronized results in both records. Keep the task open until all acceptance criteria are verified.
 
+Review each completed task against its acceptance criteria before moving on. Use the [engineering principles](AGENTS.md#engineering-principles) to simplify the change, rerun relevant checks after refactoring, and record the results in the plan and Linear.
+
+See [prepared hint authoring](docs/prepared-hints.md) for the three levels and no-answer rules.
+
 ## Local setup
 
 Use Python 3.12 or newer. From the repository root in PowerShell, run:
