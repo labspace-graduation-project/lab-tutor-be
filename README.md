@@ -77,9 +77,15 @@ Both list routes accept `limit` (default 25, maximum 100) and `offset` (default 
 
 To load the [first five Thai-language Arrays problems](docs/006-first-five-array-problems.md), activate the virtual environment and run `python -m app.seed_first_lab` after applying migrations. The command uses a direct local database connection. It publishes the Data Structures and Algorithms course and all five problems in the agreed order. Each problem includes C and C++ starters, two visible examples, four development cases including the large case, and three authored hints. Rerun the command on an existing local database to add missing problems and preserve the original IDs and content. The starter format is a full program that reads standard input and writes the required answers to standard output. Review the wording, cases, and starter code before using this content for release. The public catalog reads the platform v2 tables, which the seed command fills. If you add problems to the legacy tables by hand, run `SELECT platform_import_missing_dsa_catalog();` afterward or they will not appear in the public catalog. See [the first-release decisions](docs/023-first-release-decisions.md).
 
+## Optional practice activities
+
+Set `PRACTICE_LOOP=true` after applying the migrations and loading reviewed practice content. The flag defaults to false and is exposed as `practice` in tutor capabilities. A published lab can be discovered through `GET /api/v1/courses/{course_id}/skills`. Signed-in students can read checks and lessons and submit answers through the [V2 activity contract](docs/v2-api.md#skill-check). The API stores the first check answer per item and safely replays an identical request.
+
+Migration 0014 adds request receipts for replay and per-activity rate limiting. It loads no content. The regular practice activities use the existing public lab publication rule.
+
 ## Database schema and record timestamps
 
-The current Alembic head includes [0013 practice storage](docs/041-practice-storage.md). It requires PostgreSQL 15 or newer for NULLS NOT DISTINCT. The migration creates empty tables without enabling V2 routes or importing student activity. Disabling practice must preserve these records. Downgrading to 0012 drops the practice tables and their data.
+The baseline includes [0013 practice storage](docs/041-practice-storage.md). It requires PostgreSQL 15 or newer for NULLS NOT DISTINCT. The migration creates empty tables without enabling V2 routes or importing student activity. Disabling practice must preserve these records. Downgrading to 0012 drops the practice tables and their data.
 
 The [proposed database schema and DBML](docs/001-database-schema.md) describe the target design. Alembic revision `0005_record_timestamps` gives current application tables a timezone-aware `created_at` and adds `updated_at` to courses, topics, problems, visible examples, hidden tests, users, and judging attempts. PostgreSQL refreshes `updated_at` when those rows are updated and preserves their original `created_at`. Existing rows without a recorded creation time use the migration time. The revision also enforces allowed judging statuses and the bounds on hidden-test totals and passes.
 

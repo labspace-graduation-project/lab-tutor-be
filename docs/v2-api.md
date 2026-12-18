@@ -1,6 +1,6 @@
 # Lab Tutor V2 API contract
 
-- Status: **Planned.** None of these endpoints or fields exist yet. The V1 contract that exists is in [README.md](../README.md).
+- Status: **Partially implemented.** Public skill discovery, regular-practice checks and lessons, and the practice capability flag exist. Other V2 endpoints and fields remain planned. The V1 contract is in [README.md](../README.md).
 - Rules: [v2-requirements.md](v2-requirements.md) (rule numbers R1–R48, details P1–P8).
 - Tables: [practice-schema.dbml](practice-schema.dbml).
 
@@ -126,6 +126,8 @@ Prepared hints, as in V1 (decision 042). No model call.
 
 ### Skill check
 
+The regular-practice check and lesson endpoints are implemented behind `PRACTICE_LOOP`. They require a published lab for the skill, and require sign-in and an allowed origin for answers. This February slice does not write broader skill-status or evidence events.
+
 `GET /skills/{skill_id}/check`
 
 ```json
@@ -152,7 +154,7 @@ Without `mistake` return the general series. Return lessons by position, each wi
 
 `POST /skills/{skill_id}/lesson/complete`
 
-Request: `{"lesson_id": 2, "exercise_answer": "4", "request_id": "uuid"}`. Response: `{"correct": true, "explanation": "…"}`. A lesson is not help (R20).
+Request: `{"lesson_id": 2, "exercise_answer": "4", "request_id": "uuid"}`. Response: `{"correct": true, "explanation": "…"}`. A lesson is not help (R20). The February activity API compares exercise answers with the same whitespace normalization as skill checks.
 
 ### Mistake profile
 

@@ -56,7 +56,11 @@ async def read_hint_selection(request: Request) -> HintSelection:
 
 @router.get("/tutor/capabilities")
 def tutor_capabilities(settings: AuthSettings) -> dict[str, bool]:
-    return {"qwen_cpp_pilot": settings.qwen_cpp_pilot, "chat": settings.tutor_chat}
+    return {
+        "qwen_cpp_pilot": settings.qwen_cpp_pilot,
+        "chat": settings.tutor_chat,
+        "practice": settings.practice_loop,
+    }
 
 
 def public_feedback(rows: list[dict]) -> list[dict]:
