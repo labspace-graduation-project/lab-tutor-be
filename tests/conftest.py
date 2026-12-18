@@ -23,6 +23,7 @@ os.environ.update(
     EMBEDDED_WORKER="false",
     TUTOR_CHAT="false",
     QWEN_CPP_PILOT="false",
+    PRACTICE_LOOP="false",
     GOOGLE_CLIENT_ID="test-client",
     SMTP_HOST="smtp.invalid",
     SMTP_FROM="noreply@example.com",

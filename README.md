@@ -8,13 +8,9 @@ The long-term direction includes multiple subjects, shared learning and progress
 
 Correctness should be decided by suitable tests or rubrics for the activity, not by an AI model alone. Keep submitted source and hidden tests private, route untrusted code only through an isolated judging service, and keep credentials and model secrets server-side.
 
-## Version 2 (planned)
+## Version 2
 
-V1.0.0 is the released demo. See [V2 decision 040](docs/040-learning-cycle.md) and the [delivery plan](PLAN.md#v2-plan).
-
-**Diagnose → Learn → Guided Practice → Independent Assessment → Delayed Review → Adapt.** A valid first lab pass or test-out qualifies the student. Only an unseen, unassisted review verifies independence. Guided practice is dedicated and private. The practice switch preserves existing progress. All changes are planned, with V1 behavior unchanged when disabled.
-
-V2 uses prepared hints, Gemini for discussion and a fine-tuned main model for code help after its evaluation ([042](docs/042-tutor-roles-and-evaluation.md)). Versioned backend consent gates the adult pilot. Managed Judge0 CE selection is pending. See [trial sizing](docs/judge0-trial.md). The setup and runtime details below describe V1.
+V1.0.0 is the released demo. The [February V2 agreement](docs/043-february-v2-agreement.md) and [delivery plan](PLAN.md#v2-plan) define a Thai Range Sum practice path in C and C++, plus a separate C++ study. Prepared hints are available in both languages. C++ code help requires the release go decision. Gemini concept chat, guided practice, product delayed review and test-out are outside required February scope. The setup and runtime details below describe V1 and the optional practice activity backend.
 
 ## Product scope and implementation status
 
@@ -32,6 +28,12 @@ The backend contains PostgreSQL-backed course and problem browsing, Google sign-
 ## Task tracking for contributors
 
 Every project task starts with a review of [PLAN.md](PLAN.md) and Linear. Reuse the matching issue or create one after checking for duplicates, then set it to **In Progress** and record the status in the plan before implementation. The [Definition of Done](AGENTS.md#definition-of-done) requires relevant tests, code review, and synchronized results in both records. Keep the task open until all acceptance criteria are verified.
+
+Review each completed task against its acceptance criteria before moving on. Use the [engineering principles](AGENTS.md#engineering-principles) to simplify the change, rerun relevant checks after refactoring, and record the results in the plan and Linear.
+
+See [prepared hint authoring](docs/prepared-hints.md) for the three levels and no-answer rules.
+
+The URMF team can plan an offline development workload with `python -m scripts.plan_urmf_rehearsal <manifest.json>`. See the [rehearsal manifest](docs/urmf-rehearsal.md).
 
 ## Local setup
 
@@ -73,9 +75,15 @@ Both list routes accept `limit` (default 25, maximum 100) and `offset` (default 
 
 To load the [first five Thai-language Arrays problems](docs/006-first-five-array-problems.md), activate the virtual environment and run `python -m app.seed_first_lab` after applying migrations. The command uses a direct local database connection. It publishes the Data Structures and Algorithms course and all five problems in the agreed order. Each problem includes C and C++ starters, two visible examples, four development cases including the large case, and three authored hints. Rerun the command on an existing local database to add missing problems and preserve the original IDs and content. The starter format is a full program that reads standard input and writes the required answers to standard output. Review the wording, cases, and starter code before using this content for release. The public catalog reads the platform v2 tables, which the seed command fills. If you add problems to the legacy tables by hand, run `SELECT platform_import_missing_dsa_catalog();` afterward or they will not appear in the public catalog. See [the first-release decisions](docs/023-first-release-decisions.md).
 
+## Optional practice activities
+
+Set `PRACTICE_LOOP=true` after applying the migrations and loading reviewed practice content. The flag defaults to false and is exposed as `practice` in tutor capabilities. A published lab can be discovered through `GET /api/v1/courses/{course_id}/skills`. Signed-in students can read checks and lessons and submit answers through the [V2 activity contract](docs/v2-api.md#skill-check). The API stores the first check answer per item and safely replays an identical request.
+
+Migration 0014 adds request receipts for replay and per-activity rate limiting. It loads no content. The regular practice activities use the existing public lab publication rule.
+
 ## Database schema and record timestamps
 
-The current Alembic head includes [0013 practice storage](docs/041-practice-storage.md). It requires PostgreSQL 15 or newer for NULLS NOT DISTINCT. The migration creates empty tables without enabling V2 routes or importing student activity. Disabling practice must preserve these records. Downgrading to 0012 drops the practice tables and their data.
+The baseline includes [0013 practice storage](docs/041-practice-storage.md). It requires PostgreSQL 15 or newer for NULLS NOT DISTINCT. The migration creates empty tables without enabling V2 routes or importing student activity. Disabling practice must preserve these records. Downgrading to 0012 drops the practice tables and their data.
 
 The [proposed database schema and DBML](docs/001-database-schema.md) describe the target design. Alembic revision `0005_record_timestamps` gives current application tables a timezone-aware `created_at` and adds `updated_at` to courses, topics, problems, visible examples, hidden tests, users, and judging attempts. PostgreSQL refreshes `updated_at` when those rows are updated and preserves their original `created_at`. Existing rows without a recorded creation time use the migration time. The revision also enforces allowed judging statuses and the bounds on hidden-test totals and passes.
 
@@ -203,7 +211,7 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 - **PostgreSQL:** configure a dedicated database and apply versioned migrations. Keep database credentials private and use encrypted connections in production.
 - **Gemini** requires a server-side key and project quota review before rollout.
-- **Fine-tuned model:** the Qwen3-4B fine-tune runs as a local C++ pilot. In planned V2 a fine-tuned main model (Qwen, Gemma or Llama, chosen by evaluation) answers code questions in the chat after a go decision, Gemini answers discussion questions, and hints are prepared ([042](docs/042-tutor-roles-and-evaluation.md)). Hosting on Modal is chosen and not built. The planned dataset combines project-created material and approved external sources. Do not configure a fake endpoint or claim a model/data pipeline is integrated. Confirm rights, privacy, quality, evaluation, and deadline feasibility before using external data or relying on a fine-tuned model for release.
+- **Fine-tuned model:** Qwen3-4B has a local V1 C++ pilot. February AI code help is C++ only, uses the model selected by the study, and requires a go decision. See [decision 043](docs/043-february-v2-agreement.md) and the [evaluation plan](docs/evaluation-plan.md). Model-host verification and approval remain pending.
 - **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
 
 ## Tests and checks

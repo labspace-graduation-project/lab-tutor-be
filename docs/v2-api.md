@@ -1,8 +1,16 @@
 # Lab Tutor V2 API contract
 
-- Status: **Planned.** None of these endpoints or fields exist yet. The V1 contract that exists is in [README.md](../README.md).
 - Rules: [v2-requirements.md](v2-requirements.md) (rule numbers R1–R48, details P1–P8).
 - Tables: [practice-schema.dbml](practice-schema.dbml).
+
+## February contract scope
+
+Status: **Partially implemented.** Public skill discovery and regular-practice checks and lessons are available behind the default-off `PRACTICE_LOOP` flag. The V1 routes that exist remain described in [README.md](../README.md). [Decision 043](043-february-v2-agreement.md) controls this release. The broader practice-loop contract below preserves designs for deferred features.
+
+- Regular practice uses the existing lab, Run, Submit and Progress routes, plus the planned skill check, lesson and safe Submit diagnostics. Prepared hints use the planned authored hint contract. The optional check and lesson must not gate direct access to the editor.
+- In February advertise only approved C++ in `code_help_languages`. C gets the same regular practice features without AI code help. Gemini concept chat is outside required scope and is disabled throughout the study. V1 capability fields remain V1-specific.
+- Consent management is in scope for the pilot. The backend must gate private study admission, attempts and provider dispatch, including queued work, and suppress results returned after consent becomes invalid. Outdated consent may be refreshed. Explicit withdrawal bars rejoining the same pilot.
+- The dedicated study route and schema design is pending. It must express owned private tasks, initial and follow-up sessions, server-authoritative close times and windows, pending judging, quota-free provider errors, missed and interrupted outcomes, and distinct help permissions. Reuse the judge and workspace without exposing study problems through the public catalog or deferring to the product review and test-out routes. See the [study protocol](evaluation-plan.md#human-pilot).
 
 ## Conventions (same as V1)
 
@@ -40,7 +48,7 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 
 | Endpoint | Change |
 | --- | --- |
-| `GET /tutor/capabilities` | Adds `practice` and `code_help_languages`. The array contains only `c` or `cpp` values with a recorded go decision (R45). Empty disables code help. Prepared hints need no capability flag (decision 042). |
+| `GET /tutor/capabilities` | Adds `practice` and `code_help_languages`. For February the array is empty or contains only `cpp` after a recorded go decision (R45). Empty disables code help. Prepared hints need no capability flag (decision 042). |
 | `GET /submissions/{id}` | Adds `diagnostics` (below). `hidden_summary` counts marked tests like any hidden test |
 | `GET /me/submissions` | Adds `"practice_only": bool`. Such problems have no public page |
 | `POST /runs`, `POST /submissions` | Admit unpublished problems as above |
@@ -126,6 +134,8 @@ Prepared hints, as in V1 (decision 042). No model call.
 
 ### Skill check
 
+The regular-practice activity routes require a published lab for the skill. The February slice does not write broader skill-status or evidence events.
+
 `GET /skills/{skill_id}/check`
 
 ```json
@@ -152,7 +162,7 @@ Without `mistake` return the general series. Return lessons by position, each wi
 
 `POST /skills/{skill_id}/lesson/complete`
 
-Request: `{"lesson_id": 2, "exercise_answer": "4", "request_id": "uuid"}`. Response: `{"correct": true, "explanation": "…"}`. A lesson is not help (R20).
+Request: `{"lesson_id": 2, "exercise_answer": "4", "request_id": "uuid"}`. Response: `{"correct": true, "explanation": "…"}`. A lesson is not help (R20). The February activity API compares exercise answers with the same whitespace normalization as skill checks.
 
 ### Mistake profile
 

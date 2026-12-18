@@ -1,5 +1,7 @@
 # Lab Tutor architecture, data and main screens
 
+February delivery follows [decision 043](043-february-v2-agreement.md). The regular Range Sum lab reuses V1 components. The C++ study needs separate private task admission and session state over the same judge. The broader product flow below is historical design for deferred work. See the [study protocol](evaluation-plan.md).
+
 Status on 2026-12-14. "Built" is on `develop`. "Planned" does not exist yet. Scope: V1.0.0 (DSA labs in C and C++), released as a demo on 2026-12-13, and the planned V2 practice loop at the end of this page. A copy is in [Linear](https://linear.app/graduate-project-ai-tutor/document/lab-tutor-architecture-data-and-main-screens-3d7f40627938). Table details are in [001](001-database-schema.md) and [platform-schema-v2.dbml](platform-schema-v2.dbml).
 
 ## System
@@ -103,7 +105,9 @@ Problem page:
 
 On a phone the two columns stack.
 
-## V2 practice loop (planned)
+## V2 practice loop
+
+The regular-practice backend serves published skill discovery, optional checks and ordered lessons behind the default-off practice flag. Study admission, private content deployment and misconception integration are still separate work.
 
 Nothing in this section is built. Rules: [v2-requirements.md](v2-requirements.md). API: [v2-api.md](v2-api.md). Tables: [practice-schema.dbml](practice-schema.dbml).
 
@@ -140,7 +144,7 @@ flowchart LR
 
 ### Decision 040, as revised by 042
 
-**Diagnose → Learn → Guided Practice → Independent Assessment → Delayed Review → Adapt.** A valid first lab pass or test-out qualifies the student. Only an unseen, unassisted review verifies independence. Guided practice is dedicated and private. The practice switch preserves existing progress. All changes are planned, with V1 behavior unchanged when disabled.
+**Diagnose → Learn → Guided Practice → Independent Assessment → Delayed Review → Adapt.** A valid first lab pass or test-out qualifies the student. Only an unseen, unassisted review verifies independence. Guided practice is dedicated and private. The practice switch preserves existing progress. The remaining full-cycle changes are planned. The flag defaults off for existing deployments.
 
 Each skippable lesson targets 3–5 minutes and 2,500 Thai characters excluding code (soft guidance only). One objective, ≥1 worked example and one retrieval exercise. Split complex topics into ordered lessons. No timer or assessment solutions.
 

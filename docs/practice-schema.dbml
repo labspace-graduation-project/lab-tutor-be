@@ -1,3 +1,7 @@
+// February scope follows decision 043 and docs/041-practice-storage.md.
+// This diagram describes existing practice storage and broader design.
+// Dedicated study lifecycle storage is pending design.
+
 // Lab Tutor V2 practice tables. Status: PLANNED. Migration 0013_practice adds them (GRA-33); nothing reads them yet.
 // Rules: docs/v2-requirements.md. API: docs/v2-api.md.
 // These tables extend the V1 tables that judging, hints and progress use today.
@@ -347,6 +351,22 @@ Table practice_skill_events {
   Note: 'Append-only evidence history (R21).'
 }
 
+Table practice_activity_requests {
+  user_id integer [not null]
+  request_id uuid [not null]
+  activity varchar(6) [not null]
+  body_digest varchar(64) [not null]
+  result jsonb [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, request_id) [pk]
+    (user_id, activity, created_at) [name: 'ix_practice_activity_rate']
+  }
+  Note: 'Migration 0014. Student-scoped receipt for check and lesson replay and rate limits.'
+}
+
+Ref: practice_activity_requests.user_id > users.id [delete: cascade]
 Ref: practice_skills.course_id > courses.id
 Ref: practice_skill_problems.skill_id > practice_skills.id [delete: cascade]
 Ref: practice_skill_problems.problem_id > problems.id

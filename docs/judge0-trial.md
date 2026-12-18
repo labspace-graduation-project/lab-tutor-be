@@ -1,5 +1,7 @@
 # Managed Judge0 CE trial sizing
 
+February planning uses 5?15 adult pilot participants and a separate synthetic workload of 1,800 A/B/C sessions and up to 9,000 scored submissions. Prior estimates with 10?20 students describe the earlier plan. Rehearse current workload and provider limits on development cases before using held-out data. See [the protocol](evaluation-plan.md).
+
 Research snapshot 2026-12-14 · GRA-5 and GRA-48 · **No supplier selected or approved.** These are public offers, not measured service guarantees. Recheck checkout prices, taxes and terms before approval.
 
 ## Estimate before purchase
