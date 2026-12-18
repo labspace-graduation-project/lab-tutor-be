@@ -36,6 +36,32 @@ def practice_data(db, problem_id, monkeypatch):
     return course_id, skill, items, lesson
 
 
+def test_authored_hints_ignore_pilot_and_preserve_quota(client, db, problem_id, make_user, practice_data, monkeypatch):
+    from app.models.tutor import ProblemHint
+    from app.repositories.tutor import last_slot
+
+    monkeypatch.setattr(get_settings(), "qwen_cpp_pilot", True)
+    cookies = {"lab_tutor_session": make_user("learner")}
+    for level in range(1, 4):
+        db.add(ProblemHint(problem_id=problem_id, level=level, hint=f"Hint {level}"))
+    db.commit()
+    url = f"/api/v1/problems/{problem_id}/hints"
+    assert client.get("/api/v1/tutor/capabilities").json()["qwen_cpp_pilot"] is False
+    assert client.post(url, cookies=cookies, json={"level": 2, "language": "c"}).status_code == 409
+    for level, language in enumerate(["c", "cpp", "c"], 1):
+        body = {"level": level, "language": language, "request_id": str(uuid4())}
+        for _ in range(2):
+            result = client.post(url, cookies=cookies, json=body)
+            assert result.json() == {"level": level, "problem_id": problem_id, "hint": f"Hint {level}", "source": "authored"}
+    db.execute(text("UPDATE problem_hints SET hint = 'Revised' WHERE problem_id = :pid"), {"pid": problem_id})
+    db.commit()
+    history = client.get(url, cookies=cookies).json()
+    assert [hint["hint"] for hint in history] == ["Hint 1", "Hint 2", "Hint 3"]
+    assert client.post(url, cookies=cookies, json=body).json() == history[-1]
+    assert db.scalar(text("SELECT count(*) FROM hint_requests")) == 3
+    assert last_slot(db, db.scalar(text("SELECT id FROM users")), problem_id) is None
+
+
 def test_practice_off_by_default(client):
     assert client.get("/api/v1/tutor/capabilities").json()["practice"] is False
     assert client.get("/api/v1/courses/1/skills").status_code == 404

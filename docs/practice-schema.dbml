@@ -68,6 +68,7 @@ Table practice_skills {
   id integer [pk, increment]
   course_id integer [not null]
   slug varchar(60) [not null]
+  content_digest varchar(64)
   name varchar(120) [not null, note: 'Thai']
   position integer [not null]
   created_at timestamptz [not null, default: `now()`]

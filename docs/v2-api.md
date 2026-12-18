@@ -58,8 +58,10 @@ The worker judges a queued attempt that was admitted this way, even if the asses
 
 ### `diagnostics` on an attempt
 
+Regular practice implements detected labels on owner polling when the practice flag is enabled. The `lesson_available` field indicates whether the matching lesson exists. Run has no diagnoses. Study-specific suppression requires the dedicated study lifecycle.
+
 ```json
-{"diagnostics": [{"skill_id": 1, "code": "right_end_excluded", "label": "นับไม่ถึงตำแหน่ง r"}]}
+{"diagnostics": [{"skill_id": 1, "code": "right_end_excluded", "lesson_available": true, "label": "นับไม่ถึงตำแหน่ง r"}]}
 ```
 
 - Lists only misconceptions with a **Detected** result (R9), in authored priority order, so the first is the current one (R12). Empty when there is none. The other results are stored but not returned.

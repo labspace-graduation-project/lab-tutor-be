@@ -53,11 +53,12 @@ def execute(judge: Judge0, work: Work) -> Outcome:
             return Outcome("judging_error", [])
         visible = [tuple(row) for row in judging.load_visible_cases(db, work.problem_id)]
         hidden = []
+        patterns = {}
         if work.kind == "submission":
-            hidden = [tuple(row) for row in judging.load_hidden_cases(db, work.problem_id)]
+            hidden, patterns = judging.marked_cases(db, work.problem_id, get_settings().practice_loop)
             if not hidden:
                 return Outcome("judging_error", [])
-    return judge_cases(judge, work.language, work.source, visible, hidden)
+    return judge_cases(judge, work.language, work.source, visible, hidden, patterns=patterns)
 
 
 wake = Event()
@@ -89,7 +90,7 @@ def main(stop: Event | None = None) -> None:
                 with Session(get_engine()) as db, db.begin():
                     judging.finish_attempt(
                         db, work.id, result.status, result.visible_results,
-                        result.hidden_total, result.hidden_passed,
+                        result.hidden_total, result.hidden_passed, result.diagnoses,
                     )
             except SQLAlchemyError:
                 logger.warning("Judging worker database operation failed")
