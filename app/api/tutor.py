@@ -57,7 +57,7 @@ async def read_hint_selection(request: Request) -> HintSelection:
 @router.get("/tutor/capabilities")
 def tutor_capabilities(settings: AuthSettings) -> dict[str, bool]:
     return {
-        "qwen_cpp_pilot": settings.qwen_cpp_pilot,
+        "qwen_cpp_pilot": settings.qwen_cpp_pilot and not settings.practice_loop,
         "chat": settings.tutor_chat,
         "practice": settings.practice_loop,
     }
@@ -91,14 +91,19 @@ def prepared_hint(db: Database, problem_id: int, level: int) -> tuple[str, str]:
 
 
 @router.get("/problems/{problem_id}/hints", response_model_exclude_none=True)
-def hint_history(problem_id: CatalogId, user: CurrentUser, db: Database, response: Response) -> list[HintResponse]:
+def hint_history(problem_id: CatalogId, user: CurrentUser, db: Database, response: Response, settings: AuthSettings) -> list[HintResponse]:
     if catalog.get_problem(db, problem_id) is None:
         raise HTTPException(status_code=404, detail="Problem not found")
     rows = tutor.history(db, user.id, problem_id)
-    remaining = tutor.quota_left(tutor.last_slot(db, user.id, problem_id))
+    remaining = None if settings.practice_loop else tutor.quota_left(tutor.last_slot(db, user.id, problem_id))
     hints = []
     for row in rows:
         level = row.level
+        if settings.practice_loop:
+            hint = tutor.authored_hint(db, problem_id, level)
+            if hint:
+                hints.append(HintResponse(problem_id=problem_id, level=level, hint=hint, source="authored"))
+            continue
         hint, source = (row.reply, row.reply_source) if row.reply else prepared_hint(db, problem_id, level)
         hints.append(HintResponse(
             problem_id=problem_id, level=level, hint=hint, source=source, quota_remaining=remaining,
@@ -127,6 +132,29 @@ def request_hint(
     result = catalog.get_problem(db, problem_id)
     if result is None:
         raise HTTPException(status_code=404, detail="Problem not found")
+    if settings.practice_loop:
+        if selection.language is None or selection.source_code is not None or selection.attempt_id is not None:
+            raise HTTPException(422, "Choose a language and level without editor context")
+        hint = tutor.authored_hint(db, problem_id, selection.level)
+        if not hint:
+            raise HTTPException(404, "Prepared hint unavailable")
+        if selection.level > tutor.highest_level(db, user.id, problem_id) + 1:
+            raise HTTPException(409, "Request hint levels in order")
+        try:
+            _, saved_hint, saved_source = tutor.record_request(
+                db, user.id, problem_id, selection.level,
+                request_id=selection.request_id, reply=hint, reply_source="authored",
+            )
+            if saved_source != "authored":
+                raise tutor.RequestKeyConflict
+            hint = saved_hint
+        except tutor.RequestKeyConflict:
+            raise HTTPException(409, "Request ID already used") from None
+        except tutor.HintLimitExceeded:
+            raise HTTPException(429, "Hint request limit reached", headers={"Retry-After": "60"}) from None
+        db.commit()
+        response.headers["Cache-Control"] = "no-store"
+        return HintResponse(problem_id=problem_id, level=selection.level, hint=hint, source="authored")
     if settings.qwen_cpp_pilot and selection.language is None:
         raise HTTPException(status_code=422, detail="Select C or C++ for a hint")
 

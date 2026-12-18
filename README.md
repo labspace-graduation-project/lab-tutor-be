@@ -81,7 +81,7 @@ Apply migration 0015 and seed the existing Arrays lab. With an approved private 
 
 ## Optional practice activities
 
-Set `PRACTICE_LOOP=true` after applying the migrations and loading reviewed practice content. The flag defaults to false and is exposed as `practice` in tutor capabilities. A published lab can be discovered through `GET /api/v1/courses/{course_id}/skills`. Signed-in students can read checks and lessons and submit answers through the [V2 activity contract](docs/v2-api.md#skill-check). The API stores the first check answer per item and safely replays an identical request.
+Set `PRACTICE_LOOP=true` after applying the migrations and loading reviewed practice content. The flag defaults to false and is exposed as `practice` in tutor capabilities. A published lab can be discovered through `GET /api/v1/courses/{course_id}/skills`. Signed-in students can read checks and lessons and submit answers through the [V2 activity contract](docs/v2-api.md#skill-check). The API stores the first check answer per item and safely replays an identical request. While enabled, hints require a language and level and use only authored text. Full submissions classify marked cases and expose only safe detected labels and lesson availability. Runs never execute marked cases.
 
 Migration 0014 adds request receipts for replay and per-activity rate limiting. It loads no content. The regular practice activities use the existing public lab publication rule.
 
