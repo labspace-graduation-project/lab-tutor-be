@@ -37,6 +37,8 @@ Review each completed task against its acceptance criteria before moving on. Use
 
 See [prepared hint authoring](docs/prepared-hints.md) for the three levels and no-answer rules.
 
+The URMF team can plan an offline development workload with `python -m scripts.plan_urmf_rehearsal <manifest.json>`. See the [rehearsal manifest](docs/urmf-rehearsal.md).
+
 ## Local setup
 
 Use Python 3.12 or newer. From the repository root in PowerShell, run:
