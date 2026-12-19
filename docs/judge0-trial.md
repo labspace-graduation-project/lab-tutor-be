@@ -29,3 +29,25 @@ At 20 adults over seven days these scenarios average 315 and 2,500 executions/da
 2. Run synthetic C17 and C++17 live checks against each viable plan. Compare end-to-end median and p95 wait and completion time at 1, 10 and 20 simultaneous students, queue capacity, throttling, failures, timeout handling and recovery. Record region, worker count and daily peak. No benchmark has been run for this comparison.
 3. Obtain written evidence for sandbox resource limits, network and filesystem isolation, patch ownership, availability, incident support, subprocessors, source and private-input retention, logs, backups and deletion. Record use or reject in GRA-48.
 4. Present measured capacity, privacy findings and total trial cost to the owner. Approval precedes selection, procurement and student traffic. No public fallback.
+
+## February sizing and synthetic rehearsal
+
+On December 19, two simulated students exercised the local API, worker and disposable PostgreSQL against public Judge0 CE using synthetic inputs and code. The C student used an optional skill check and reproduced an omitted right endpoint. The C++ student used the micro-lesson and reproduced an omitted left endpoint. Each ran and submitted a first attempt, requested one prepared hint, and ran and submitted a correction. Each incorrect Submit produced its safe diagnosis. Runs returned visible results only. Accepted Submits passed both synthetic hidden cases and updated V1 Progress. The issue tracker records the [rehearsal scope](https://linear.app/graduate-project-ai-tutor/issue/GRA-13).
+
+| Measurement | Result |
+| --- | --- |
+| App activity | 4 Runs and 4 Submits |
+| Public Judge0 traffic | 16 create requests and 49 result polls |
+| Worker time for a one-case Run | 2.89–5.71 seconds |
+| Worker time for a three-case Submit | 8.30–8.57 seconds |
+
+Worker timings cover case submission and polling after the worker took the attempt. This was a serial rehearsal with two synthetic accounts. It establishes neither sustained capacity nor provider billing. Track create requests and polls separately when asking vendors for an itemized quote.
+
+For the February capacity estimate, assume two visible cases per Run and use 20 total cases per Submit as a ceiling pending the approved study tasks. For the human pilot, the five-Submit allowance applies separately to each of the two sessions. Two Runs per session and 25% headroom are sizing assumptions.
+
+| Workload | Case executions | With 25% headroom |
+| --- | ---: | ---: |
+| 5–15 adults, two sessions each, five Submits and two Runs per session | 1,040–3,120 | 1,300–3,900 |
+| A/B/C, 9,000 scored Submits at 20 cases each | 180,000 | 225,000 |
+
+Add unscored development validation, any evaluation Runs and provider retries separately. A batch of 15 simultaneous full Submits can queue 300 case executions. Daily quota and polling charges depend on the approved calendar, actual task sizes and the provider's billing rules. Still required are measured capacity on the selected plan, provider pricing and retention confirmation, and team approval.

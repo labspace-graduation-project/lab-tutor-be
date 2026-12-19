@@ -71,6 +71,10 @@ In Progress. Revision 0013_practice adds 17 empty practice tables, including ord
 
 Reverified on disposable PostgreSQL 18. Migration 0013 passed on a fresh database and on a separate 0012 database with five labs. The seeded upgrade retained all five labs and had zero practice skills. Target rollout and dedicated study storage remain open.
 
+### [GRA-5](https://linear.app/graduate-project-ai-tutor/issue/GRA-5) and [GRA-13](https://linear.app/graduate-project-ai-tutor/issue/GRA-13) — Synthetic judge rehearsal
+
+In Progress. Two Luna student personas completed the C and C++ regular practice paths against public Judge0 through the local API and worker. Each completed an optional activity, saw a safe diagnosis on Submit, used an authored hint, and recorded an accepted submission in V1 Progress. The rehearsal sent synthetic code and cases only. See [measured requests and February sizing](docs/judge0-trial.md#february-sizing-and-synthetic-rehearsal). Approved provider capacity, reviewed private content and dedicated study behavior remain pending.
+
 ## V2 plan
 
 [GRA-32](https://linear.app/graduate-project-ai-tutor/issue/GRA-32) | **In Progress** | Branch `docs/february-v2-agreement`. This change synchronizes the confirmed scope and protocol. Implementation and advisor approvals remain open.
