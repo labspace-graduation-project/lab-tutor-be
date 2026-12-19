@@ -1,6 +1,6 @@
 # 006 - First five array problems
 
-- Date: 2026-12-10
+- Date: 2026-02-10
 - Type: Agreement
 
 ## Summary
@@ -22,6 +22,13 @@ The first development lab already covers finding the maximum in an array. The ne
 | 5 | หาผลรวมในช่วงของอาร์เรย์ | Medium | The query count, followed by one zero-based inclusive `l r` pair per line | One range sum per line, using a 64-bit integer type |
 
 Students submit full C17 or C++17 programs that read standard input and write standard output. Each problem has a Thai statement, visible examples, starter code for both languages, and three student-requested hint levels.
+
+### Level 3 hints
+
+A Level 3 hint may name the technique and ask a focused question that helps students derive the solution. It must never give the final answer, the complete solution formula, or a ready-to-submit implementation. Use only public problem details in hints.
+
+- **Allowed.** “Which two prefix totals bound the zero-based inclusive query from `l` through `r`?”
+- **Prohibited.** Giving the exact indexed subtraction formula for `l` and `r` along with the full C17 or C++17 implementation that builds the prefix sums and answers each query.
 
 The frontend uses `GET /api/v1/courses` to find the course, `GET /api/v1/courses/{course_id}/problems` to get the ordered list, and `GET /api/v1/problems/{problem_id}` to open a problem. Use the IDs in those responses because they are assigned by the database. Keep the API list order and fetch each hint level when the student requests it. The backend manages the private judging cases.
 
