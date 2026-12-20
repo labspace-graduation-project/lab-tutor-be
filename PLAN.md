@@ -6,7 +6,7 @@ Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tra
 
 ### [GRA-52](https://linear.app/graduate-project-ai-tutor/issue/GRA-52) — Codex command output guidance
 
-In Progress. Add the RTK guide referenced by `AGENTS.md` and ignore local `.codex` configuration. Verify the guide reference, Git ignore rule and backend CI before closing.
+Done. Added the RTK guide referenced by `AGENTS.md` and ignored local `.codex` configuration. Verified the tracked guide, its reference, the Git ignore rule and GitHub pytest on the tooling change. See [backend PR #49](https://github.com/labspace-graduation-project/lab-tutor-be/pull/49).
 
 ### [GRA-8](https://linear.app/graduate-project-ai-tutor/issue/GRA-8) — Hint levels and no-answer rules
 
