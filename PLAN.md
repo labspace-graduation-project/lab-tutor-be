@@ -4,6 +4,10 @@
 
 Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tracking) for every project task. Track the issue link, status, implementation details, verification results, decisions, blockers, remaining work, and next steps here. Update the same record and its Linear issue together whenever those details change. Record pending Linear updates here if synchronization fails, and reconcile them before marking the task Done.
 
+### [GRA-52](https://linear.app/graduate-project-ai-tutor/issue/GRA-52) — Codex command output guidance
+
+In Progress. Add the RTK guide referenced by `AGENTS.md` and ignore local `.codex` configuration. Verify the guide reference, Git ignore rule and backend CI before closing.
+
 ### [GRA-8](https://linear.app/graduate-project-ai-tutor/issue/GRA-8) — Hint levels and no-answer rules
 
 In Progress pending PR review. Authored and reviewed [prepared hint guidance](docs/prepared-hints.md) covering all three levels, examples of permitted and prohibited guidance, and private-content boundaries.
