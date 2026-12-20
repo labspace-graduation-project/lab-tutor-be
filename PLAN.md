@@ -27,6 +27,8 @@ In Progress. [Runbook](docs/030-v1-staging.md). Reviewed deployment, privacy and
 
 **Open before real students** (2026-12-13): a reviewed judge provider or private Judge0; an HTTPS email service, which needs backend code because Render Free blocks SMTP; public hosting without the Vercel sign-in; a full signed-in journey on staging. A self-hosted Judge0 1.13.1 would likely compile C++14 by default, so it may need a `-std=c++17` compiler option (not tested). An unexpected error can stop the embedded judging worker while `/health` still passes (found in review, no trigger known).
 
+2026-12-20 · Staging verification awaits owner-provided test access. Use the existing runbook for sign-in, judging, worker recovery and rollback. Check the database against the release being deployed if it includes V2 migrations.
+
 **v1.0.0 released** (2026-12-13): [frontend](https://github.com/labspace-graduation-project/lab-tutor-fe/releases/tag/v1.0.0) and [backend](https://github.com/labspace-graduation-project/lab-tutor-be/releases/tag/v1.0.0). Demo release; real-student items stay open.
 
 ### GRA-23 — Hint API review
@@ -71,9 +73,18 @@ In Progress. Revision 0013_practice adds 17 empty practice tables, including ord
 
 Reverified on disposable PostgreSQL 18. Migration 0013 passed on a fresh database and on a separate 0012 database with five labs. The seeded upgrade retained all five labs and had zero practice skills. Target rollout and dedicated study storage remain open.
 
+2026-12-20 · In Progress. On disposable PostgreSQL 18, 153 tests passed and nine live Judge0 tests were excluded. A separate upgrade from `0012_hint_replies` to `0015_content_digest` preserved all five seeded problem rows and left zero practice skills. Verify staging during the V1.1 or V2 deployment if that release includes these migrations.
+
+### [GRA-35](https://linear.app/graduate-project-ai-tutor/issue/GRA-35) — Private C++ study access
+
+2026-12-20 · In Progress. [Private study backend proposal](docs/private-study-backend.md) covers admission, consent, storage, judge integration and result access. The study routes and migration remain pending. Real-participant access depends on the approved protocol, provider approval and the recorded code-help go.
+
 ### [GRA-5](https://linear.app/graduate-project-ai-tutor/issue/GRA-5) and [GRA-13](https://linear.app/graduate-project-ai-tutor/issue/GRA-13) — Synthetic judge rehearsal
 
 In Progress. Two Luna student personas completed the C and C++ regular practice paths against public Judge0 through the local API and worker. Each completed an optional activity, saw a safe diagnosis on Submit, used an authored hint, and recorded an accepted submission in V1 Progress. The rehearsal sent synthetic code and cases only. See [measured requests and February sizing](docs/judge0-trial.md#february-sizing-and-synthetic-rehearsal). Approved provider capacity, reviewed private content and dedicated study behavior remain pending.
+
+- **GRA-5** · 2026-12-20. The owner is looking for a free provider. The [official Judge0 pricing page](https://judge0.com/#pricing) lists paid shared cloud plans and Judge0 also offers self-hosting. A free managed plan with suitable quotas and data terms remains unverified. Team approval remains open.
+- **GRA-13** · 2026-12-20. The [proposal's verification cases](docs/private-study-backend.md#verification-and-open-inputs) cover the dedicated study lifecycle. The owner indicated the advisor details are approved and will provide them. Dedicated study verification still needs the implementation and the actual approved protocol. Hosted verification awaits staging access.
 
 ## V2 plan
 

@@ -10,7 +10,7 @@ Status: **Partially implemented.** Public skill discovery and regular-practice c
 - Regular practice uses the existing lab, Run, Submit and Progress routes, plus the planned skill check, lesson and safe Submit diagnostics. Prepared hints use the planned authored hint contract. The optional check and lesson must not gate direct access to the editor.
 - In February advertise only approved C++ in `code_help_languages`. C gets the same regular practice features without AI code help. Gemini concept chat is outside required scope and is disabled throughout the study. V1 capability fields remain V1-specific.
 - Consent management is in scope for the pilot. The backend must gate private study admission, attempts and provider dispatch, including queued work, and suppress results returned after consent becomes invalid. Outdated consent may be refreshed. Explicit withdrawal bars rejoining the same pilot.
-- The dedicated study route and schema design is pending. It must express owned private tasks, initial and follow-up sessions, server-authoritative close times and windows, pending judging, quota-free provider errors, missed and interrupted outcomes, and distinct help permissions. Reuse the judge and workspace without exposing study problems through the public catalog or deferring to the product review and test-out routes. See the [study protocol](evaluation-plan.md#human-pilot).
+- The [private study backend proposal](private-study-backend.md) outlines dedicated admission, storage, judging and disclosure. The routes and schema remain unimplemented. The [study protocol](evaluation-plan.md#human-pilot) governs behavior.
 
 ## Conventions (same as V1)
 
