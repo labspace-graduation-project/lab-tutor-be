@@ -6,6 +6,6 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
-
+.codex
 # graphify knowledge-graph output (local, regenerated)
 graphify-out/
