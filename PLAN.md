@@ -81,7 +81,11 @@ Reverified on disposable PostgreSQL 18. Migration 0013 passed on a fresh databas
 
 ### [GRA-35](https://linear.app/graduate-project-ai-tutor/issue/GRA-35) — Private C++ study access
 
-2026-12-20 · In Progress. [Private study backend proposal](docs/private-study-backend.md) covers admission, consent, storage, judge integration and result access. The study routes and migration remain pending. Real-participant access depends on the approved protocol, provider approval and the recorded code-help go.
+In Progress · feature/study-admission · Migration 0016 stores server-assigned private task references and session times. Synthetic start, finish and status routes enforce ownership, adult verification, current consent and the follow-up window. Reviewed retries, expiry and missed windows. Migration rollback and re-upgrade passed. Private task delivery, Run, Submit, slot reservations, worker checks and real participant approval remain pending. See the [study design](docs/private-study-backend.md).
+
+### [GRA-48](https://linear.app/graduate-project-ai-tutor/issue/GRA-48) — Pilot consent
+
+In Progress · feature/study-admission · Added versioned grants and owner-only withdrawal available with practice disabled. Reviewed refresh and permanent exclusion after withdrawal. Pending dispatch cancellation, in-flight suppression, retention and deletion rehearsal, provider reviews and approvals.
 
 ### [GRA-5](https://linear.app/graduate-project-ai-tutor/issue/GRA-5) and [GRA-13](https://linear.app/graduate-project-ai-tutor/issue/GRA-13) — Synthetic judge rehearsal
 
@@ -118,7 +122,7 @@ Open approvals and design work include the scored protocol and numerical thresho
 
 ### [GRA-36](https://linear.app/graduate-project-ai-tutor/issue/GRA-36) — Range Sum check and micro-lesson API
 
-In Progress pending reviewed content and frontend integration. Added published skill discovery plus checks and ordered lessons behind the default-off practice flag. Migration 0014 records student-scoped replay receipts. Review covered authentication, origin, first answers, rate limits, replay, and publication withdrawal. Twelve practice/publication tests passed. A disposable seeded database retained its five labs through upgrade, downgrade and re-upgrade.
+In Progress · feature/study-admission · Verified synthetic lesson retries across owners, answer privacy and conflicting request IDs across activities. Reviewed first-answer semantics and the per-user receipts from migration 0014. Reviewed content and frontend acceptance remain open.
 
 ### [GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11) — Evaluation development rehearsal
 
@@ -127,6 +131,10 @@ In Progress. Added the [offline planner](docs/urmf-rehearsal.md) and split-overl
 Full backend regression on disposable PostgreSQL 18: **145 passed, 9 opt-in live Judge0 tests skipped**. No backend linter configured. Review the five-task batch in [backend PR #44](https://github.com/labspace-graduation-project/lab-tutor-be/pull/44) after the February agreement review in [PR #43](https://github.com/labspace-graduation-project/lab-tutor-be/pull/43).
 
 ### Range Sum implementation
+
+In Progress · feature/study-admission · Verified [GRA-41](https://linear.app/graduate-project-ai-tutor/issue/GRA-41) empty hint history, owner isolation, ordering and quota preservation. Reviewed [GRA-37](https://linear.app/graduate-project-ai-tutor/issue/GRA-37) C and C++ responses for owner-only labels, flag-off suppression, hidden data exclusion and zero Run detections. Dedicated study feedback and help restrictions still need integration with private tasks.
+
+Across GRA-35, GRA-48, GRA-36, GRA-41 and GRA-37, 18 focused tests passed on disposable PostgreSQL 18 with synthetic data. Final regression passed 160 tests with nine live Judge0 checks skipped. TestClient reported cookie deprecations. Git whitespace checks passed. No backend linter is configured. All five issues remain In Progress pending the work above and PR review.
 
 In Progress on feature/range-sum-practice. [GRA-47](https://linear.app/graduate-project-ai-tutor/issue/GRA-47) validates the private pack for [GRA-34](https://linear.app/graduate-project-ai-tutor/issue/GRA-34). [GRA-37](https://linear.app/graduate-project-ai-tutor/issue/GRA-37) adds full-submit diagnoses and [GRA-41](https://linear.app/graduate-project-ai-tutor/issue/GRA-41) enforces authored practice hints. [GRA-40](https://linear.app/graduate-project-ai-tutor/issue/GRA-40) connects the existing frontend activities to the lab. Study admission remains separate. GRA-47 has a transactional importer with isolated program verification and a content digest for safe retries. The synthetic PostgreSQL import test passed, including rejection of incorrect mutations. Live private Judge0 validation is pending.
 
