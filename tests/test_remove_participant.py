@@ -69,7 +69,14 @@ INSERT INTO practice_study_sessions (user_id, phase, task_id, adult_verified_at)
 INSERT INTO practice_consent_receipts (user_id, request_id, action, consent_id)
     SELECT :uid, :key, 'accept', id FROM practice_consents WHERE user_id = :uid
 """
-CHILDREN = {"tutoring_messages", "practice_chat_modes", "attempt_check_results", "practice_assessment_attempts"}
+STUDY_ACTIVITY = """
+INSERT INTO practice_study_attempts (attempt_id, user_id, phase, consent_versions, request_id, request_digest)
+    VALUES (:attempt, :uid, 'initial', '{"terms":"1","privacy":"1","research":"1"}', :key, repeat('a', 64));
+INSERT INTO practice_study_hints (attempt_id, steps, revealed, selection)
+    VALUES (:attempt, jsonb_build_array(CAST(:mark AS text), 'diagnosis', 'next'), 1, repeat('b', 64))
+"""
+CHILDREN = {"tutoring_messages", "practice_chat_modes", "attempt_check_results", "practice_assessment_attempts",
+            "practice_study_hints"}
 
 
 def snapshot(db):
@@ -98,7 +105,7 @@ def people(db, make_user, problem_id):
     shared["lesson"] = one("""INSERT INTO practice_lessons
         (skill_id, position, title, objective, body, exercise_prompt, exercise_answer, explanation)
         VALUES (:s, 1, 't', 'o', 'b', 'p', 'a', 'e') RETURNING id""", s=shared["skill"])
-    script = SEED + (";" + STUDY if "practice_study_sessions" in linked_tables(db) else "")
+    script = ";".join((SEED, STUDY, STUDY_ACTIVITY))
     ids = {}
     for name in ("participant", "control"):
         make_user(name)
@@ -142,7 +149,11 @@ def test_only_the_participant_changes(db, people, consents):
             assert not new or name == "audit_events" or (name == "users" and consents == "retain"), name
     assert "participant" not in str(after).lower()
     assert sum(after["audit_events"].values()) == 2
-    assert changed == linked_tables(db) | CHILDREN | {"users"}
+    assert changed == linked_tables(db) | CHILDREN | {"users", "practice_study_attempts"}
+    control = db.scalar(text("SELECT id FROM judging_attempts WHERE user_id = :uid"), {"uid": people["control"]})
+    for table in ("practice_study_attempts", "practice_study_hints"):
+        assert counts[table] == 1
+        assert db.scalars(text(f"SELECT attempt_id FROM {table}")).all() == [control]
     assert all(counts.values())
 
     assert db.scalar(text("SELECT count(*) FROM users WHERE id = :uid"), {"uid": uid}) == 0
@@ -278,6 +289,7 @@ def test_command_previews_before_it_applies(db, people, monkeypatch, capsys):
     remove_participant.main()
     preview = json.loads(capsys.readouterr().out)
     assert not preview["applied"] and snapshot(db) == before
+    assert preview["rows"]["practice_study_attempts"] == preview["rows"]["practice_study_hints"] == 1
     db.rollback()
     monkeypatch.setattr(sys, "argv", [*command, "--apply"])
     remove_participant.main()

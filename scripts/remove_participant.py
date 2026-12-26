@@ -49,6 +49,15 @@ def remove(db, uid, consents):
     def run(name, sql):
         counts[name] = db.execute(text(sql), {"uid": uid, "email": user.email, "kept": kept}).rowcount
 
+    # PostgreSQL excludes cascaded rows from the judging_attempts DELETE count.
+    # Follow the same foreign keys as the cascade, including on older schemas.
+    for child in ("practice_study_attempts", "practice_study_hints"):
+        if db.scalar(text("SELECT to_regclass(:name)"), {"name": child}) is not None:
+            counts[child] = db.scalar(text(f"""
+                SELECT count(*) FROM {child} c
+                JOIN judging_attempts a ON a.id = c.attempt_id WHERE a.user_id = :uid
+            """), {"uid": uid})
+
     for table in (*DELETE, *(CONSENTS if consents == "delete" else ())):
         if table in tables:
             run(table, f"DELETE FROM {table} WHERE user_id = :uid")
