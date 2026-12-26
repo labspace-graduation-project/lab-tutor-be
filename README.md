@@ -186,7 +186,15 @@ Progress and recommendations accept an optional `course_id` filter. An accepted 
 
 ## Tutor chat
 
-Set TUTOR_CHAT=true, GEMINI_API_KEY and optionally GEMINI_MODEL (default gemini-3.5-flash-lite) on the API. Keep QWEN_CPP_PILOT=false for authored hints. Chat defaults off. Complete the [evaluation and consent checks](docs/029-tutor-chat-evaluation.md) before enabling student traffic. Known issue: redaction also replaces long numbers in problem examples and code, and can match a short display name inside words; see [PLAN.md](PLAN.md).
+### C++ code help rehearsal
+
+Code help defaults off. Keep student access disabled pending the recorded go, model evaluation and provider approval. The development adapter requires practice enabled, discussion disabled, a private HTTPS Modal endpoint in `CODE_HELP_URL`, a server-only `CODE_HELP_TOKEN` and the selected deployment's 64-character lowercase hexadecimal digest in `CODE_HELP_SELECTION`. The adapter checks the selection returned with each reply. Hosting and model selection remain open.
+
+With `CODE_HELP_GO=true` in an isolated synthetic rehearsal, capabilities advertise `code_help_languages: ["cpp"]`. Use the chat endpoint with `mode: "code"`, a new request UUID, C++ editor source and optionally a matching recent full submission. The API sends public inputs and redacted editor context. Matching submissions can add verdicts, visible statuses, a bounded compiler summary and detected labels. Rejected or unavailable replies return 503 and preserve quota. Retry the same request with the same ID. Pattern checks have limited coverage and require human leakage review. Run `python -m pytest tests/test_code_help.py tests/test_urmf_sessions.py` with a disposable test database and simulated providers.
+
+### Gemini discussion
+
+Set TUTOR_CHAT=true, GEMINI_API_KEY and optionally GEMINI_MODEL (default gemini-3.5-flash-lite) on the API. Keep QWEN_CPP_PILOT=false for authored hints. Chat defaults off. Complete the [evaluation and consent checks](docs/029-tutor-chat-evaluation.md) before enabling student traffic. With practice enabled, discussion sends only the current redacted question, public statement and constraints. Code help and discussion are mutually exclusive in this adapter.
 
 GET /api/v1/tutor/capabilities reports chat availability. Both methods on /api/v1/problems/{id}/chat require a session. GET returns messages (role, content, created_at and request_id) for the current published revision plus quota_remaining. POST requires the configured Origin and JSON with message (1–1000 characters), language (c or cpp), request_id (fresh UUID), optional source_code (up to 6000 characters) and optional attempt_id (UUID). It returns reply and quota_remaining. Render as plain text.
 

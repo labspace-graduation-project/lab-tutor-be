@@ -13,7 +13,6 @@ from app.repositories import catalog, judging
 
 
 router = APIRouter(tags=["Judging"])
-MAX_SOURCE_BYTES = 32 * 1024
 MAX_BODY_BYTES = 200 * 1024
 Status = Verdict | Literal["queued", "running"]
 
@@ -23,7 +22,7 @@ class CodeRequest(BaseModel):
 
     problem_id: int = Field(strict=True, ge=1, le=2_147_483_647)
     language: Literal["c", "cpp"]
-    source_code: str = Field(min_length=1, max_length=MAX_SOURCE_BYTES)
+    source_code: str = Field(min_length=1, max_length=judging.MAX_SOURCE_BYTES)
 
 
 class VisibleResult(BaseModel):
@@ -64,7 +63,7 @@ async def read_code(request: Request) -> CodeRequest:
         source_size = len(payload.source_code.encode("utf-8"))
     except (ValidationError, UnicodeError):
         raise HTTPException(status_code=422, detail="Invalid judging request") from None
-    if source_size > MAX_SOURCE_BYTES or "\x00" in payload.source_code or not payload.source_code.strip():
+    if source_size > judging.MAX_SOURCE_BYTES or "\x00" in payload.source_code or not payload.source_code.strip():
         raise HTTPException(status_code=422, detail="Invalid source code")
     return payload
 
@@ -101,7 +100,9 @@ def submit_attempt(
     try:
         attempt = judging.enqueue(
             db, user.id, payload.problem_id, kind, payload.language, payload.source_code,
-            track_tutor_feedback=settings.tutor_chat or (settings.qwen_cpp_pilot and payload.language == "cpp"),
+            track_tutor_feedback=settings.tutor_chat or (
+                payload.language == "cpp" and (settings.qwen_cpp_pilot or (settings.code_help_go and kind == "submission"))
+            ),
         )
     except judging.QueueLimitExceeded:
         raise HTTPException(status_code=429, detail="Judging queue limit reached", headers={"Retry-After": "60"}) from None

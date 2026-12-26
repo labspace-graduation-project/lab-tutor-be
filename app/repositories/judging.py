@@ -15,6 +15,7 @@ WORKER_LEASE = timedelta(minutes=2)
 TUTOR_FEEDBACK_TTL = timedelta(minutes=30)
 MAX_CASES = 20
 MAX_CASE_BYTES = 64 * 1024
+MAX_SOURCE_BYTES = 32 * 1024
 
 
 class QueueLimitExceeded(Exception):
@@ -86,6 +87,17 @@ def tutor_visible_feedback(
             Attempt.tutor_source_digest == sha256(source_code.encode("utf-8")).hexdigest(),
         )
     ) or []
+
+
+def code_help_submission(db, attempt_id, uid, pid, source):
+    return db.execute(select(Attempt.id, Attempt.user_id, Attempt.problem_id, Attempt.status,
+                             Attempt.visible_results).where(
+        Attempt.id == attempt_id, Attempt.user_id == uid, Attempt.problem_id == pid,
+        Attempt.kind == "submission", Attempt.language == "cpp",
+        Attempt.status.not_in((*ACTIVE_STATUSES, "judging_error")),
+        Attempt.created_at > func.statement_timestamp() - TUTOR_FEEDBACK_TTL,
+        Attempt.tutor_source_digest == sha256(source.encode()).hexdigest(),
+    )).one_or_none()
 
 
 def expire_attempts(db: Session) -> None:
@@ -181,7 +193,7 @@ def finish_attempt(
 ) -> None:
     owner = db.scalar(
         update(Attempt)
-        .where(Attempt.id == attempt_id, Attempt.status == "running", Attempt.deadline_at > func.now())
+        .where(Attempt.id == attempt_id, Attempt.status == "running", Attempt.deadline_at > func.clock_timestamp())
         .values(
             status=status,
             visible_results=visible_results,

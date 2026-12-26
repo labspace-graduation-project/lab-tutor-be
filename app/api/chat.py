@@ -10,6 +10,7 @@ from app.api.auth import AuthSettings, CurrentUser, Database, require_frontend_o
 from app.api.catalog import CatalogId
 from app.api.tutor import public_feedback
 from app.integrations import gemini_tutor as gemini
+from app.integrations import code_help
 from app.repositories import chat, judging, platform_catalog, tutor
 
 
@@ -26,6 +27,7 @@ class Question(BaseModel):
 
     message: str = Field(min_length=1, max_length=1000, repr=False)
     language: Literal["c", "cpp"]
+    mode: Literal["code", "discuss"] = "discuss"
     request_id: UUID
     source_code: str | None = Field(default=None, max_length=6000, repr=False)
     attempt_id: UUID | None = None
@@ -50,7 +52,7 @@ async def read_question(request: Request) -> Question:
 
 def published(db, pid, settings, response):
     response.headers["Cache-Control"] = "no-store"
-    problem = settings.tutor_chat and platform_catalog.get_problem(db, pid)
+    problem = (settings.tutor_chat or settings.code_help_go) and platform_catalog.get_problem(db, pid)
     if not problem:
         raise HTTPException(404, "Chat unavailable")
     return problem
@@ -65,6 +67,14 @@ def history(problem_id: CatalogId, user: CurrentUser, db: Database, settings: Au
     published(db, problem_id, settings, response)
     sid = chat.session_id(db, user.id, problem_id)
     messages = [dict(row) for row in chat.history(db, sid)] if sid else []
+    messages = [m for m in messages if (m["mode"] == "code") == settings.code_help_go]
+    if settings.code_help_go:
+        try:
+            for message in messages:
+                if message["role"] == "tutor":
+                    code_help.validate(message["content"])
+        except gemini.ChatUnavailable:
+            raise HTTPException(503, "Tutor history unavailable") from None
     return {"messages": messages, "quota_remaining": remaining(db, user.id, problem_id)}
 
 
@@ -83,6 +93,23 @@ def context(db, uid, problem, q, display_name):
                 data["compile_output"] = redact(row["compile_output"][:1000], display_name, free_text=True)
                 break
     return INSTRUCTIONS + "\n" + json.dumps(data, ensure_ascii=False)
+
+
+def code_prompt(db, uid, problem, question, name):
+    data = {
+        "statement": problem["statement"], "constraints": problem["constraints"],
+        "inputs": [ex["input"] for ex in problem["visible_examples"]],
+        "source": redact(code_help.without_comments(question.source_code), name),
+        "question": redact(question.message, name, free_text=True),
+    }
+    if question.attempt_id:
+        attempt = judging.code_help_submission(db, question.attempt_id, uid, problem["id"], question.source_code)
+        if attempt:
+            labels = [row["label"] for row in judging.detected_labels(db, attempt)]
+            data.update(code_help.feedback(attempt.status, attempt.visible_results or [], labels))
+            if "compiler" in data:
+                data["compiler"] = redact(data["compiler"], name, free_text=True)
+    return code_help.INSTRUCTION + "\n\n" + json.dumps(data, ensure_ascii=False)
 
 
 def redact(value: str, name: str | None, *, free_text: bool = False) -> str:
@@ -108,25 +135,44 @@ def ask(problem_id: CatalogId, user: CurrentUser, db: Database, settings: AuthSe
         question: Annotated[Question, Depends(read_question)]):
     pid, uid, key = problem_id, user.id, question.request_id
     problem = published(db, pid, settings, response)
+    code = question.mode == "code"
     try:
         chat.lock(db)
         sid = chat.session_id(db, uid, pid, create=True)
         saved = chat.saved(db, sid, key)
-        if saved and saved.get("student") != question.message:
+        if saved and (saved.get("student") != question.message or chat.saved_mode(db, sid, key) != question.mode):
             raise HTTPException(409, "Request ID already used")
+        if code and (not settings.code_help_go or question.language != "cpp" or not (question.source_code or "").strip()):
+            raise HTTPException(422, "C++ code help unavailable or missing source")
+        if not code and not settings.tutor_chat:
+            raise HTTPException(422, "Discussion disabled")
         if "tutor" in saved:
+            if code:
+                code_help.validate(saved["tutor"])
             return {"reply": saved["tutor"], "quota_remaining": remaining(db, uid, pid)}
         tutor.next_quota_slot(db, uid, pid)
-        chat.begin_call(db, uid, sid, key, question.message)
-        turns = chat.recent_pairs(db, sid) + [("student", question.message)]
-        system = context(db, uid, problem, question, user.display_name)
-        turns = [(role, redact(value, user.display_name, free_text=True)) for role, value in turns]
-        db.commit()
-
-        reply = gemini.generate_reply(system, turns, api_key=settings.gemini_api_key.get_secret_value(),
-                                      model=settings.gemini_model)
-        gemini.validate_reply(reply)
-        reply = chat.save_reply(db, uid, pid, sid, key, reply, settings.gemini_model)
+        chat.begin_call(db, uid, sid, key, question.message, question.mode)
+        if code:
+            prompt = code_prompt(db, uid, problem, question, user.display_name)
+            db.commit()
+            reply = code_help.generate(prompt, settings)
+            code_help.validate(reply)
+            model = settings.code_help_selection
+        else:
+            if settings.practice_loop:
+                turns = [("student", question.message)]
+                public_task = {field: problem[field] for field in ("statement", "constraints")}
+                system = INSTRUCTIONS + "\n" + json.dumps(public_task, ensure_ascii=False)
+            else:
+                turns = chat.recent_pairs(db, sid) + [("student", question.message)]
+                system = context(db, uid, problem, question, user.display_name)
+            turns = [(role, redact(value, user.display_name, free_text=True)) for role, value in turns]
+            db.commit()
+            reply = gemini.generate_reply(system, turns, api_key=settings.gemini_api_key.get_secret_value(),
+                                          model=settings.gemini_model)
+            gemini.validate_reply(reply)
+            model = settings.gemini_model
+        reply = chat.save_reply(db, uid, pid, sid, key, reply, model, question.mode)
         left = remaining(db, uid, pid)
         db.commit()
         return {"reply": reply, "quota_remaining": left}
