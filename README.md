@@ -87,6 +87,8 @@ Migration 0014 adds request receipts for replay and per-activity rate limiting. 
 
 ## Synthetic study rehearsal
 
+Apply through 0017 for request receipts. Existing grant and withdrawal keys are imported. Older duplicate keys that were never recorded cannot be recovered.
+
 Apply migration 0016. On an isolated development database, enable `PRACTICE_LOOP=true` and configure `STUDY_REHEARSAL='{"terms":"demo","privacy":"demo","research":"demo","minutes":15}'` for synthetic fixtures only. The duration and notice versions are examples. Leave the setting unset by default. Run `python -m pytest tests/test_study.py` for a self-contained rehearsal using test assignments and test settings.
 
 The [study API](docs/v2-api.md#pilot-consent) supports versioned consent, withdrawal and session timing. Private task delivery, grading and provider dispatch are pending. Real participant access remains closed.

@@ -50,6 +50,21 @@ def test_consent_ownership_and_retries(client, participant, make_user):
                        json={"request_id": str(uuid4())}).status_code == 404
 
 
+def test_duplicate_grant_retry_after_withdrawal_cannot_create_consent(client, participant):
+    original = grant(client, "research").json()
+    duplicate = {"type": "research", "version": "1", "request_id": str(uuid4())}
+    assert client.post(URL, json=duplicate).json() == original
+    path = f"{URL}/{original['history'][0]['id']}/withdraw"
+    withdrawn = client.post(path, json={"request_id": str(uuid4())}).json()
+    retry = {"request_id": str(uuid4())}
+    assert client.post(path, json=retry).json() == withdrawn
+    assert client.post(URL, json=duplicate).json() == withdrawn
+    assert client.post(URL, json={**duplicate, "type": "terms"}).status_code == 409
+    fresh = grant(client, "research").json()
+    assert len(fresh["history"]) == 2 and not fresh["pilot_allowed"]
+    assert client.post(f"{URL}/{fresh['history'][-1]['id']}/withdraw", json=retry).status_code == 409
+
+
 def test_session_admission_refresh_and_permanent_exit(client, participant, monkeypatch):
     for kind in participant.versions:
         assert grant(client, kind).status_code == 200

@@ -93,6 +93,8 @@ Prepared hints, as in V1 (decision 042). No model call.
 
 ### Pilot consent
 
+Migration 0017 preserves a receipt for each successful request, including duplicate grants and withdrawals. Keys are scoped by account and action. A replay returns current history without applying the action again. Reusing a key for another grant payload or withdrawal target returns 409. The 12-per-minute grant limit includes duplicate grants with fresh keys.
+
 The synthetic rehearsal uses only the three required versions. It returns an empty provider list, rejects training grants and limits new grants to 12 per minute per account. Signed-in users can read and withdraw their grants even with practice disabled. A server-provisioned initial assignment with adult verification is required to grant consent. A withdrawn mandatory grant permanently blocks participation even if a new grant is recorded.
 
 With practice and rehearsal enabled, `GET /study/{phase}` reports session state. Use `POST /study/{phase}/start` and `POST /study/{phase}/finish` with the configured Origin. The server resolves `initial` or `follow_up` for the signed-in user. These calls accept no task selection. States include `ready`, `locked`, `open`, `finish`, `expired` and `missed`. A started session includes C++ language and server timestamps. A retry preserves the original timer. Follow-up starts are permitted from 72 elapsed hours inclusive until 96 hours exclusive after initial closure. The rehearsal caps the timer at the end of that window. Private content, judging, feedback and provider dispatch remain pending.

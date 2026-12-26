@@ -85,6 +85,8 @@ In Progress · feature/study-admission · Migration 0016 stores server-assigned 
 
 ### [GRA-48](https://linear.app/graduate-project-ai-tutor/issue/GRA-48) — Pilot consent
 
+In Progress · PR #50 follow-up · Migration 0017 backfills recorded grant and withdrawal keys and stores duplicate request receipts under the participant lock. Replaying a duplicate grant after withdrawal now preserves history. Changed targets return 409. Keys never recorded by the older build cannot be recovered. Reviewed the original failure and withdrawal retries. Disposable PostgreSQL passed 161 tests with nine live skips. No linter configured. Reopen for review.
+
 In Progress · feature/study-admission · Added versioned grants and owner-only withdrawal available with practice disabled. Reviewed refresh and permanent exclusion after withdrawal. Pending dispatch cancellation, in-flight suppression, retention and deletion rehearsal, provider reviews and approvals.
 
 ### [GRA-5](https://linear.app/graduate-project-ai-tutor/issue/GRA-5) and [GRA-13](https://linear.app/graduate-project-ai-tutor/issue/GRA-13) — Synthetic judge rehearsal

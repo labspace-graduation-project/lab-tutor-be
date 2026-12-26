@@ -72,22 +72,28 @@ def accept(db: Database, user: CurrentUser, settings: AuthSettings,
         raise HTTPException(409, "Notice version changed")
     params = {"uid": uid, "kind": body.type, "version": body.version, "key": body.request_id}
     previous = db.execute(text("""
-        SELECT consent_type, version FROM practice_consents
-        WHERE user_id=:uid AND acceptance_request_id=:key
+        SELECT c.consent_type, c.version FROM practice_consent_receipts r
+        JOIN practice_consents c ON c.id=r.consent_id AND c.user_id=r.user_id
+        WHERE r.user_id=:uid AND r.request_id=:key AND r.action='accept'
     """), params).one_or_none()
     if previous:
         if tuple(previous) != (body.type, body.version):
             raise HTTPException(409, "Request ID already used")
         return summary(db, uid, settings)
     if db.scalar(text("""
-        SELECT count(*) FROM practice_consents
-        WHERE user_id=:uid AND accepted_at > statement_timestamp() - interval '1 minute'
+        SELECT count(*) FROM practice_consent_receipts
+        WHERE user_id=:uid AND action='accept' AND created_at > statement_timestamp() - interval '1 minute'
     """), params) >= 12:
         raise HTTPException(429, "Too many grants", headers={"Retry-After": "60"})
     db.execute(text("""
         INSERT INTO practice_consents (user_id, consent_type, version, accepted_at, acceptance_request_id)
         VALUES (:uid, :kind, :version, clock_timestamp(), :key)
         ON CONFLICT (user_id, consent_type, version) WHERE withdrawn_at IS NULL DO NOTHING
+    """), params)
+    db.execute(text("""
+        INSERT INTO practice_consent_receipts (user_id, request_id, action, consent_id)
+        SELECT :uid, :key, 'accept', id FROM practice_consents
+        WHERE user_id=:uid AND consent_type=:kind AND version=:version AND withdrawn_at IS NULL
     """), params)
     result = summary(db, uid, settings)
     db.commit()
@@ -104,12 +110,17 @@ def withdraw(grant_id: Annotated[int, Path(gt=0, le=2**63 - 1)], db: Database, u
     if not db.scalar(text("SELECT 1 FROM practice_consents WHERE user_id=:uid AND id=:id"), params):
         raise HTTPException(404, "Consent not found")
     if db.scalar(text("""
-        SELECT 1 FROM practice_consents WHERE user_id=:uid AND withdrawal_request_id=:key AND id<>:id
+        SELECT 1 FROM practice_consent_receipts
+        WHERE user_id=:uid AND request_id=:key AND action='withdraw' AND consent_id<>:id
     """), params):
         raise HTTPException(409, "Request ID already used")
     db.execute(text("""
         UPDATE practice_consents SET withdrawn_at=clock_timestamp(), withdrawal_request_id=:key
         WHERE id=:id AND user_id=:uid AND withdrawn_at IS NULL
+    """), params)
+    db.execute(text("""
+        INSERT INTO practice_consent_receipts (user_id, request_id, action, consent_id)
+        VALUES (:uid, :key, 'withdraw', :id) ON CONFLICT DO NOTHING
     """), params)
     result = summary(db, uid, settings)
     db.commit()
