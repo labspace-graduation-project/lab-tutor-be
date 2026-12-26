@@ -28,7 +28,9 @@ def session_id(db, uid, pid, *, create=False):
 
 def history(db, sid):
     return db.execute(text("""
-        SELECT role,content,created_at,request_id FROM tutoring_messages
+        SELECT role,content,created_at,request_id,
+               CASE WHEN prompt_version='code-1' THEN 'code' ELSE 'discuss' END AS mode
+        FROM tutoring_messages
         WHERE session_id=:sid AND kind='concept' ORDER BY id
     """), {"sid": sid}).mappings().all()
 
@@ -39,6 +41,8 @@ def recent_pairs(db, sid):
         USING (session_id,request_id)
         WHERE q.session_id=:sid AND q.role='student' AND a.role='tutor'
           AND q.kind='concept' AND a.kind='concept'
+          AND q.prompt_version IS DISTINCT FROM 'code-1'
+          AND a.prompt_version IS DISTINCT FROM 'code-1'
         ORDER BY a.id DESC LIMIT 5
     """), {"sid": sid}).all()
     return [turn for q, a in reversed(rows) for turn in (("student", q), ("tutor", a))]
@@ -51,7 +55,14 @@ def saved(db, sid, key):
     """), {"sid": sid, "key": key}).all())
 
 
-def begin_call(db, uid, sid, key, message):
+def saved_mode(db, sid, key):
+    return db.scalar(text("""
+        SELECT CASE WHEN prompt_version='code-1' THEN 'code' ELSE 'discuss' END
+        FROM tutoring_messages WHERE session_id=:sid AND request_id=:key AND role='student'
+    """), {"sid": sid, "key": key})
+
+
+def begin_call(db, uid, sid, key, message, mode="discuss"):
     personal, total = db.execute(text("""
         SELECT count(*) FILTER (WHERE actor_user_id=:uid), count(*) FROM audit_events
         WHERE entity_type='tutor_model_call'
@@ -64,13 +75,13 @@ def begin_call(db, uid, sid, key, message):
         VALUES ('user',:uid,'tutor_model_call','create','[]',clock_timestamp())
     """), {"uid": uid})
     db.execute(text("""
-        INSERT INTO tutoring_messages (session_id,request_id,role,kind,content)
-        VALUES (:sid,:key,'student','concept',:message)
+        INSERT INTO tutoring_messages (session_id,request_id,role,kind,content,prompt_version)
+        VALUES (:sid,:key,'student','concept',:message,:version)
         ON CONFLICT (session_id,request_id,role) DO NOTHING
-    """), {"sid": sid, "key": key, "message": message})
+    """), {"sid": sid, "key": key, "message": message, "version": "code-1" if mode=="code" else "chat-1"})
 
 
-def save_reply(db, uid, pid, sid, key, reply, model):
+def save_reply(db, uid, pid, sid, key, reply, model, mode="discuss"):
     lock(db)
     existing = saved(db, sid, key).get("tutor")
     if existing:
@@ -78,8 +89,9 @@ def save_reply(db, uid, pid, sid, key, reply, model):
     slot = tutor.next_quota_slot(db, uid, pid)
     mid = db.scalar(text("""
         INSERT INTO tutoring_messages (session_id,request_id,role,kind,content,model_key,prompt_version)
-        VALUES (:sid,:key,'tutor','concept',:reply,:model,'chat-1') RETURNING id
-    """), {"sid": sid, "key": key, "reply": reply, "model": model})
+        VALUES (:sid,:key,'tutor','concept',:reply,:model,:version) RETURNING id
+    """), {"sid": sid, "key": key, "reply": reply, "model": model,
+           "version": "code-1" if mode=="code" else "chat-1"})
     db.execute(text("""
         INSERT INTO code_hint_usage (user_id,unit_id,quota_slot,tutor_message_id)
         VALUES (:uid,:pid,:slot,:mid)

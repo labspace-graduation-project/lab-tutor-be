@@ -55,8 +55,9 @@ async def read_hint_selection(request: Request) -> HintSelection:
 
 
 @router.get("/tutor/capabilities")
-def tutor_capabilities(settings: AuthSettings) -> dict[str, bool]:
+def tutor_capabilities(settings: AuthSettings) -> dict[str, bool | list[str]]:
     return {
+        "code_help_languages": ["cpp"] if settings.code_help_go else [],
         "qwen_cpp_pilot": settings.qwen_cpp_pilot and not settings.practice_loop,
         "chat": settings.tutor_chat,
         "practice": settings.practice_loop,
