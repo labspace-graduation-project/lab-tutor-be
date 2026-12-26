@@ -43,11 +43,13 @@ Run and Submit take `{"source_code", "request_id"}` and return 202 with `id`, `p
 
 **Importing a task:** with an approved private Judge0 configured, run `python -m app.study_task <directory>`. Keep the directory outside both repositories. It holds `task.json` (the `Task` schema in `app/study_task.py`), `reference.cpp` and the buggy `starter.cpp`. The command checks that the reference passes, that the starter compiles and fails, and that it shows at least one labelled mistake if labels are given. It then stores an **unpublished** problem and prints only the task ID to use in `practice_study_sessions`. Repeating the same files returns the same ID.
 
-A published problem is refused, and Start returns 404 without using the timer. A task may have 12 cases, visible and hidden together. Judging stops after 90 seconds in total, and a slow program with more cases could be recorded as a judge failure and get its slot back. Assigning participants is still a manual step.
+A published problem is refused, and Start returns 404 without using the timer. A task may have 12 cases, visible and hidden together. Judging stops after 90 seconds in total, and a slow program with more cases could be recorded as a judge failure and get its slot back.
 
 During either timed session the participant's regular Run, Submit, result polling, checks, lessons, hints, chat and help history return 409, including requests from other tabs. The backend checks again when a regular discussion or line selection returns from the provider. Practice resumes after closure, expiry or explicit withdrawal. Public problem pages remain readable.
 
-Recording an outage as `interrupted` has no route and is done by staff.
+**Assigning a participant:** after the team has checked that the person is an adult, run `python -m scripts.study_session assign <user-id> <initial-task-id> <follow-up-task-id> --adult-verified`. It checks the account, both tasks and any earlier withdrawal, then changes nothing until repeated with `--apply`. An existing assignment is never changed.
+
+**Recording an outage:** run `python -m scripts.study_session interrupt <user-id> <initial|follow_up>`, then repeat with `--apply`. It closes a started session as `interrupted`, also after its time ran out. A pass or Finish stands. The follow-up stays locked after an interrupted initial session, because rescheduling needs an advisor-approved rule.
 
 ## Study code help
 
