@@ -220,6 +220,8 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 ## Tests and checks
 
+The [defense rehearsal](docs/defense-rehearsal.md) describes the worker and progress checks, training registry format and private inference verification. Run `python -m pytest tests/test_api_progress.py tests/test_training_manifest.py tests/test_inference.py` against disposable PostgreSQL. The model service tests use an injected generator and synthetic files. Live hosting and student access require separate approval.
+
 A small pytest suite covers the publication rule and the code-hint contract. It needs PostgreSQL: it starts a throwaway `postgres:18` container through Docker, or uses `TEST_DATABASE_URL` if set (point it at a disposable database; the suite truncates its tables).
 
 ```sh

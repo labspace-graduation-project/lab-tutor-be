@@ -2,6 +2,17 @@
 
 ## Task tracking
 
+### Backend verification and defense rehearsal
+
+In Progress · feature/backend-verification
+
+- [GRA-25](https://linear.app/graduate-project-ai-tutor/issue/GRA-25) · Verified solved status and recommendation changes through worker processing and polling with simulated judging. Live website and judge verification pending.
+- [GRA-9](https://linear.app/graduate-project-ai-tutor/issue/GRA-9) · Added an offline metadata checker for provenance, duplicate IDs and digests, privacy declarations and split boundaries. Actual rights, quality and complete private split review pending.
+- [GRA-12](https://linear.app/graduate-project-ai-tutor/issue/GRA-12) · Adapted the local Modal draft. Offline tests covered bearer access, adapter selection, errors and artifact integrity. Fixed an indentation error found during review. Compilation passed. GPU, model selection and provider checks pending.
+- [GRA-15](https://linear.app/graduate-project-ai-tutor/issue/GRA-15) · Drafted [architecture, evaluation and demo notes](docs/defense-rehearsal.md) with a local fallback. Final results, slides and defense remain open.
+
+Reviewed these changes and GRA-7 against the February scope. Disposable PostgreSQL passed 173 tests with nine live Judge0 checks skipped. No backend linter configured. PR review pending.
+
 Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tracking) for every project task. Track the issue link, status, implementation details, verification results, decisions, blockers, remaining work, and next steps here. Update the same record and its Linear issue together whenever those details change. Record pending Linear updates here if synchronization fails, and reconcile them before marking the task Done.
 
 ### [GRA-52](https://linear.app/graduate-project-ai-tutor/issue/GRA-52) — Codex command output guidance
@@ -42,6 +53,8 @@ In Progress. [Runbook](docs/030-v1-staging.md). Reviewed deployment, privacy and
 - **Verification** — GitHub pytest passed. Reviewed retry and next-level behavior in frontend PR #15 and compared the backend behavior with the existing hint schema.
 
 ### GRA-7 — Compiler messages review
+
+In Progress · feature/backend-verification · Eight C/C++ cases passed through the worker and API, including path cleanup, hidden-result privacy and recovery after a failed submission. Checked the frontend verdict mapping in source. Live browser and selected judge verification pending.
 
 - **Status** — In Progress. The project owner requested merge into `develop`. Merged as `760263d`. Findings fixed on `fix/review-findings`: paths with spaces are removed and echoed source lines are left as written. Recheck with the chosen provider. [Backend PR #20](https://github.com/labspace-graduation-project/lab-tutor-be/pull/20) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-7/detect-and-locate-errors-in-student-code).
 - **Review** — Extend compiler-path cleanup to handle absolute paths with spaces before returning diagnostics to students. The current regex leaves these paths intact. Add coverage for the missed path format and recheck against the chosen provider.
