@@ -22,6 +22,7 @@ os.environ.update(
     JUDGE0_TEAM_EMAILS="",
     EMBEDDED_WORKER="false",
     TUTOR_CHAT="false",
+    CODE_HELP_GO="false",
     QWEN_CPP_PILOT="false",
     PRACTICE_LOOP="false",
     GOOGLE_CLIENT_ID="test-client",

@@ -116,3 +116,21 @@ def test_queued_attempt_that_outlives_its_deadline_is_never_judged(client, probl
     db.expire_all()
     attempt = db.query(Attempt).one()
     assert attempt.status == "judging_error" and attempt.source_code is None
+
+
+def test_result_after_lease_expiry_is_discarded_even_in_old_transaction(client, problem_id, make_user, db):
+    from sqlalchemy import text
+
+    from app.repositories import judging
+
+    token = make_user("late")
+    post(client, "/api/v1/submissions", token, problem_id)
+    work = take_work()
+    # now() stays fixed at transaction start. The lease ends before finish_attempt runs.
+    db.execute(text("UPDATE judging_attempts SET deadline_at = now() + interval '1 microsecond'"))
+    judging.finish_attempt(db, work.id, "accepted", [{"example": 1}], 1, 1, {999: "detected"})
+    db.commit()
+    assert take_work() is None
+    row = db.execute(text("SELECT status, visible_results, hidden_total, source_code FROM judging_attempts")).one()
+    assert tuple(row) == ("judging_error", None, None, None)
+    assert db.scalar(text("SELECT count(*) FROM practice_mistake_detections")) == 0

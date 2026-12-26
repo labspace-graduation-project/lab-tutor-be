@@ -125,3 +125,14 @@ def test_invalid(client, problem_id, make_user, chat):
     for fields in ({"message": " "}, {"source_code": "x"*6001}, {"extra": 1}, {"language": "js"}):
         assert send(client, problem_id, a, **fields).status_code == 422
     assert not chat
+
+
+def test_practice_discussion_excludes_editor_and_previous_turns(client, problem_id, make_user, chat, monkeypatch):
+    token = make_user("student")
+    assert send(client, problem_id, token, message="previous-canary").is_success
+    monkeypatch.setattr(get_settings(), "practice_loop", True)
+    assert send(client, problem_id, token, source_code="editor-canary", attempt_id=str(uuid4())).is_success
+    system, turns = chat[-1]
+    assert turns == [("student", "ช่วยด้วย")]
+    assert "canary" not in system and "expected_output" not in system
+    assert '"language": "' in system
