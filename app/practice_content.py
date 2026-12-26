@@ -181,7 +181,7 @@ def main():
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
     settings = get_settings()
-    if not settings.judge0_base_url or settings.judge0_base_url.host == "ce.judge0.com":
+    if not settings.judge0_base_url or settings.public_judge0:
         parser.error("Configure an approved private Judge0 instance")
     with HTTP() as http, Session(get_engine()) as db:
         try:

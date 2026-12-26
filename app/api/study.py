@@ -221,6 +221,8 @@ def judge_code(db, user, settings, phase, kind, body):
         if saved.request_digest != digest:
             raise HTTPException(409, "Request ID already used")
         return read_result(db, uid, settings, saved)
+    if settings.public_judge0:
+        raise HTTPException(503, "Private judging is unavailable")
     if not settings.may_judge(user.email):
         raise HTTPException(403, "Judging is limited to team and demo accounts")
     now = open_now(db, uid, phase)

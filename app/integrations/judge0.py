@@ -45,6 +45,7 @@ class Judge0:
         url = settings.judge0_base_url
         assert url is not None
         self.base_url = str(url).rstrip("/")
+        self.public_judge0 = settings.public_judge0
         self.http = http
         self.headers = {"Accept": "application/json"}
         if settings.judge0_api_key is not None:

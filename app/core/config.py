@@ -94,11 +94,16 @@ class Settings(BaseSettings):
                 raise ValueError("JUDGE0_API_KEY is required with RapidAPI authentication.")
         return self
 
+    @property
+    def public_judge0(self) -> bool:
+        url = self.judge0_base_url
+        return bool(url and url.host and url.host.rstrip(".").lower() == "ce.judge0.com")
+
     def may_judge(self, email: str | None) -> bool:
         # Public CE on hosted staging takes provisioned synthetic accounts (.invalid cannot
         # receive registration email) and the verified emails the owner lists.
         if self.judge0_demo_only or (
-            self.embedded_worker and self.judge0_base_url and self.judge0_base_url.host == "ce.judge0.com"
+            self.embedded_worker and self.public_judge0
         ):
             email = (email or "").lower()
             team = {entry.strip().lower() for entry in self.judge0_team_emails.split(",") if entry.strip()}

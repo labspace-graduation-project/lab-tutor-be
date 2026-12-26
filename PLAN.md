@@ -111,6 +111,8 @@ In Progress · feature/study-admission · Migration 0016 stores server-assigned 
 
 ### [GRA-48](https://linear.app/graduate-project-ai-tutor/issue/GRA-48) — Pilot consent
 
+In Progress · fix/private-study-judge blocks the public Judge0 CE host during study admission and per-case worker dispatch. Reviewed different API and worker settings, restored submission slots and both import guards. PostgreSQL regression passed 359 tests with 10 skips, plus three new focused tests separately. No linter configured. Provider approval and retention verification remain open.
+
 In Progress · PR #50 follow-up · Migration 0017 backfills recorded grant and withdrawal keys and stores duplicate request receipts under the participant lock. Replaying a duplicate grant after withdrawal now preserves history. Changed targets return 409. Keys never recorded by the older build cannot be recovered. Reviewed the original failure and withdrawal retries. Disposable PostgreSQL passed 161 tests with nine live skips. No linter configured. Reopen for review.
 
 In Progress · feature/study-admission · Added versioned grants and owner-only withdrawal available with practice disabled. Reviewed refresh and permanent exclusion after withdrawal. Pending dispatch cancellation, in-flight suppression, retention and deletion rehearsal, provider reviews and approvals.
