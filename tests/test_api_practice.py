@@ -46,6 +46,8 @@ def test_authored_hints_ignore_pilot_and_preserve_quota(client, db, problem_id, 
         db.add(ProblemHint(problem_id=problem_id, level=level, hint=f"Hint {level}"))
     db.commit()
     url = f"/api/v1/problems/{problem_id}/hints"
+    other = {"lab_tutor_session": make_user("other")}
+    assert client.get(url, cookies=cookies).json() == []
     assert client.get("/api/v1/tutor/capabilities").json()["qwen_cpp_pilot"] is False
     assert client.post(url, cookies=cookies, json={"level": 2, "language": "c"}).status_code == 409
     for level, language in enumerate(["c", "cpp", "c"], 1):
@@ -59,7 +61,10 @@ def test_authored_hints_ignore_pilot_and_preserve_quota(client, db, problem_id, 
     assert [hint["hint"] for hint in history] == ["Hint 1", "Hint 2", "Hint 3"]
     assert client.post(url, cookies=cookies, json=body).json() == history[-1]
     assert db.scalar(text("SELECT count(*) FROM hint_requests")) == 3
-    assert last_slot(db, db.scalar(text("SELECT id FROM users")), problem_id) is None
+    assert client.get(url, cookies=other).json() == []
+    assert client.post(url, cookies=other, json=body).status_code == 409
+    owner = db.scalar(text("SELECT id FROM users WHERE google_subject='g-learner'"))
+    assert last_slot(db, owner, problem_id) is None
 
 
 def test_practice_off_by_default(client):
@@ -131,3 +136,19 @@ def test_lesson_publishes_prompt_and_records_retry_safely(client, db, make_user,
     db.commit()
     assert client.get(path, cookies=token).status_code == 404
     assert client.post(f"{path}/complete", cookies=token, json=body).status_code == 404
+
+
+def test_lesson_retry_is_scoped_to_owner_and_activity(client, make_user, practice_data):
+    _, skill, items, lesson = practice_data
+    path = f"/api/v1/skills/{skill}"
+    owner = {"lab_tutor_session": make_user("owner")}
+    other = {"lab_tutor_session": make_user("other")}
+    key = str(uuid4())
+    answer = {"lesson_id": lesson, "exercise_answer": "private", "request_id": key}
+    assert client.post(path + "/lesson/complete", cookies=owner, json=answer).json()["correct"]
+    wrong = {**answer, "exercise_answer": "guess"}
+    result = client.post(path + "/lesson/complete", cookies=other, json=wrong)
+    assert result.json()["correct"] is False
+    assert "private" not in result.text
+    check = {"item_id": items[0], "answer": "guess", "request_id": key}
+    assert client.post(path + "/check/answers", cookies=owner, json=check).status_code == 409

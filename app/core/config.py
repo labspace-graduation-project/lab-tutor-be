@@ -2,10 +2,23 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import AnyHttpUrl, EmailStr, Field, PositiveInt, SecretStr, model_validator
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, EmailStr, Field, PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
+
+
+class StudyRehearsal(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    terms: str = Field(min_length=1, max_length=64)
+    privacy: str = Field(min_length=1, max_length=64)
+    research: str = Field(min_length=1, max_length=64)
+    minutes: PositiveInt = Field(le=1440)
+
+    @property
+    def versions(self):
+        return self.model_dump(exclude={"minutes"})
 
 
 class Settings(BaseSettings):
@@ -19,6 +32,7 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = True
     proxy_secret: SecretStr | None = None
     practice_loop: bool = False
+    study_rehearsal: StudyRehearsal | None = None
     qwen_cpp_pilot: bool = False
     embedded_worker: bool = False
     tutor_chat: bool = False
