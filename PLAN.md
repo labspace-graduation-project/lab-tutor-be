@@ -10,7 +10,7 @@ Done. Added the RTK guide referenced by `AGENTS.md` and ignored local `.codex` c
 
 ### [GRA-8](https://linear.app/graduate-project-ai-tutor/issue/GRA-8) — Hint levels and no-answer rules
 
-In Progress pending PR review. Authored and reviewed [prepared hint guidance](docs/prepared-hints.md) covering all three levels, examples of permitted and prohibited guidance, and private-content boundaries.
+In Progress. [PR #44](https://github.com/labspace-graduation-project/lab-tutor-be/pull/44) merged the [prepared hint guidance](docs/prepared-hints.md). Added Thai examples and reasons for rejecting over-specific hints on `docs/thai-hint-examples`. Reviewed all three levels together against R11. The fictional exercise works for C and C++ and leaves the repair to the student. Table checks and `git diff --check` passed. PostgreSQL pytest ran with 153 passed and 9 opt-in live Judge0 tests skipped. No linter configured. Awaiting owner review.
 
 ### [GRA-32](https://linear.app/graduate-project-ai-tutor/issue/GRA-32) — Document the approved V2 direction
 
