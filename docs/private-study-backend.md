@@ -43,15 +43,19 @@ Run and Submit take `{"source_code", "request_id"}` and return 202 with `id`, `p
 
 **Importing a task:** with an approved private Judge0 configured, run `python -m app.study_task <directory>`. Keep the directory outside both repositories. It holds `task.json` (the `Task` schema in `app/study_task.py`), `reference.cpp` and the buggy `starter.cpp`. The command checks that the reference passes, that the starter compiles and fails, and that it shows at least one labelled mistake if labels are given. It then stores an **unpublished** problem and prints only the task ID to use in `practice_study_sessions`. Repeating the same files returns the same ID.
 
-A published problem is refused, and Start returns 404 without using the timer. A task may have 12 cases, visible and hidden together. Judging stops after 90 seconds in total, and a slow program with more cases could be recorded as a judge failure and get its slot back. Assigning participants is still a manual step.
+A published problem is refused, and Start returns 404 without using the timer. A task may have 12 cases, visible and hidden together. Judging stops after 90 seconds in total, and a slow program with more cases could be recorded as a judge failure and get its slot back.
 
-**Known limits:** a participant can still open regular practice, including its hints, in another tab during a session. Recording an outage as `interrupted` has no route and is done by staff.
+**Assigning a participant:** after the team has checked that the person is an adult, run `python -m scripts.study_session assign <user-id> <initial-task-id> <follow-up-task-id> --adult-verified`. It checks the account, both tasks and any earlier withdrawal, then changes nothing until repeated with `--apply`. An existing assignment is never changed.
+
+**Recording an outage:** run `python -m scripts.study_session interrupt <user-id> <initial|follow_up>`, then repeat with `--apply`. It closes a started session as `interrupted`, also after its time ran out. A pass or Finish stands. The follow-up stays locked after an interrupted initial session, because rescheduling needs an advisor-approved rule.
+
+**Known limits:** a participant can still open regular practice, including its hints, in another tab during a session.
 
 ## Study code help
 
 Needs `CODE_HELP_GO`, which stays off until the release gate passes. Only the open initial session has it. Status returns `code_help` so the page knows whether to offer it.
 
-Send `{"level": 1, "source_code"}` for a submission that failed a visible example, then level 2 and level 3. The code must be exactly what was submitted. The reply is `{"hints"}` with every step shown so far, and the result route returns the same list while the session is open. Repeating a level returns the saved steps without another model call. Nothing else limits help in a session: five submissions allow at most five sets of steps.
+Send `{"level": 1, "source_code"}` for a submission that failed a visible example, then level 2 and level 3. The code must be exactly what was submitted. The reply is `{"hints"}` with every step shown so far, and the result route returns the same list while the session is open. Repeating a level returns the saved steps without another model call. Five submissions allow at most five sets of steps. Level 1 must be asked for within 30 minutes of submitting, as in regular code help. If the approved session is longer than 30 minutes, revisit this limit first.
 
 - The model service receives the statement, the failed visible input and the cleaned code lines, as in regular code help. It never receives hidden tests or labels.
 - Consent, notice version and the open session are checked before the call and again after it. A reply that arrives too late is discarded.
