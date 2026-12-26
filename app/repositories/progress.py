@@ -8,6 +8,7 @@ from app.models.catalog import Course, Problem, Topic
 from app.models.judging import Attempt
 from app.models.tutor import HintRequest
 from app.repositories import platform_catalog
+from app.repositories.judging import REGULAR_PRACTICE
 
 
 PRACTICE_FAILURES = ("wrong_answer", "time_limit", "compile_error", "runtime_error")
@@ -33,7 +34,7 @@ def recent_attempts(db: Session, user_id: int, limit: int, offset: int):
             Attempt.id, Attempt.problem_id, Attempt.kind, Attempt.language,
             Attempt.status, Attempt.created_at, Attempt.deadline_at,
         )
-        .where(Attempt.user_id == user_id)
+        .where(Attempt.user_id == user_id, REGULAR_PRACTICE)
         .order_by(Attempt.created_at.desc(), Attempt.id.desc())
         .limit(limit)
         .offset(offset)
@@ -48,7 +49,7 @@ def problem_activity(db: Session, user_id: int, course_id: int | None) -> list[P
             func.max(Attempt.created_at).filter(Attempt.status == "accepted").label("last_accepted"),
             func.max(Attempt.created_at).filter(Attempt.status.in_(PRACTICE_FAILURES)).label("last_failed"),
         )
-        .where(Attempt.user_id == user_id, Attempt.kind == "submission")
+        .where(Attempt.user_id == user_id, Attempt.kind == "submission", REGULAR_PRACTICE)
         .group_by(Attempt.problem_id)
         .subquery()
     )

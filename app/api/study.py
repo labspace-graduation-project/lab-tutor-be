@@ -107,7 +107,8 @@ def withdraw(grant_id: Annotated[int, Path(gt=0, le=2**63 - 1)], db: Database, u
     uid = user.id
     study.lock_participant(db, uid)
     params = {"uid": uid, "id": grant_id, "key": body.request_id}
-    if not db.scalar(text("SELECT 1 FROM practice_consents WHERE user_id=:uid AND id=:id"), params):
+    kind = db.scalar(text("SELECT consent_type FROM practice_consents WHERE user_id=:uid AND id=:id"), params)
+    if kind is None:
         raise HTTPException(404, "Consent not found")
     if db.scalar(text("""
         SELECT 1 FROM practice_consent_receipts
@@ -122,6 +123,8 @@ def withdraw(grant_id: Annotated[int, Path(gt=0, le=2**63 - 1)], db: Database, u
         INSERT INTO practice_consent_receipts (user_id, request_id, action, consent_id)
         VALUES (:uid, :key, 'withdraw', :id) ON CONFLICT DO NOTHING
     """), params)
+    if kind != "ai_training":  # not required for the study
+        study.invalidate(db, uid)
     result = summary(db, uid, settings)
     db.commit()
     return result

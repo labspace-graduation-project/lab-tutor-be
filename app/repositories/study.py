@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from sqlalchemy import text
@@ -21,6 +22,49 @@ def eligible(records, versions):
         return False
     active = {(row.type, row.version) for row in records if row.withdrawn_at is None}
     return bool(versions) and versions.items() <= active
+
+
+def link_attempt(db, attempt_id, uid, phase, versions):
+    """Tie a new attempt to the notices accepted for it. Call with the participant locked."""
+    if not eligible(history(db, uid), versions):
+        raise ValueError("Study consent required")
+    db.execute(text("""
+        INSERT INTO practice_study_attempts (attempt_id, user_id, phase, consent_versions)
+        VALUES (:aid, :uid, :phase, CAST(:versions AS jsonb))
+    """), {"aid": attempt_id, "uid": uid, "phase": phase, "versions": json.dumps(versions)})
+
+
+def invalidate(db, uid, attempt_id=None):
+    """Stop this participant's study attempts for good. A later consent cannot revive them."""
+    params = {"uid": uid, "aid": attempt_id}
+    # Take the judging row first, as the worker does. This waits for a worker holding it,
+    # then applies to whatever that worker committed.
+    db.execute(text("""
+        UPDATE judging_attempts AS a
+        SET source_code = NULL, tutor_source_digest = NULL,
+            status = CASE WHEN a.status IN ('queued', 'running') THEN 'judging_error' ELSE a.status END
+        FROM practice_study_attempts AS s
+        WHERE s.attempt_id = a.id AND s.user_id = :uid AND a.id = coalesce(:aid, a.id)
+    """), params)
+    db.execute(text("""
+        UPDATE practice_study_attempts SET invalidated_at = clock_timestamp()
+        WHERE user_id = :uid AND attempt_id = coalesce(:aid, attempt_id) AND invalidated_at IS NULL
+    """), params)
+
+
+def may_judge(db, attempt_id, versions):
+    """Regular practice always may. A study attempt needs its original consent to be current, or it is stopped here."""
+    row = db.execute(text("""
+        SELECT user_id, consent_versions, invalidated_at FROM practice_study_attempts WHERE attempt_id = :aid
+    """), {"aid": attempt_id}).one_or_none()
+    if row is None:
+        return True
+    # Accepting a newer notice covers new attempts only.
+    if (row.invalidated_at is None and row.consent_versions == versions
+            and eligible(history(db, row.user_id), versions)):
+        return True
+    invalidate(db, row.user_id, attempt_id)
+    return False
 
 
 def session(db, uid, phase):
