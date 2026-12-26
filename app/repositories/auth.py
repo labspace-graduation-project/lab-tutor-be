@@ -93,6 +93,12 @@ def authenticated_user(db: Session, token_hash: str) -> User | None:
 
 def start_password_reset(db: Session, user_id: int, email: str, token_hash: str) -> bool:
     db.execute(text("SELECT pg_advisory_xact_lock(429541305)"))
+    # The account may have been removed or changed its email since the caller read it.
+    unchanged = select(User.id).where(
+        User.id == user_id, User.active.is_(True), func.lower(User.email) == email.lower()
+    ).with_for_update(read=True, key_share=True)
+    if db.scalar(unchanged) is None:
+        return False
     now = db.scalar(select(func.clock_timestamp()))
     db.execute(delete(EmailAuthToken).where(EmailAuthToken.expires_at <= now))
     recent = select(EmailAuthToken.token_hash).where(
