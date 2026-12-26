@@ -226,6 +226,16 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 - **Fine-tuned model:** Qwen3-4B has a local V1 C++ pilot. February AI code help is C++ only, uses the model selected by the study, and requires a go decision. See [decision 043](docs/043-february-v2-agreement.md) and the [evaluation plan](docs/evaluation-plan.md). Model-host verification and approval remain pending.
 - **Hints and recommendations:** students explicitly request a hint level; a failed attempt may offer help but must not display a hint automatically. The MVP recommendation approach is simple topic/difficulty rules with a short explanation; smarter personalization is later work.
 
+## Offline C++ training metadata review
+
+Run `python -m scripts.check_training_manifest <private-registry.json>` outside the training pipeline. Keep the registry outside the repository. The JSON object contains three fields.
+
+- `splits` uses the [rehearsal manifest](docs/urmf-rehearsal.md). Include all reserved problem IDs for a final review. An omitted held-out set leaves that overlap unchecked.
+- `pilot_problem_ids` lists the two distinct private task IDs.
+- `records` contains metadata only. Each item needs a unique `id`, a training `problem_id`, `language` set to `cpp`, `origin` set to `project` or `licensed`, `source_ref`, `rights_ref`, `privacy_review` and `quality_review` set to `approved`, `student_data` set to false and a unique lowercase SHA-256 hex `content_digest`.
+
+The checker compares declarations and exact digests. Reviewers still need to verify permissions, privacy, execution quality and near duplicates.
+
 ## Tests and checks
 
 The [defense rehearsal](docs/defense-rehearsal.md) lists the demo steps and a local backup that needs no judge or model.
