@@ -8,8 +8,11 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import text
 
 from app.api.auth import AuthSettings, CurrentUser, Database, auth_request_schema, require_frontend_origin
+from app.api.chat import failed_example, redact
 from app.api.judging import MAX_BODY_BYTES, attempt_response
-from app.repositories import judging, study
+from app.integrations import code_help
+from app.integrations.gemini_tutor import ChatUnavailable
+from app.repositories import chat, judging, study, tutor
 
 
 def no_store(response: Response):
@@ -33,6 +36,12 @@ class Grant(Withdrawal):
 
 class StudyCode(Withdrawal):
     source_code: str = Field(min_length=1, max_length=judging.MAX_SOURCE_BYTES, repr=False)
+
+
+class StudyHint(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    level: int = Field(ge=1, le=3)
+    source_code: str | None = Field(default=None, max_length=6000, repr=False)
 
 
 def read_consent(model, limit=1024):
@@ -162,7 +171,8 @@ def session_result(db, uid, settings, phase, action):
         raise HTTPException(409, "Session unavailable")
     if "started_at" in result:
         result.update(submissions_left=study.submissions_left(db, uid, phase),
-                      latest=study.latest_attempts(db, uid, phase))
+                      latest=study.latest_attempts(db, uid, phase),
+                      code_help=settings.code_help_go and phase == "initial")
     return result
 
 
@@ -172,6 +182,8 @@ def study_attempt_response(db, uid, attempt_id, phase):
     if not open_now(db, uid, "follow_up"):
         done = result["kind"] == "submission" and result["status"] not in judging.ACTIVE_STATUSES
         result["misconceptions"] = study.misconceptions(db, attempt_id) if done else []
+    saved = study.hints(db, attempt_id) if phase == "initial" and open_now(db, uid, phase) else None
+    result["hints"] = saved.steps[:saved.revealed] if saved else []
     return {**result, "phase": phase, "submissions_left": study.submissions_left(db, uid, phase)}
 
 
@@ -221,7 +233,8 @@ def judge_code(db, user, settings, phase, kind, body):
     if kind == "submission" and not study.submissions_left(db, uid, phase):
         raise HTTPException(409, "No submissions left")
     try:
-        attempt = judging.enqueue(db, uid, task.id, kind, "cpp", body.source_code)
+        attempt = judging.enqueue(db, uid, task.id, kind, "cpp", body.source_code,
+                                  track_tutor_feedback=settings.code_help_go and (phase, kind) == ("initial", "submission"))
     except judging.QueueLimitExceeded:
         raise HTTPException(429, "Judging queue limit reached", headers={"Retry-After": "60"}) from None
     study.link_attempt(db, attempt.id, uid, phase, settings.study_versions, now, body.request_id, digest)
@@ -265,6 +278,70 @@ def study_result(attempt_id: UUID, db: Database, user: CurrentUser, settings: Au
     if link is None:
         raise HTTPException(404, "Attempt not found")
     return read_result(db, uid, settings, link)
+
+
+@router.post("/study/attempts/{attempt_id}/hints", dependencies=writes, openapi_extra=auth_request_schema(StudyHint))
+def study_hint(attempt_id: UUID, db: Database, user: CurrentUser, settings: AuthSettings,
+               body: Annotated[StudyHint, Depends(read_consent(StudyHint, MAX_BODY_BYTES))]):
+    uid = user.id
+    if not settings.code_help_go:
+        raise HTTPException(404, "Code help unavailable")
+
+    def saved_hints():
+        """Recheck consent, ownership and the open initial session. Used again after the model answers."""
+        enter(db, uid, settings)
+        link = study.attempt(db, uid, attempt_id=attempt_id)
+        if link is None or link.phase != "initial":
+            raise HTTPException(404, "Attempt not found")
+        if not study.may_judge(db, attempt_id, settings.study_versions):
+            db.commit()
+            raise HTTPException(403, "Study access denied")
+        if not open_now(db, uid, "initial"):
+            raise HTTPException(409, "Session unavailable")
+        return study.hints(db, attempt_id)
+
+    saved = saved_hints()
+    if body.level > (saved.revealed if saved else 0) + 1:
+        raise HTTPException(409, "Request hint levels in order")
+    if saved is None:
+        steps = new_steps(db, user, settings, attempt_id, body.source_code)
+        if saved_hints() is None:
+            study.save_hints(db, attempt_id, steps, settings.code_help_selection)
+    study.reveal_hint(db, attempt_id, body.level)
+    saved = study.hints(db, attempt_id)
+    db.commit()
+    return {"hints": saved.steps[:saved.revealed]}
+
+
+def new_steps(db, user, settings, attempt_id, source):
+    """Ask the model for one line, as regular code help does. No transaction is open during the call."""
+    task = study.task(db, user.id, "initial")
+    if task is None:
+        raise HTTPException(404, "Task unavailable")
+    try:
+        attempt = source and judging.code_help_submission(db, attempt_id, user.id, task.id, source, study=True)
+    except UnicodeError:
+        raise HTTPException(422, "Invalid source code") from None
+    example = failed_example(attempt, [{"input": row.input} for row in judging.load_visible_cases(db, task.id)])
+    lines = code_help.prepare(source)
+    if not lines:
+        raise HTTPException(422, "C++ submission is unsupported for AI code help")
+    lines = [(number, redact(line, user.display_name)) for number, line in lines]
+    payload = {"statement": task.statement, "input": example, "lines": [line for _, line in lines]}
+    try:
+        chat.lock(db)
+        chat.count_call(db, user.id)
+        db.commit()
+        line = code_help.select_line(payload, settings)
+        if line is None:
+            raise ChatUnavailable
+        return code_help.build_steps(lines, line - 1)
+    except tutor.HintLimitExceeded:
+        raise HTTPException(429, "Chat rate limit reached", headers={"Retry-After": "60"}) from None
+    except code_help.TooLong:
+        raise HTTPException(422, "C++ submission is too long for AI code help") from None
+    except ChatUnavailable:
+        raise HTTPException(503, "Code help unavailable. Try again.") from None
 
 
 @router.get("/study/{phase}")

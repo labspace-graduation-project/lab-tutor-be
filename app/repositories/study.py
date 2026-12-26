@@ -125,6 +125,25 @@ def misconceptions(db, attempt_id):
     return [dict(row) for row in rows]
 
 
+def hints(db, attempt_id):
+    return db.execute(text("SELECT steps, revealed FROM practice_study_hints WHERE attempt_id = :aid"),
+                      {"aid": attempt_id}).one_or_none()
+
+
+def save_hints(db, attempt_id, steps, selection):
+    # Two requests may have asked the model at once. The first saved answer stands.
+    db.execute(text("""
+        INSERT INTO practice_study_hints (attempt_id, steps, revealed, selection)
+        VALUES (:aid, CAST(:steps AS jsonb), 1, :selection) ON CONFLICT DO NOTHING
+    """), {"aid": attempt_id, "steps": json.dumps(steps, ensure_ascii=False), "selection": selection})
+
+
+def reveal_hint(db, attempt_id, level):
+    db.execute(text("""
+        UPDATE practice_study_hints SET revealed = greatest(revealed, :level) WHERE attempt_id = :aid
+    """), {"aid": attempt_id, "level": level})
+
+
 def invalidate(db, uid, attempt_id=None):
     """Stop this participant's study attempts for good. A later consent cannot revive them."""
     params = {"uid": uid, "aid": attempt_id}
@@ -140,6 +159,11 @@ def invalidate(db, uid, attempt_id=None):
     db.execute(text("""
         UPDATE practice_study_attempts SET invalidated_at = clock_timestamp(), request_digest = ''
         WHERE user_id = :uid AND attempt_id = coalesce(:aid, attempt_id) AND invalidated_at IS NULL
+    """), params)
+    # Steps may name parts of the participant's code. The count of steps shown stays.
+    db.execute(text("""
+        UPDATE practice_study_hints AS h SET steps = '[]' FROM practice_study_attempts AS s
+        WHERE s.attempt_id = h.attempt_id AND s.user_id = :uid AND s.attempt_id = coalesce(:aid, s.attempt_id)
     """), params)
 
 
