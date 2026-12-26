@@ -35,6 +35,7 @@ def test_all_marked_cases_must_agree(second, expected):
 def test_only_safe_detections_on_owner_submission(client, db, problem_id, make_user, monkeypatch, language):
     monkeypatch.setattr(get_settings(), "practice_loop", True)
     token = make_user("student")
+    other = {"lab_tutor_session": make_user("other")}
     db.execute(text("""
         INSERT INTO practice_skills(course_id, slug, name, position)
         SELECT course_id, 'range-sum', 'Sum', 1 FROM problems WHERE id=:pid
@@ -61,10 +62,16 @@ def test_only_safe_detections_on_owner_submission(client, db, problem_id, make_u
                                result.hidden_total, result.hidden_passed, result.diagnoses)
         db.commit()
         data = client.get(response.headers["Location"], cookies=cookies)
+        assert client.get(response.headers["Location"], cookies=other).status_code == 404
+        assert "SECRET-IN" not in data.text and "SECRET-OUT" not in data.text
         assert "private-pattern" not in data.text
         labels = data.json()["diagnostics"]
         if route == "runs":
             assert not labels and result.hidden_total is None
+            assert db.scalar(text("SELECT count(*) FROM practice_mistake_detections")) == 0
         else:
+            assert set(labels[0]) == {"skill_id", "code", "label", "lesson_available"}
             assert labels[0]["code"] == "left_end_excluded"
             assert labels[0]["lesson_available"] is False
+            monkeypatch.setattr(get_settings(), "practice_loop", False)
+            assert not client.get(response.headers["Location"], cookies=cookies).json()["diagnostics"]
