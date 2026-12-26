@@ -65,6 +65,12 @@ The branch recording these reviews only changes this plan. Its configured `pytho
 
 ### GRA-30 — AI tutor chat
 
+- 2026-12-26 · In Progress on feature/progressive-code-help. Backend Job 1 uses a line-only provider and three separately requested Thai hint levels. Successful level 1 charges one slot for the whole set. Keep live model integration and student access gated.
+  - Added `app/integrations/hint_steps.py` (which programs are supported, and the checked texts) and the line-only contract in `model_service/modal_tutor.py`. The provider read timeout was 5 s, shorter than one model answer; it now uses the full 30 s limit.
+  - Replaced the two free-text endpoint tests, whose flow no longer exists, with tests for steps, charging, retries, 16 bad provider answers, unsupported programs, ownership and data sent to the provider. Test results are in the commit message. The model service has not been loaded or deployed.
+  - Open: The private study runner does not match this flow yet. Accuracy without line execution counts and on longer programs is not measured. See `lab-ai/docs/backend-integration-plan.md`.
+  - **Linear not synchronized:** its tools were unavailable in this session. Pending for GRA-30: the three points above, status In Progress.
+
 In Progress. Scoped V1 redaction to student text, editor context and visible feedback. Preserve larger code literals and identifiers while redacting emails and standalone display names. The chat and hint regression suite passed 25 tests. The V2 model host, mode isolation, privacy review and release checks remain open.
 
 - **Status** — In Progress. Implemented opt-in Gemini chat, per-revision history, shared ten-reply quota, retries, rate limits and Thai reply checks. Reviewed ownership, visible feedback isolation and atomic charging. Fixed a test fixture for matching C diagnostics. Pytest passed 128 with seven live Judge0 tests skipped. Single and multi-turn synthetic Gemini probes passed. No lint command configured. The frontend panel and consent step are merged ([frontend PR #19](https://github.com/labspace-graduation-project/lab-tutor-fe/pull/19)). Chat was off on staging at the last check. Pending cross-device smoke, privacy and quota review and human evaluation of 20 prompts. Code checks cannot rule out prose solutions or all personal data. [Design](docs/028-tutor-chat-design.md) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-30/build-the-ai-tutor-chat).

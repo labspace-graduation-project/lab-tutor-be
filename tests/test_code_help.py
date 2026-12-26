@@ -1,4 +1,5 @@
 import json
+from io import BytesIO
 from uuid import uuid4
 
 import pytest
@@ -36,132 +37,150 @@ int main() {
 @pytest.mark.parametrize("reply", ["เปลี่ยนตัวดำเนินการเป็น <= ครับ", "ลองใช้ 1 แทน 0 ครับ",
                                     "ลองตรวจโดยสลับค่า a กับ b แล้วลองใหม่", "ลองไล่ค่า s; s += x;",
                                     "คำตอบคือ 42 ครับ", "ลองตรวจนิพจน์แล้วให้คูณสองจำนวนแทนครับ",
-                                    "ลองตรวจแถวหน้าคิวด้วย q.front() ครับ", "", None])
+                                    "ลองตรวจแถวหน้าคิวด้วย q.front() ครับ", LLAMA_REHEARSAL_REPLY, "", None])
 def test_reject(reply):
     with pytest.raises(code_help.ChatUnavailable):
         code_help.validate(reply)
 
 
-def test_submission_to_help(client, problem_id, make_user, db, monkeypatch):
-    settings = get_settings().model_copy(update={"practice_loop": True, "code_help_go": True,
-                                                  "code_help_selection": "a"*64})
-    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
-    monkeypatch.setattr("app.api.judging.get_settings", lambda: settings)
-    owner = {"lab_tutor_session": make_user("alice")}
-    other = {"lab_tutor_session": make_user("bob")}
-    url = f"/api/v1/problems/{problem_id}/chat"
-    assert client.get("/api/v1/tutor/capabilities").json()["code_help_languages"] == ["cpp"]
-    source = "int main( { // alice alice@example.com"
-    submission = client.post("/api/v1/submissions", cookies=owner,
-                             json=dict(source_code=source, language="cpp", problem_id=problem_id))
-    assert submission.status_code == 202
-    work = take_work()
-    judging.finish_attempt(db, work.id, "compile_error", [
-        dict(example=1, status="compile_error", compile_output="missing expression", expected_output="SECRET")
-    ], None, None)
-    db.commit()
-    payload = dict(request_id=str(uuid4()), mode="code", language="cpp", source_code=source,
-                   attempt_id=submission.json()["id"], message="ช่วยดูหน่อย")
-    assert client.post(url, json=payload).status_code == 401
-    assert client.post(url, cookies=owner, json=dict(payload, language="c")).status_code == 422
-    prompts = []
-    safe = "ลองตรวจวงเล็บบรรทัดแรก แล้วเทียบจำนวนวงเล็บเปิดและปิดครับ"
-    replies = iter([None, "ลองเปลี่ยนเป็น 42 ครับ", safe, safe, safe])
-
-    def fake(prompt, settings):
-        prompts.append(prompt)
-        reply = next(replies)
-        if not reply:
-            raise code_help.ChatUnavailable
-        return reply
-
-    monkeypatch.setattr(code_help, "generate", fake)
-    for _ in range(2):
-        failure = client.post(url, cookies=owner, json=payload)
-        assert failure.status_code == 503 and "42" not in failure.text
-        history = client.get(url, cookies=owner).json()
-        assert history["quota_remaining"] == 10 and len(history["messages"]) == 1
-    for _ in range(2):
-        assert client.post(url, cookies=owner, json=payload).json() == {"reply": safe, "quota_remaining": 9}
-    assert len(prompts) == 3 and "missing expression" in prompts[-1]
-    assert client.post(url, cookies=owner, json=dict(payload, mode="discuss")).status_code == 409
-    assert client.post(url, cookies=other, json=payload).is_success
-    assert client.post(url, cookies=owner, json=dict(payload, request_id=str(uuid4()), source_code="int x;")).is_success
-    assert all("missing expression" not in p for p in prompts[-2:])
-    assert all(word not in str(prompts) for word in ("SECRET", "expected_output", "alice", "hidden_total"))
+SELECTION = "a" * 64
+SOURCE = """#include <iostream>
+using namespace std;
+int main() { // learner-canary student-canary@example.com
+    int a, b;
+    cin >> a >> b;
+    cout << a - b;
+}
+"""
 
 
-@pytest.mark.parametrize("failure", ["llama-reply", "plain-thai-repair", "arithmetic-repair", "member-call", "empty",
-                                     "malformed", "wrong-selection", "timeout"])
-def test_full_submit_withholds_rejected_provider_reply(client, problem_id, make_user, db, monkeypatch, failure):
-    selection = "a" * 64
+def provider(monkeypatch, *answers):
+    """Simulated model service. Each answer is a line, a raw body, a status or an exception. Returns the sent requests."""
+    sent, queue = [], list(answers)
+
+    def post(url, **kwargs):
+        sent.append(kwargs)
+        answer = queue.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        response = requests.Response()
+        response.status_code = answer if isinstance(answer, int) and answer >= 100 else 200
+        body = answer if isinstance(answer, bytes) else json.dumps({"line": answer, "selection": SELECTION}).encode()
+        response.raw = BytesIO(body)
+        return response
+
+    monkeypatch.setattr(code_help.requests, "post", post)
+    return sent
+
+
+@pytest.fixture
+def help_on(monkeypatch):
     settings = get_settings().model_copy(update={
-        "practice_loop": True, "code_help_go": True, "code_help_selection": selection,
+        "practice_loop": True, "code_help_go": True, "code_help_selection": SELECTION,
         "code_help_url": "https://model.invalid", "code_help_token": SecretStr("synthetic-token"),
     })
     monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
     monkeypatch.setattr("app.api.judging.get_settings", lambda: settings)
-    cookies = {"lab_tutor_session": make_user("learner-canary")}
-    source = "int s=0; for(int x:a) s=x; // student-canary@example.com"
-    submission = client.post("/api/v1/submissions", cookies=cookies,
-                             json=dict(source_code=source, language="cpp", problem_id=problem_id))
-    assert submission.status_code == 202
-    work = take_work()
-    judging.finish_attempt(db, work.id, "wrong_answer", [
-        dict(example=1, status="wrong_answer", expected_output="VISIBLE-ANSWER-CANARY")
-    ], None, None)
-    db.commit()
 
-    safe = "ลองจดค่าของ s หลังแต่ละรอบ แล้วเทียบกับผลรวมที่คำนวณด้วยมือครับ"
-    repair = "ลองเปลี่ยนตัวดำเนินการให้เป็นบวกเท่ากับครับ"
-    provider_payload = {
-        "llama-reply": {"reply": LLAMA_REHEARSAL_REPLY, "selection": selection},
-        "plain-thai-repair": {"reply": repair, "selection": selection},
-        "arithmetic-repair": {"reply": "ลองตรวจนิพจน์แล้วให้คูณสองจำนวนแทนครับ", "selection": selection},
-        "member-call": {"reply": "ลองตรวจแถวหน้าคิวด้วย q.front() ครับ", "selection": selection},
-        "empty": {"reply": "", "selection": selection},
-        "wrong-selection": {"reply": safe, "selection": "b" * 64},
-    }
-    prompts = []
 
-    def post(url, **kwargs):
-        prompts.append(kwargs["json"]["prompt"])
-        response = requests.Response()
-        response.status_code = 200
-        response._content_consumed = True
-        if len(prompts) == 1:
-            if failure == "timeout":
-                raise requests.Timeout("synthetic timeout")
-            response._content = (
-                b"{" if failure == "malformed" else json.dumps(provider_payload[failure]).encode()
-            )
-        else:
-            response._content = json.dumps({"reply": safe, "selection": selection}).encode()
-        return response
-
-    monkeypatch.setattr(code_help.requests, "post", post)
+@pytest.fixture
+def ask(client, db, problem_id, make_user, help_on):
+    """Submit code with a judged result, then return a function that requests hints for it."""
     url = f"/api/v1/problems/{problem_id}/chat"
-    payload = dict(request_id=str(uuid4()), mode="code", language="cpp",
-                   source_code=source, attempt_id=submission.json()["id"], message="ช่วยดูหน่อย")
-    rejected = client.post(url, cookies=cookies, json=payload)
-    assert rejected.status_code == 503
-    assert rejected.json() == {"detail": "Tutor unavailable. Retry with the same request ID."}
-    history = client.get(url, cookies=cookies).json()
-    assert history["quota_remaining"] == 10
-    assert [message["content"] for message in history["messages"]] == [payload["message"]]
 
-    for _ in range(2):
-        assert client.post(url, cookies=cookies, json=payload).json() == {"reply": safe, "quota_remaining": 9}
-    history = client.get(url, cookies=cookies).json()
+    def start(name="learner-canary", source=SOURCE, status="wrong_answer", example="wrong_answer", language="cpp"):
+        cookies = {"lab_tutor_session": make_user(name)}
+        made = client.post("/api/v1/submissions", cookies=cookies,
+                           json=dict(source_code=source, language=language, problem_id=problem_id))
+        assert made.status_code == 202
+        judging.finish_attempt(db, take_work().id, status, [
+            dict(example=1, status=example, expected_output="VISIBLE-ANSWER-CANARY", compile_output="missing expression")
+        ], None, None)
+        db.commit()
+
+        def send(level=1, key=None, **change):
+            body = dict(request_id=key or str(uuid4()), mode="code", language=language, source_code=source,
+                        attempt_id=made.json()["id"], message="QUESTION-CANARY", hint_level=level)
+            return client.post(url, cookies=change.pop("cookies", cookies), json={**body, **change})
+
+        send.history = lambda: client.get(url, cookies=cookies).json()
+        send.cookies = cookies
+        return send
+
+    return start
+
+
+def test_three_steps_one_model_call_and_one_reply_charged(ask, client, monkeypatch):
+    sent = provider(monkeypatch, 3)
+    send, key = ask(), str(uuid4())
+    assert client.get("/api/v1/tutor/capabilities").json()["code_help_languages"] == ["cpp"]
+    assert send(2).status_code == 409  # no skipping
+    first = send(1, key)
+    assert first.status_code == 200 and first.json()["quota_remaining"] == 9 and first.json()["hint_level"] == 1
+    assert "steps" not in first.json()  # later steps stay on the server until asked for
+    assert send(1, key).json() == first.json()
+    assert send(3).status_code == 409
+    second, third = send(2), send(3)
+    assert "บรรทัด 6 " in second.json()["reply"] and third.json()["quota_remaining"] == 9
+    assert send(1).status_code == 409  # already revealed
+    history = send.history()
     assert history["quota_remaining"] == 9
-    assert [message["content"] for message in history["messages"]] == [payload["message"], safe]
-    assert len(prompts) == 2 and prompts[0] == prompts[1]
-    context = json.loads(prompts[0].split("\n\n", 1)[1])
-    assert context["source"].strip() == "int s=0; for(int x:a) s=x;"
-    assert context["inputs"] == ["1 2"]
-    assert context["verdict"] == "wrong_answer"
-    assert context["visible"] == [{"example": 1, "status": "wrong_answer"}]
-    assert set(context) == {"statement", "constraints", "inputs", "source", "question",
-                            "verdict", "visible", "misconceptions"}
-    assert not any(marker in prompts[0] for marker in
-                   ("SECRET-IN", "SECRET-OUT", "VISIBLE-ANSWER-CANARY", "student-canary@", "learner-canary"))
+    replies = [m for m in history["messages"] if m["role"] == "tutor"]
+    assert [m["hint_level"] for m in replies] == [1, 2, 3]
+    assert [m["content"] for m in replies] == [r.json()["reply"] for r in (first, second, third)]
+    assert len(sent) == 1
+
+    request = sent[0]
+    assert request["json"] == {"statement": "s", "input": "1 2",
+                               "lines": ["int a, b;", "cin >> a >> b;", "cout << a - b;"]}
+    assert request["timeout"][1] >= 30 and request["allow_redirects"] is False  # the model needs many silent seconds
+    assert not any(word in str(request["json"]) for word in ("CANARY", "canary", "SECRET", "example.com"))
+
+
+@pytest.mark.parametrize("answer", [
+    None, 0, 4, True, "1", 1.0, b"{", b"[]", json.dumps({"line": 1}).encode(),
+    json.dumps({"line": 1, "selection": "b" * 64}).encode(),
+    json.dumps({"line": 1, "selection": SELECTION, "trace": "x"}).encode(),
+    b" " * 9000, 500, 302, requests.Timeout("synthetic"), requests.ConnectionError("synthetic"),
+])
+def test_bad_model_answer_is_a_safe_503_and_the_retry_works(ask, monkeypatch, answer):
+    sent = provider(monkeypatch, answer, 1)
+    send, key = ask(), str(uuid4())
+    failed = send(1, key)
+    assert failed.status_code == 503
+    assert failed.json() == {"detail": "Tutor unavailable. Retry with the same request ID."}
+    assert send.history() == {"messages": [], "quota_remaining": 10}
+    assert send(1, key).json()["quota_remaining"] == 9 and len(sent) == 2
+
+
+def test_line_without_code_is_a_safe_503(ask, monkeypatch):
+    provider(monkeypatch, 3)
+    send = ask(source="int main(){\nint a;cin>>a;\nif(a){\n}\ncout<<a;\n}")
+    assert send().status_code == 503 and send.history()["quota_remaining"] == 10
+
+
+@pytest.mark.parametrize("case", [
+    dict(status="compile_error", example="compile_error"), dict(status="accepted", example="accepted"),
+    dict(status="wrong_answer", example="accepted"), dict(language="c"),
+    dict(source="int f(){return 1;}\nint main(){\ncout<<f();\n}"),
+    dict(source="int main(){\n" + "cout<<1;\n" * 10 + "}"),
+])
+def test_no_model_call_without_a_usable_failed_example(ask, monkeypatch, case):
+    sent = provider(monkeypatch)
+    send = ask(**case)
+    assert send().status_code == 422 and not sent and send.history()["quota_remaining"] == 10
+
+
+def test_requests_that_do_not_match_the_submission(ask, monkeypatch):
+    sent = provider(monkeypatch, 1)
+    send = ask()
+    other = ask("someone-else")
+    assert send(cookies=other.cookies).status_code == 422
+    assert send(source_code=SOURCE + " ").status_code == 422
+    assert send(attempt_id=None).status_code == 422 and send(hint_level=None).status_code == 422
+    assert send(hint_level=4).status_code == 422 and send(hint_level=True).status_code == 422
+    assert send(mode="discuss").status_code == 422
+    assert not sent
+    key = str(uuid4())
+    assert send(1, key).status_code == 200
+    assert send(2, key).status_code == 409  # one request ID, one step

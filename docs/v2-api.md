@@ -83,10 +83,14 @@ Prepared hints, as in V1 (decision 042). No model call.
 `POST` takes the V1 body plus `"mode": "discuss" | "code"` (default `discuss`). The chat routes answer when `chat` is true or `code_help_languages` is not empty.
 
 - `discuss` goes to Gemini. Return `422` when discussion is disabled. Strip editor code, attempt feedback and code-bearing history from provider context even when both modes share UI history.
-- `code` requires `source_code`. It returns `422` if the language is not in `code_help_languages`, and `503` if the main model is unavailable or its reply fails validation. The backend uses the main model chosen by the evaluation (R14); the student does not choose.
+- `code` reveals three checked Thai texts one request at a time: concept, line to look at, next step. It requires `source_code`, `attempt_id` and `hint_level` (1–3, in order), each with its own `request_id`. `message` is required by the shared body but is not used or stored. The response adds `hint_level`.
+  - The model only selects a line, on level 1. It receives the statement, the first failed visible input and the lines of `main` without comments. It never receives the question, name, email, verdict or hidden data. Its text is never shown, stored or logged.
+  - `422` if the language is not in `code_help_languages`, if the code is not the student's own recent failed submission with a failed visible example, or if the program is unsupported (helper functions, globals, macros or more than nine lines in `main`). `409` for a skipped or already revealed level. `503` if the model is unavailable or its answer is invalid; nothing is charged and the same `request_id` can be retried.
+  - The three levels of one submission cost one AI reply, charged on level 1.
+  - The backend uses the main model chosen by the evaluation (R14); the student does not choose.
 - A `request_id` repeated with a different `mode` is a different body: `409`.
-- Every delivered reply counts toward the 10 AI replies per problem, shared by both modes; prepared hints are free (R16). `429` when the quota is used up. Response unchanged: `{"reply", "quota_remaining"}`.
-- History rows add `"mode"`.
+- Every delivered `discuss` reply and every level 1 `code` reply counts toward the 10 AI replies per problem, shared by both modes; prepared hints are free (R16). `429` when the quota is used up. Response unchanged: `{"reply", "quota_remaining"}`.
+- History rows add `"mode"`. Rows of `code` replies also add `attempt_id` and `hint_level`.
 - `409` for a skill with an open assessment (**P3**).
 
 ## New endpoints

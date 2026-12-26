@@ -2,16 +2,56 @@
 import hashlib
 import json
 import os
+import re
 import secrets
 from pathlib import Path
 
 import modal
 
+ASK = ("Find the one faulty line in this numbered C++ main body. Trace the visible input against the task. Wrong answer. "
+       "First trace the program on the input in at most 120 words: what each line does, the values it produces, "
+       "and where they first differ from what the task needs. Then end with exactly: Faulty line: N\n")
+MAX_LINES = 9  # each choice is one digit token, as in training
+
 app = modal.App("lab-tutor-code")
 image = modal.Image.debian_slim(python_version="3.12").pip_install(
-    "torch==2.8.0", "transformers==4.57.1", "peft==0.17.1", "accelerate==1.10.1",
+    "torch==2.10.0", "transformers==4.57.1", "peft==0.17.1", "accelerate==1.10.1",
     "bitsandbytes==0.48.1", "huggingface_hub==0.35.3", "fastapi[standard]==0.118.0")
 volume = modal.Volume.from_name("lab-tutor-selected")
+
+
+def read_request(raw, research):
+    """The student contract (statement, input, lines), or a research-only plain prompt. None if malformed."""
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    if research and set(data) == {"prompt"} and isinstance(data["prompt"], str):
+        return data
+    if set(data) != {"statement", "input", "lines"} or not isinstance(data["lines"], list):
+        return None
+    texts = [data["statement"], data["input"], *data["lines"]]
+    if not all(isinstance(text, str) for text in texts) or not 1 <= len(data["lines"]) <= MAX_LINES:
+        return None
+    return data if choices(data["lines"]) and not any("\n" in line for line in data["lines"]) else None
+
+
+def choices(lines):
+    """Line numbers that hold code, counted from 1."""
+    return [n for n, line in enumerate(lines, 1) if line.strip("{}; ")]
+
+
+def question(data):
+    """The exact text form used in training, without line execution counts."""
+    code = "\n".join(f"{n}: {line}" for n, line in enumerate(data["lines"], 1))
+    return f"{ASK}{data['statement']}\nInput: {data['input']}\n{code}"
+
+
+def before_answer(trace):
+    """The model's own reasoning up to its conclusion, ready for the forced line choice."""
+    return re.split(r"\**Faulty line\**\s*:", trace, maxsplit=1, flags=re.I)[0].rstrip() + "\nFaulty line: "
 
 
 @app.function(image=image, gpu="L4", volumes={"/selected": volume},
@@ -46,6 +86,10 @@ def serve():
                                llm_int8_skip_modules=["vision_tower", "multi_modal_projector", "lm_head"])
     model = PeftModel.from_pretrained(loader.from_pretrained(target["base"], **kwargs, dtype=dtype,
                                       device_map={"": 0}, quantization_config=quant), root/"adapter").eval()
+    digits = [tokenizer.encode(str(n), add_special_tokens=False) for n in range(1, MAX_LINES + 1)]
+    if any(len(token) != 1 for token in digits):
+        raise RuntimeError("Line numbers must be single tokens")
+    digits = [token[0] for token in digits]
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @api.post("/")
@@ -60,14 +104,14 @@ def serve():
             raw.extend(chunk)
             if len(raw) > 65536:
                 raise HTTPException(413)
-        try:
-            data = json.loads(raw)
-        except ValueError:
-            raise HTTPException(422) from None
-        if not isinstance(data, dict) or set(data) != {"prompt"} or not isinstance(data["prompt"], str):
+        data = read_request(raw, base)
+        if data is None:
             raise HTTPException(422)
-        ids = tokenizer.apply_chat_template([dict(role="user", content=data["prompt"])],
-                                            add_generation_prompt=True, return_tensors="pt").to("cuda")
+        lines = data.get("lines")
+        text = tokenizer.apply_chat_template([dict(role="user", content=question(data) if lines else data["prompt"])],
+                                             add_generation_prompt=True, tokenize=False)
+        encode = lambda value: tokenizer(value, return_tensors="pt", add_special_tokens=False)["input_ids"].to("cuda")
+        ids = encode(text)
         if ids.shape[1] > 1888:
             raise HTTPException(413)
         # One request at a time per container, with no await while the adapter is disabled.
@@ -76,8 +120,13 @@ def serve():
             from contextlib import nullcontext
             with model.disable_adapter() if base else nullcontext():
                 output = generator.generate(input_ids=ids, attention_mask=torch.ones_like(ids), do_sample=False,
-                                            max_new_tokens=160, pad_token_id=tokenizer.eos_token_id)
-        reply = tokenizer.decode(output[0, ids.shape[1]:], skip_special_tokens=True).strip()
+                                            max_new_tokens=320 if lines else 160, pad_token_id=tokenizer.eos_token_id)
+                reply = tokenizer.decode(output[0, ids.shape[1]:], skip_special_tokens=True).strip()
+                if lines:
+                    # The trace can contain the answer, so only the line number leaves this service.
+                    scores = generator(input_ids=encode(text + before_answer(reply)), use_cache=False).logits[0, -1].float()
+                    line = max(choices(lines), key=lambda n: float(scores[digits[n - 1]]))
+                    return {"line": line, "selection": selection}
         return {"reply": reply, "selection": selection}
 
     return api
