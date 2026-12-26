@@ -99,6 +99,8 @@ Reverified on disposable PostgreSQL 18. Migration 0013 passed on a fresh databas
 
 2026-12-20 · In Progress. On disposable PostgreSQL 18, 153 tests passed and nine live Judge0 tests were excluded. A separate upgrade from `0012_hint_replies` to `0015_content_digest` preserved all five seeded problem rows and left zero practice skills. Verify staging during the V1.1 or V2 deployment if that release includes these migrations.
 
+2026-12-26 · In Progress · Branch `feature/practice-upgrade-check`. The manual rehearsal is now an [automated check](docs/041-practice-storage.md#repeatable-upgrade-check) of upgrade, downgrade and re-upgrade from seeded `0012_hint_replies`, comparing every V1 row and reading labs and judging history through the API. Passed to 0015 and, with PR #50 merged locally, to 0017. A planted harmful migration made it fail. Staging rollout remains open. Linear update pending: no Linear connection in this session.
+
 ### [GRA-35](https://linear.app/graduate-project-ai-tutor/issue/GRA-35) — Private C++ study access
 
 2026-12-20 · In Progress. [Private study backend proposal](docs/private-study-backend.md) covers admission, consent, storage, judge integration and result access. The study routes and migration remain pending. Real-participant access depends on the approved protocol, provider approval and the recorded code-help go.
