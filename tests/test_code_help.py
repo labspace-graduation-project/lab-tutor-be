@@ -183,6 +183,13 @@ def test_paid_steps_need_no_code_and_do_not_expire(ask, monkeypatch):
     assert send(2, cookies=late.cookies).status_code == 409
 
 
+def test_name_split_over_strings_is_not_sent(ask, monkeypatch):
+    sent = provider(monkeypatch, 1)
+    send = ask("Nora Smith", source='int main(){\nint smith=1;\ncout << "Nora " "Smith" << smith;\n}')
+    assert send().status_code == 200
+    assert sent[0]["json"]["lines"] == ["int smith=1;", 'cout << "[redacted] " "[redacted]" << smith;']
+
+
 def test_request_too_long_for_the_model_is_not_retryable(ask, monkeypatch):
     provider(monkeypatch, 413)
     send = ask()

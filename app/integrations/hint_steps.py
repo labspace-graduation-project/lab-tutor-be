@@ -50,7 +50,7 @@ def prepare(source: str) -> list[tuple[int, str]] | None:
         line = line.strip()
         if not line:
             continue
-        if closed or line.startswith("#") or (not opened and not line.startswith("{")):
+        if closed or line.startswith(("#", "%:")) or (not opened and not line.startswith("{")):
             return None  # code after main, or a preprocessor line
         if not opened:
             opened, depth, line = True, 1, line[1:].strip()
@@ -61,7 +61,7 @@ def prepare(source: str) -> list[tuple[int, str]] | None:
                 if code[at + 1:]:
                     return None
                 closed, line = True, line[:-1].strip()
-        line = re.sub(r"\bstd\s*::\s*", "", line)
+        line = re.sub(rf"({LITERAL.pattern})|\bstd\s*::\s*", lambda m: m[1] or "", line)
         if line == "{" and out:
             out[-1] = (out[-1][0], out[-1][1] + "{")
         elif line:

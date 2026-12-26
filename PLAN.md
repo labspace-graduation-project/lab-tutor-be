@@ -69,6 +69,10 @@ The branch recording these reviews only changes this plan. Its configured `pytho
   - Added `app/integrations/hint_steps.py` (which programs are supported, and the checked texts) and the line-only contract in `model_service/modal_tutor.py`. The provider read timeout was 5 s, shorter than one model answer; it now uses the full 30 s limit.
   - Replaced the two free-text endpoint tests, whose flow no longer exists, with tests for steps, charging, retries, 16 bad provider answers, unsupported programs, ownership and data sent to the provider. Test results are in the commit message. The model service has not been loaded or deployed.
   - An independent review found no double charge or cross-student access. Fixed: comments or dead code reaching the model through raw strings, digit separators, joined lines or preprocessor lines; hints about loops for names such as `formula`; loops without braces; paid steps expiring after 30 minutes; a provider 413 reported as retryable.
+  - A second review (ChatGPT) led to three fixes: a display name split over several strings, `%:` directives, and `std::` removed inside strings. Not changed:
+    - The catalog shows only revision 1 of a problem. If later revisions are enabled, look up paid hints by owner and problem, not by session.
+    - Gemini discussion on `develop` still sends editor code and attempt feedback, against `docs/v2-api.md`. Fix before enabling `TUTOR_CHAT`.
+    - The provider reader accepts duplicate JSON keys, but the line is still range-checked. `code-1` history never reached `develop`.
   - Measure before release: a cold model start can exceed the 30 s limit, so the first request may fail.
   - Open: The private study runner does not match this flow yet. Accuracy without line execution counts and on longer programs is not measured. See `lab-ai/docs/backend-integration-plan.md`.
   - **Linear not synchronized:** its tools were unavailable in this session. Pending for GRA-30: the three points above, status In Progress.

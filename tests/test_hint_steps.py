@@ -26,6 +26,7 @@ def test_prepare_keeps_editor_line_numbers():
     ]
     assert prepare(SOURCE.replace("\n", "\r\n")) == prepare(SOURCE)
     assert prepare("int main()\n{\nint a;cin>>a;\ncout<<a;}") == [(3, "int a;cin>>a;"), (4, "cout<<a;")]
+    assert prepare('int main(){\nstd::cout<<"std::x"; std::cin>>a;\n}') == [(2, 'cout<<"std::x"; cin>>a;')]
     assert prepare("int main(){int a=1;cout<<a;}") == [(1, "int a=1;cout<<a;")]
 
 
@@ -41,7 +42,7 @@ def test_prepare_keeps_editor_line_numbers():
     "int main(){\nint a=1'000; // it's private\ncout<<a;\n}",
     "int main(){\nint a=0xA'B; // it's private\ncout<<a;\n}",
     "int main(){\nint a=1;\n#if 0\na=2;\n#endif\ncout<<a;\n}",
-    "int main(){\n#define N 5\ncout<<N;\n}",
+    "int main(){\n#define N 5\ncout<<N;\n}", "int main(){\n%:define N 3\ncout<<N;\n}",
     "int main(){\rint a;\rcout<<a;\r}",
 ])
 def test_prepare_refuses_programs_that_were_not_measured(source):

@@ -203,9 +203,16 @@ def redact(value: str, name: str | None, *, free_text: bool = False) -> str:
         value = re.sub(r"\b\d{9,13}\b", "[redacted]", value)
     else:
         # Keep numerical constants in expressions, but scrub comments and string contents.
+        # A name can be split over several strings, so each of its words is scrubbed there.
+        words = "|".join(re.escape(word) for word in (name or "").split() if len(word) >= 2)
+
+        def scrub(token):
+            found = re.sub(r"\b\d{9,13}\b", "[redacted]", token.group())
+            return re.sub(rf"(?<!\w)(?:{words})(?!\w)", "[redacted]", found, flags=re.I) if words else found
+
         value = re.sub(
             r'//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?',
-            lambda token: re.sub(r"\b\d{9,13}\b", "[redacted]", token.group()),
+            scrub,
             value,
         )
     if name and len(name.strip()) >= 2:
