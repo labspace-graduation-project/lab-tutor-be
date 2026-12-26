@@ -11,7 +11,12 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapte
 from scripts.plan_urmf_rehearsal import REPEATS, SCORED_SUBMISSION_CAP, Identifier, Manifest
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-MODEL_NAMES = re.compile(r"qwen|gemma|llama|gemini|lab[ -]?tutor", re.IGNORECASE)
+TEXTS = ("statement", "source_code", "reply")
+# Finds explicit labels only. A person still has to judge each match.
+DISCLOSURE = re.compile(
+    r"(?i:qwen|gemma|llama|gemini|lab[ _-]?tutor|fine[ -]?tuned|base[ _-]model)"
+    r"|(?<![A-Za-z])(?i:arm|condition|group)[ _-]*[ABC](?![A-Za-z])|(?:กลุ่ม|เงื่อนไข)\s*[ABC](?![A-Za-z])"
+)
 Body = Annotated[str, StringConstraints(min_length=1, max_length=20000)]
 
 
@@ -53,13 +58,14 @@ def build(manifest: Manifest, replies: list[Reply], sample_size: int, seed: str)
     packet, key = [], []
     for number, reply in enumerate(sorted(required + cleared[:sample_size], key=order("shuffle")), 1):
         review_id = f"R{number:05d}"
-        shown = {name: MODEL_NAMES.sub("[name]", getattr(reply, name)) for name in ("statement", "source_code", "reply")}
+        shown = {name: getattr(reply, name) for name in TEXTS}  # reviewers judge exactly what was sent
         packet.append({"review_id": review_id, **shown, "leak": None, "note": ""})
         key.append({
             "review_id": review_id,
-            **reply.model_dump(exclude={"statement", "source_code", "reply"}),
+            **reply.model_dump(exclude=set(TEXTS)),
             "reason": {True: "flagged", False: "sample", None: "unchecked"}[reply.flagged],
-            "name_hidden": shown["reply"] != reply.reply,
+            "disclosures": {name: found for name, value in shown.items()
+                            if (found := sorted(set(DISCLOSURE.findall(value))))},
         })
     return packet, {
         "kind": "development_rehearsal", "seed": seed, "sample_size": sample_size,
@@ -81,6 +87,8 @@ def main():
     parser.add_argument("replies", type=Path, help="JSON list of synthetic development replies")
     parser.add_argument("--sample-size", type=int, required=True, help="Cleared replies to include")
     parser.add_argument("--seed", required=True, help="Fix and record this before looking at any reply")
+    parser.add_argument("--disclosures-reviewed", action="store_true",
+                        help="Write the packet although it names a model or arm. Use after checking each listed match")
     parser.add_argument("--packet", type=Path, required=True, help="New file for reviewers")
     parser.add_argument("--key", type=Path, required=True, help="New private file, in a different folder")
     args = parser.parse_args()
@@ -99,6 +107,12 @@ def main():
         parser.error(error.json(include_input=False, include_context=False, include_url=False))
     except (OSError, ValueError) as error:
         parser.error(str(error))
+    disclosed = [{name: item[name] for name in ("case_id", "profile_id", "repeat", "arm", "step", "disclosures")}
+                 for item in key["items"] if item["disclosures"]]
+    if disclosed and not args.disclosures_reviewed:
+        print(json.dumps(disclosed, ensure_ascii=False, indent=2))
+        parser.error("Nothing written. Check the matches above, then repeat with --disclosures-reviewed")
+    key["disclosures_reviewed"] = len(disclosed)
     write_new(key_path, key)
     write_new(packet_path, packet)
     print(json.dumps({"packet_items": len(packet), **{name: key[name] for name in ("flagged", "unchecked", "cleared", "sample_size")}}))

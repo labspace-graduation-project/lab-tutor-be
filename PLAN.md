@@ -142,7 +142,7 @@ In Progress pending reviewed content and frontend integration. Added published s
 
 ### [GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11) — Evaluation development rehearsal
 
-2026-12-26 · In Progress · Branch `feature/blinded-leakage-review`. Added an offline [blinded leakage review export](docs/leakage-review-export.md) covering every flagged or unchecked reply and a reproducible sample of cleared replies. Arm and model labels stay in a separate private key. Four tests passed on synthetic development replies. Sample size, seed, stratification, reviewer count and disagreement rules need advisor approval. The held-out set is unopened. Linear update pending: no Linear connection in this session.
+2026-12-26 · In Progress · Branch `feature/blinded-leakage-review`. Added an offline [blinded leakage review export](docs/leakage-review-export.md) covering every flagged or unchecked reply and a reproducible sample of cleared replies. Arm and model labels stay in a separate private key. After review, packet text is unchanged and explicit model or arm names stop the export until a coordinator checks them. Nine tests passed on synthetic development replies. Sample size, seed, stratification, reviewer count and disagreement rules need advisor approval. The held-out set is unopened. Linear update pending: no Linear connection in this session.
 
 In Progress. Added the [offline planner](docs/urmf-rehearsal.md) and split-overlap validation. Four targeted tests passed. A one-case synthetic CLI run scheduled 36 sessions and at most 180 submissions. No provider call or held-out contents used. Private cases, simulated prompts and advisor-approved scoring remain open.
 

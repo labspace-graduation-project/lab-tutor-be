@@ -23,7 +23,9 @@ The manifest is the one used by the [rehearsal planner](urmf-rehearsal.md). Repl
 
 Every flagged reply and every unchecked reply is included, with a sample of the cleared ones. The same replies, seed and size always give the same files. A larger size keeps the smaller sample and adds to it.
 
-The packet leaves out the arm, the automatic label and the reason for inclusion. Model and product names inside the text become `[name]`. Extra input fields are refused because judge and misconception feedback differ by arm. Cases outside the manifest's development list are refused. Files must be new, in different folders and outside the repository.
+The packet leaves out the arm, the automatic label and the reason for inclusion. The statement, code and reply are exact copies of the input. Extra input fields are refused because judge and misconception feedback differ by arm. Cases outside the manifest's development list are refused. Files must be new, in different folders and outside the repository.
+
+**Text that names a model or arm** is not altered. The command writes nothing, lists each match for the coordinator with its case and arm, and stops. After checking them, repeat with `--disclosures-reviewed`. The key records every match. The search finds explicit words such as Qwen, Gemini, "arm B" or "กลุ่ม B", including harmless ones in student code, and can miss indirect hints.
 
 **Blinding has a limit:** arm A uses a different prompt, so its writing style may still give it away. Ask reviewers to record a guess if the advisor wants this measured.
 
@@ -36,6 +38,7 @@ The packet leaves out the arm, the automatic label and the reason for inclusion.
 | One overall sample, or a fixed number per arm | One overall sample. A small sample can miss an arm |
 | Unchecked replies | All included and counted separately |
 | Number of reviewers, and how disagreements are settled | Not built |
+| What to do with a reply that names its model or arm | Listed for the coordinator, shown unchanged |
 | Leak definition given to reviewers | Use the wording in the [evaluation plan](evaluation-plan.md#scored-comparison) |
 | How sampled results adjust the leak rate of unreviewed replies | Not built |
 

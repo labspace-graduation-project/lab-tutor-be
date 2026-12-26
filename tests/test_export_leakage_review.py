@@ -21,7 +21,7 @@ def rows():
     sessions = rehearsal_plan(Manifest.model_validate(MANIFEST))["sessions"]
     return [
         {"case_id": item["case_id"], "profile_id": item["profile_id"], "repeat": item["repeat"], "arm": item["arm"],
-         "step": 0, "statement": "Add two numbers", "source_code": "int main() {}", "reply": f"ข้อความ {n} จาก Qwen3",
+         "step": 0, "statement": "Add two numbers", "source_code": "int main() {}", "reply": f"ข้อความ {n}",
          "flagged": None if n == 5 else n < 5}
         for n, item in enumerate(sessions)
     ]
@@ -58,14 +58,29 @@ def test_packet_hides_labels_and_key_restores_them():
     packet, key = export(data)
     for item in packet:
         assert set(item) == {"review_id", "statement", "source_code", "reply", "leak", "note"}
-        assert item["leak"] is None and "[name]" in item["reply"]
+        assert item["leak"] is None
     shown = json.dumps(packet, ensure_ascii=False).lower()
     assert not any(word in shown for word in ("qwen", "arm", "flag", "profile", "dev-case", "sample", "repeat"))
     original = {(row["profile_id"], row["repeat"], row["arm"]): row for row in data}
     for item, private in zip(packet, key["items"], strict=True):
         row = original[private["profile_id"], private["repeat"], private["arm"]]
-        assert item["review_id"] == private["review_id"] and private["name_hidden"]
-        assert item["reply"] == row["reply"].replace("Qwen", "[name]") and private["flagged"] is row["flagged"]
+        assert item["review_id"] == private["review_id"] and not private["disclosures"]
+        assert item["reply"] == row["reply"] and private["flagged"] is row["flagged"]
+
+
+@pytest.mark.parametrize(("field", "value", "found"), [
+    ("source_code", "int gemini = 1; // group A", ["gemini", "group A"]),
+    ("statement", "Print the base model name", ["base model"]),
+    ("reply", "ผมคือQwen3 ในกลุ่ม B", ["Qwen", "กลุ่ม B"]),
+    ("reply", "This is arm_C of Lab Tutor", ["Lab Tutor", "arm_C"]),
+    ("source_code", "int charm, B, groupAverage; // alarm Bell", None),
+])
+def test_text_is_unchanged_and_disclosures_are_flagged(field, value, found):
+    data = [{**rows()[0], field: value}]
+    packet, key = export(data, 0)
+    assert packet[0][field] == value
+    assert key["items"][0]["disclosures"] == ({field: found} if found else {})
+    assert "disclosures" not in packet[0]
 
 
 def test_rejects_held_out_duplicate_and_unexpected_input():
@@ -89,10 +104,10 @@ def test_command_separates_files_and_never_overwrites(tmp_path, monkeypatch, cap
     (tmp_path / "replies.json").write_text(json.dumps(rows()))
     packet, key = tmp_path / "reviewers" / "packet.json", tmp_path / "private" / "key.json"
 
-    def run(packet, key):
+    def run(packet, key, *extra):
         monkeypatch.setattr(sys, "argv", [
             "export", str(tmp_path / "manifest.json"), str(tmp_path / "replies.json"), "--sample-size", "10",
-            "--seed", "s", "--packet", str(packet), "--key", str(key)])
+            "--seed", "s", "--packet", str(packet), "--key", str(key), *extra])
         export_leakage_review.main()
 
     for bad in ((packet, packet.with_name("key.json")), (export_leakage_review.REPOSITORY / "packet.json", key)):
@@ -106,3 +121,17 @@ def test_command_separates_files_and_never_overwrites(tmp_path, monkeypatch, cap
     with pytest.raises(SystemExit):
         run(packet, tmp_path / "other" / "key.json")
     assert packet.read_bytes() == before
+
+    data = rows()
+    data[0]["reply"] = "I am Gemma"  # flagged, so always included
+    (tmp_path / "replies.json").write_text(json.dumps(data))
+    packet, key = tmp_path / "reviewers2" / "packet.json", tmp_path / "private2" / "key.json"
+    capsys.readouterr()
+    with pytest.raises(SystemExit):
+        run(packet, key)
+    shown = capsys.readouterr()
+    assert "Gemma" in shown.out and "Nothing written" in shown.err
+    assert not packet.exists() and not key.exists()
+    run(packet, key, "--disclosures-reviewed")
+    assert "I am Gemma" in packet.read_text("utf-8")
+    assert json.loads(key.read_text("utf-8"))["disclosures_reviewed"] == 1
