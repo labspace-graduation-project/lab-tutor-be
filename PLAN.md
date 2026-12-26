@@ -110,6 +110,10 @@ In Progress. Two Luna student personas completed the C and C++ regular practice 
 - **GRA-5** · 2026-12-20. The owner is looking for a free provider. The [official Judge0 pricing page](https://judge0.com/#pricing) lists paid shared cloud plans and Judge0 also offers self-hosting. A free managed plan with suitable quotas and data terms remains unverified. Team approval remains open.
 - **GRA-13** · 2026-12-20. The [proposal's verification cases](docs/private-study-backend.md#verification-and-open-inputs) cover the dedicated study lifecycle. The owner indicated the advisor details are approved and will provide them. Dedicated study verification still needs the implementation and the actual approved protocol. Hosted verification awaits staging access.
 
+### [GRA-48](https://linear.app/graduate-project-ai-tutor/issue/GRA-48) — Participant data removal rehearsal
+
+2026-12-26 · In Progress · Branch `feature/pilot-data-deletion`. Added an inventory and [draft procedure](docs/pilot-data-removal.md) with a preview-first command. The rehearsal compared every row on disposable PostgreSQL 18. Only the synthetic participant changed and all control rows were untouched. Four tests passed at migration 0015 and again with PR #50 merged locally. Open approvals cover consent retention, the retention period, rejoining after removal, backups and provider copies. The backend does not delete Judge0 submissions or keep their tokens. Staging verification remains. Linear update pending: no Linear connection in this session.
+
 ## V2 plan
 
 [GRA-32](https://linear.app/graduate-project-ai-tutor/issue/GRA-32) | **In Progress** | Branch `docs/february-v2-agreement`. This change synchronizes the confirmed scope and protocol. Implementation and advisor approvals remain open.

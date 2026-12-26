@@ -1,0 +1,65 @@
+# Pilot data removal (GRA-48)
+
+Status: **draft, rehearsed on synthetic data only.** Do not use it on real accounts until the decisions below are approved.
+
+## What the backend stores about a person
+
+| Data | Tables | On removal |
+| --- | --- | --- |
+| Account: Google ID, name, email, username, password hash | `users` | Deleted, or scrubbed if consents are retained |
+| Sign-in | `browser_sessions`, `email_auth_tokens` | Deleted, including codes sent to the address before an account existed |
+| Code and results | `judging_attempts`, `practice_attempts`, `attempt_check_results`, `practice_mistake_detections` | Deleted. Source is held in `judging_attempts` only until a worker takes the attempt or it expires |
+| Hints and chat | `hint_requests`, `code_hint_usage`, `tutoring_sessions`, `tutoring_messages`, `practice_chat_modes` | Deleted. Messages hold the student's own words |
+| Learning record | `learner_*`, other `practice_*` activity and assessment tables | Deleted |
+| Study timing and adult verification | `practice_study_sessions` ([PR #50](https://github.com/labspace-graduation-project/lab-tutor-be/pull/50)) | Deleted |
+| Consent and withdrawal | `practice_consents`, `practice_consent_receipts` (PR #50) | Deleted or retained, see decision 1 |
+| Model call counter | `audit_events` | Row kept, account link removed. It holds no message or code |
+
+`login_rate_counters` holds a hash of the client address with no account link. A row expires after a minute and the next sign-in attempt clears expired rows. It is left alone. Course content, problems, tests and settings are not personal data and stay.
+
+## Procedure
+
+1. Confirm the request and the account ID through the team's approved channel. Never put a name or email in a command, ticket or log.
+2. For a study participant, record withdrawal first so queued work stops.
+3. Preview. This runs the removal, prints row counts and rolls back.
+
+   ```sh
+   python -m scripts.remove_participant <user-id> --consents delete
+   ```
+
+4. Compare the counts with what is expected, then repeat with `--apply`. **This cannot be undone.**
+5. Run the preview again. With `delete` it must report `Account not found`. With `retain` only the scrubbed account and consent rows may be counted or left.
+6. Handle backups and provider copies as decided below. Record the date, account ID, choice and row counts.
+
+`--consents` has no default because it is an open decision. `delete` removes everything. `retain` keeps consent rows attached to an account whose name, email and sign-in details are gone. That is pseudonymous, not anonymous.
+
+The command refuses to run if any table linked to accounts is missing from its list, so a later migration cannot add data that is silently left behind.
+
+## Rehearsal, 2026-12-26
+
+```sh
+TEST_DATABASE_URL=<disposable PostgreSQL> python -m pytest tests/test_remove_participant.py
+```
+
+The test gives a participant and an unrelated control account rows in every table above, then compares every row of every table before and after. On PostgreSQL 18:
+
+- **Removed:** all participant rows, and with `retain` all except the consent rows and the scrubbed account.
+- **Retained:** course content, settings, and both audit rows, with the participant's link cleared.
+- **Untouched:** every control row.
+- Preview changed nothing, and its counts matched the applied run. Output contained no name or email.
+
+Four tests passed on `develop` at migration 0015, and again with PR #50 merged locally at 0017. Hosted databases, backups and providers were not touched.
+
+## Decisions still needed
+
+| # | Decision | Why it matters | Who |
+| --- | --- | --- | --- |
+| 1 | Delete or retain consent records, and for how long | They are proof of consent but keep a pseudonymous record | Advisor |
+| 2 | Retention period for study records, and what happens to data already collected when someone withdraws | No automatic deletion exists today | Advisor |
+| 3 | How to stop a removed participant from rejoining | Withdrawal is stored on the account. After removal, the same person can sign in as a new account. A separate list would itself be personal data | Advisor and team |
+| 4 | Backup and restore-history lifetime | Removal does not reach backups. A restore brings the person back unless removals are replayed, so a replay list is needed | Team, once hosting is chosen |
+| 5 | **Judge copies** | Judge0 receives source code and inputs. The backend never asks Judge0 to delete a submission and does not keep its token, so one person's code cannot be found there later. Either the provider guarantees a short automatic deletion, or the worker must delete each submission after reading it | Team and provider |
+| 6 | Model host copies | The code-help service receives code with comments and names removed. Its logs and retention are unverified | Team and provider |
+| 7 | Email and hosting logs | The email provider sees addresses, and hosting logs may hold client addresses | Team and provider |
+
+GRA-48 stays open until these are approved and a removal is verified on staging with synthetic accounts.
