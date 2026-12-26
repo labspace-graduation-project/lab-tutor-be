@@ -6,7 +6,8 @@ Status: **draft, rehearsed on synthetic data only.** Do not use it on real accou
 
 | Data | Tables | On removal |
 | --- | --- | --- |
-| Account: Google ID, name, email, username, password hash | `users` | Always deleted |
+| Account: Google ID, name, email, username, password hash | `practice_study_attempts` | Deleted with the judging attempts |
+| `users` | Always deleted |
 | Sign-in | `browser_sessions`, `email_auth_tokens` | Deleted by account, plus codes sent to the address before any account existed. Another account that shares the address keeps its own codes |
 | Code and results | `judging_attempts`, `practice_attempts`, `attempt_check_results`, `practice_mistake_detections` | Deleted. Source is held in `judging_attempts` only until a worker takes the attempt or it expires |
 | Hints and chat | `hint_requests`, `code_hint_usage`, `tutoring_sessions`, `tutoring_messages`, `practice_chat_modes` | Deleted. Messages hold the student's own words |

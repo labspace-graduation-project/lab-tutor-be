@@ -25,16 +25,19 @@ FOLLOW = "/api/v1/study/follow_up"
 
 
 @pytest.fixture
-def participant(client, db, make_user, monkeypatch):
+def participant(client, db, make_user, make_problem, monkeypatch):
     config = StudyRehearsal(terms="1", privacy="1", research="1", minutes=15)
     monkeypatch.setattr(get_settings(), "study_rehearsal", config)
     monkeypatch.setattr(get_settings(), "practice_loop", True)
     client.cookies.set("lab_tutor_session", make_user("participant"))
     db.execute(text("""
+        WITH problem AS (UPDATE problems SET published = false WHERE id = ANY(:pids) RETURNING id, title),
+        task AS (INSERT INTO practice_study_tasks (id, problem_id) SELECT gen_random_uuid(), id FROM problem
+                 RETURNING id, problem_id)
         INSERT INTO practice_study_sessions (user_id, phase, task_id, adult_verified_at)
-        SELECT id, phase, gen_random_uuid(), now()
-        FROM users CROSS JOIN unnest(ARRAY['initial', 'follow_up']) AS phase
-    """))
+        SELECT users.id, problem.title, task.id, now()
+        FROM users, task JOIN problem ON problem.id = task.problem_id
+    """), {"pids": [make_problem("initial"), make_problem("follow_up")]})
     db.commit()
     return config
 

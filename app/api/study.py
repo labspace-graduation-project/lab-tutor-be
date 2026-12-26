@@ -1,4 +1,5 @@
-"""Synthetic study rehearsal only. No provider dispatch or private task content."""
+"""Study rehearsal. Off by default. Study tasks and attempts are reachable only through these routes."""
+from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -7,7 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import text
 
 from app.api.auth import AuthSettings, CurrentUser, Database, auth_request_schema, require_frontend_origin
-from app.repositories import study
+from app.api.judging import MAX_BODY_BYTES, attempt_response
+from app.repositories import judging, study
 
 
 def no_store(response: Response):
@@ -29,19 +31,23 @@ class Grant(Withdrawal):
     version: str = Field(min_length=1, max_length=64)
 
 
-def read_consent(model):
+class StudyCode(Withdrawal):
+    source_code: str = Field(min_length=1, max_length=judging.MAX_SOURCE_BYTES, repr=False)
+
+
+def read_consent(model, limit=1024):
     async def read(request: Request):
         if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
             raise HTTPException(415, "Expected application/json")
         data = bytearray()
         async for chunk in request.stream():
-            if len(data) + len(chunk) > 1024:
-                raise HTTPException(413, "Consent request too large")
+            if len(data) + len(chunk) > limit:
+                raise HTTPException(413, "Request too large")
             data.extend(chunk)
         try:
             return model.model_validate_json(data)
         except ValidationError:
-            raise HTTPException(422, "Invalid consent request") from None
+            raise HTTPException(422, "Invalid request") from None
 
     return read
 
@@ -130,19 +136,135 @@ def withdraw(grant_id: Annotated[int, Path(gt=0, le=2**63 - 1)], db: Database, u
     return result
 
 
-def session_result(db, uid, settings, phase, action):
+def enter(db, uid, settings):
+    """Lock the participant and recheck consent. Every study read and write starts here."""
     if not settings.study_rehearsal or not settings.practice_loop:
         raise HTTPException(404, "Study unavailable")
     study.lock_participant(db, uid)
     if not summary(db, uid, settings)["pilot_allowed"]:
         raise HTTPException(403, "Study access denied")
+
+
+def open_now(db, uid, phase):
+    now = db.scalar(text("SELECT clock_timestamp()"))
+    return now if study.is_open(study.session(db, uid, phase), now) else None
+
+
+def session_result(db, uid, settings, phase, action):
+    enter(db, uid, settings)
+    if action == "start" and study.session(db, uid, phase) and study.task(db, uid, phase) is None:
+        raise HTTPException(404, "Task unavailable")  # never spend the one-time timer on nothing
     result = study.transition(db, uid, phase, action, settings.study_rehearsal.minutes)
     if result is None:
         raise HTTPException(404, "Session not found")
     db.commit()
     if action != "status" and result["state"] in ("locked", "missed", "ready"):
         raise HTTPException(409, "Session unavailable")
+    if "started_at" in result:
+        result.update(submissions_left=study.submissions_left(db, uid, phase),
+                      latest=study.latest_attempts(db, uid, phase))
     return result
+
+
+def study_attempt_response(db, uid, attempt_id, phase):
+    result = attempt_response(db.get(judging.Attempt, attempt_id)).model_dump(exclude={"problem_id", "diagnostics"})
+    # The follow-up measures work without help, so labels from either session are withheld while it is open.
+    if not open_now(db, uid, "follow_up"):
+        done = result["kind"] == "submission" and result["status"] not in judging.ACTIVE_STATUSES
+        result["misconceptions"] = study.misconceptions(db, attempt_id) if done else []
+    return {**result, "phase": phase, "submissions_left": study.submissions_left(db, uid, phase)}
+
+
+@router.get("/study/{phase}/task")
+def read_task(phase: Phase, db: Database, user: CurrentUser, settings: AuthSettings):
+    enter(db, user.id, settings)
+    if not open_now(db, user.id, phase):
+        raise HTTPException(409, "Session unavailable")
+    task = study.task(db, user.id, phase)
+    if task is None:
+        raise HTTPException(404, "Task unavailable")
+    examples = judging.load_visible_cases(db, task.id)
+    return {"title": task.title, "statement": task.statement, "constraints": task.constraints, "language": "cpp",
+            "starter_code": task.starter_code_cpp,
+            "visible_examples": [{"input": row.input, "expected_output": row.expected_output} for row in examples]}
+
+
+def judge_code(db, user, settings, phase, kind, body):
+    if "\x00" in body.source_code or not body.source_code.strip():
+        raise HTTPException(422, "Invalid source code")
+    try:
+        source = body.source_code.encode("utf-8")
+        settings.judge_language_ids()
+    except UnicodeError:
+        raise HTTPException(422, "Invalid source code") from None
+    except ValueError:
+        raise HTTPException(503, "Judging is not configured") from None
+    if len(source) > judging.MAX_SOURCE_BYTES:
+        raise HTTPException(422, "Invalid source code")
+    uid = user.id
+    enter(db, uid, settings)
+    digest = sha256(f"{phase}:{kind}:".encode() + source).hexdigest()
+    saved = study.attempt(db, uid, request_id=body.request_id)
+    if saved:  # A retry never takes another slot, even after the session closed.
+        if saved.request_digest != digest:
+            raise HTTPException(409, "Request ID already used")
+        return read_result(db, uid, settings, saved)
+    if not settings.may_judge(user.email):
+        raise HTTPException(403, "Judging is limited to team and demo accounts")
+    now = open_now(db, uid, phase)
+    if not now:
+        raise HTTPException(409, "Session unavailable")
+    task = study.task(db, uid, phase)
+    if task is None:
+        raise HTTPException(404, "Task unavailable")
+    study.expire(db, uid)
+    if kind == "submission" and not study.submissions_left(db, uid, phase):
+        raise HTTPException(409, "No submissions left")
+    try:
+        attempt = judging.enqueue(db, uid, task.id, kind, "cpp", body.source_code)
+    except judging.QueueLimitExceeded:
+        raise HTTPException(429, "Judging queue limit reached", headers={"Retry-After": "60"}) from None
+    study.link_attempt(db, attempt.id, uid, phase, settings.study_versions, now, body.request_id, digest)
+    result = study_attempt_response(db, uid, attempt.id, phase)
+    db.commit()
+    if settings.embedded_worker:
+        from app.worker import wake
+        wake.set()
+    return result
+
+
+def read_result(db, uid, settings, link):
+    # Stops the attempt for good if its notices are no longer the current ones.
+    allowed = study.may_judge(db, link.attempt_id, settings.study_versions)
+    result = study_attempt_response(db, uid, link.attempt_id, link.phase) if allowed else None
+    db.commit()
+    if not allowed:
+        raise HTTPException(403, "Study access denied")
+    return result
+
+
+code_options = dict(status_code=202, dependencies=writes, openapi_extra=auth_request_schema(StudyCode))
+Code = Annotated[StudyCode, Depends(read_consent(StudyCode, MAX_BODY_BYTES))]
+
+
+@router.post("/study/{phase}/runs", **code_options)
+def run_study(phase: Phase, db: Database, user: CurrentUser, settings: AuthSettings, body: Code):
+    return judge_code(db, user, settings, phase, "run", body)
+
+
+@router.post("/study/{phase}/submissions", **code_options)
+def submit_study(phase: Phase, db: Database, user: CurrentUser, settings: AuthSettings, body: Code):
+    return judge_code(db, user, settings, phase, "submission", body)
+
+
+@router.get("/study/attempts/{attempt_id}")
+def study_result(attempt_id: UUID, db: Database, user: CurrentUser, settings: AuthSettings):
+    uid = user.id
+    enter(db, uid, settings)
+    link = study.attempt(db, uid, attempt_id=attempt_id)
+    if link is None:
+        raise HTTPException(404, "Attempt not found")
+    return read_result(db, uid, settings, link)
 
 
 @router.get("/study/{phase}")
