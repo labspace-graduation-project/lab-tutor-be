@@ -112,8 +112,8 @@ def save_reply(db, uid, pid, sid, key, reply, model, mode="discuss", *, version=
     return reply
 
 
-def hint_identity(attempt, source_digest, level):
-    return json.dumps(dict(attempt_id=str(attempt), source_digest=source_digest, hint_level=level))
+def hint_identity(attempt, level):
+    return json.dumps(dict(attempt_id=str(attempt), hint_level=level))
 
 
 def saved_hint(db, sid, identity):

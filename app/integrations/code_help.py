@@ -28,6 +28,10 @@ _line_slots = BoundedSemaphore(8)
 _line_timeout = 30
 
 
+class TooLong(Exception):
+    """The model service cannot read a request this long, so a retry cannot help."""
+
+
 def without_comments(source):
     tokens = r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)"""
     return re.sub(tokens, lambda m: m.group(1) or " " + "\n"*m.group().count("\n"), source)
@@ -70,6 +74,8 @@ def _read_selection(payload, settings, deadline):
             headers={"Authorization": "Bearer " + settings.code_help_token.get_secret_value()},
             timeout=(5, _line_timeout), allow_redirects=False, stream=True,
         ) as response:
+            if response.status_code == 413:
+                raise TooLong
             if response.status_code != 200:
                 raise ChatUnavailable
             body = bytearray()
@@ -87,7 +93,7 @@ def _read_selection(payload, settings, deadline):
         if line is not None and (type(line) is not int or not 1 <= line <= len(payload["lines"])):
             raise ChatUnavailable
         return line
-    except (ValueError, requests.RequestException):
+    except (ValueError, RecursionError, requests.RequestException):
         raise ChatUnavailable from None
 
 

@@ -5,6 +5,9 @@ import re
 MAX_LINES = 9
 LITERAL = re.compile(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"")
 MAIN = re.compile(r"\s*int\s+main\s*\([^()]*\)(.*)")
+# Raw strings, digit separators, joined lines and lone carriage returns would break the simple comment and line parser.
+UNCLEAR = re.compile(r"""\b(?:u8|[uUL])?R"[^()\\\s]{0,16}\(|\b\d[\w.]*'\w|\\[ \t\r]*\n|\r(?!\n)""")
+LOOP = re.compile(r"(?:for|while|do)\b")
 HEADER = re.compile(r"\s*(?:#\s*include\s*[<\"][^>\"]+[>\"]|using\s[^;(){}]+;)?\s*")
 
 # concept: (question for step 1, check for step 3)
@@ -29,9 +32,14 @@ CONCEPTS = {
 
 
 def prepare(source: str) -> list[tuple[int, str]] | None:
-    """Lines of main with their editor numbers, or None when the program is outside what was measured."""
+    """Lines of main with their editor numbers, or None when the program is outside what was measured.
+
+    Pass the original source: removing comments first would hide what UNCLEAR looks for.
+    """
     from app.integrations.code_help import without_comments  # code_help imports this module
 
+    if UNCLEAR.search(source):
+        return None
     rows = list(enumerate(without_comments(source).split("\n"), 1))
     start = next((i for i, (_, line) in enumerate(rows) if MAIN.fullmatch(line.rstrip())), None)
     if start is None or not all(HEADER.fullmatch(line) for _, line in rows[:start]):
@@ -42,8 +50,8 @@ def prepare(source: str) -> list[tuple[int, str]] | None:
         line = line.strip()
         if not line:
             continue
-        if closed or (not opened and not line.startswith("{")):
-            return None  # code after main
+        if closed or line.startswith("#") or (not opened and not line.startswith("{")):
+            return None  # code after main, or a preprocessor line
         if not opened:
             opened, depth, line = True, 1, line[1:].strip()
         code = LITERAL.sub("0", line)
@@ -73,7 +81,7 @@ def build_steps(lines: list[tuple[int, str]], index: int) -> list[str]:
     if not 0 <= index < len(lines) or not has_code(lines[index][1]):
         raise ValueError("Select a line with code")
     number, line = lines[index]
-    line = LITERAL.sub("0", line.lstrip("} "))
+    line = LITERAL.sub("0", line.lstrip("{} "))
     question, check = CONCEPTS[concept(line, inside_loop(lines[:index]))]
     return [question, f"จากตัวอย่างที่ไม่ผ่าน ลองดูบรรทัด {number} {look(line)}", check.format(v=variable(line))]
 
@@ -90,24 +98,27 @@ def body_of(line: str) -> str:
 
 
 def inside_loop(before: list[tuple[int, str]]) -> bool:
-    blocks = []
+    blocks, pending = [], False  # pending: a loop header whose body starts on the next line
     for _, line in before:
         text = LITERAL.sub("0", line)
+        loop = bool(LOOP.match(text))
         for mark in re.findall(r"[{}]", text):
             if mark == "{":
-                blocks.append(bool(re.match(r"(?:for|while)\b", text)))
+                blocks.append(loop or pending)
             elif blocks:
                 blocks.pop()
-    return any(blocks)
+        header = re.match(r"(?:for|while|do|if|else)\b", text) and not re.search(r"[;{}]\s*$", text) and not body_of(text)
+        pending = bool(header) and (loop or pending)
+    return pending or any(blocks)
 
 
 def concept(line: str, looping: bool) -> str:
     """Concept from the look of the line alone. It beat the model's own choice in development."""
-    if line.startswith(("for", "while")) and not body_of(line):
+    if LOOP.match(line) and not body_of(line):
         return "loop"
-    if line.startswith(("if", "else")):
+    if re.match(r"(?:if|else)\b", line):
         return "condition"
-    if line.startswith("cout"):
+    if re.match(r"cout\b", line):
         return "output"
     text = line.split(";")[0]
     if "bool" in text and re.search(r"&&|\|\||[<>!=]=|[^<]<[^<]", text):
@@ -125,18 +136,18 @@ def look(line: str) -> str:
     """What to observe on this line, without saying what is wrong."""
     body = body_of(line)
     if body and "cin" not in body:
-        if line.startswith("if"):
+        if re.match(r"if\b", line):
             return ("โดยไล่ค่าที่เงื่อนไขนำมาเปรียบเทียบ แล้วจดค่าข้อมูลก่อนและหลังคำสั่งภายใต้เงื่อนไข "
                     "เทียบกับความหมายที่โจทย์กำหนด")
-        if body.startswith("if"):
+        if re.match(r"if\b", body):
             return "โดยไล่ค่าที่เงื่อนไขภายในลูปนำมาเปรียบเทียบในแต่ละรอบ แล้วจดผลของแต่ละรอบว่าต่างจากรอบก่อนอย่างไร"
         return "โดยจดค่าที่นำมาคำนวณในแต่ละรอบ และค่าผลลัพธ์ก่อนและหลังแต่ละรอบ"
     line = body or line
-    if line.startswith("cout"):
+    if re.match(r"cout\b", line):
         return "โดยเทียบค่าก่อนพิมพ์กับปริมาณที่โจทย์ถาม"
-    if line.startswith(("if", "else")):
+    if re.match(r"(?:if|else)\b", line):
         return "โดยไล่ค่าที่นำมาเปรียบเทียบ แล้วดูว่าโปรแกรมเลือกทำงานทางไหนในตัวอย่างนี้"
-    if line.startswith(("while", "for")):
+    if LOOP.match(line):
         return "โดยจดค่าตัวแปรควบคุมลูปในแต่ละรอบจนถึงตอนที่ลูปหยุด"
     if "cin" in line:
         return "โดยไล่จับคู่ข้อมูลที่อ่านทีละตัวกับตัวแปรที่รับค่าในตัวอย่างนี้"
@@ -147,5 +158,5 @@ def variable(line: str) -> str:
     """The variable this line changes, unless its name reads like an instruction to the reply check."""
     from app.integrations.code_help import DIRECT
 
-    found = re.search(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*(?:[-+*/%]?=(?!=)|\+\+|--)", body_of(line) or line)
-    return f"ตัวแปร {found[1]}" if found and not DIRECT.search(found[1]) else "ตัวแปรในบรรทัดนี้"
+    found = re.search(r"\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*(?:[-+*/%]?=(?!=)|\+\+|--)", body_of(line) or line)
+    return f"ตัวแปร {found[1]}" if found and len(found[1]) <= 40 and not DIRECT.search(found[1]) else "ตัวแปรในบรรทัดนี้"

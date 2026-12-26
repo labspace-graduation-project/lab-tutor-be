@@ -1,4 +1,5 @@
 import json
+from datetime import timedelta
 from io import BytesIO
 from uuid import uuid4
 
@@ -169,6 +170,23 @@ def test_no_model_call_without_a_usable_failed_example(ask, monkeypatch, case):
     sent = provider(monkeypatch)
     send = ask(**case)
     assert send().status_code == 422 and not sent and send.history()["quota_remaining"] == 10
+
+
+def test_paid_steps_need_no_code_and_do_not_expire(ask, monkeypatch):
+    provider(monkeypatch, 1)
+    send = ask()
+    late = ask("late-student")
+    assert send().status_code == 200
+    monkeypatch.setattr(judging, "TUTOR_FEEDBACK_TTL", timedelta(0))  # the database does not let a test age a submission
+    assert late().status_code == 422  # the first step still needs a recent submission
+    assert send(2, source_code=None).status_code == 200 and send(3, source_code=None).status_code == 200
+    assert send(2, cookies=late.cookies).status_code == 409
+
+
+def test_request_too_long_for_the_model_is_not_retryable(ask, monkeypatch):
+    provider(monkeypatch, 413)
+    send = ask()
+    assert send().status_code == 422 and send.history() == {"messages": [], "quota_remaining": 10}
 
 
 def test_requests_that_do_not_match_the_submission(ask, monkeypatch):

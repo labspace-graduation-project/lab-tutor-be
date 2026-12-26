@@ -1,6 +1,5 @@
 import json
 import re
-from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -131,14 +130,13 @@ def reveal_hint(db, uid, pid, key, problem, question, user, settings):
     source = question.source_code or ""
     level = question.hint_level
     if (not settings.code_help_go or question.language != "cpp"
-            or not source.strip() or question.attempt_id is None or level is None):
+            or question.attempt_id is None or level is None or (level == 1 and not source.strip())):
         raise HTTPException(422, "Code help requires a C++ submission and hint level")
 
     sid = chat.session_id(db, uid, pid, create=True)
-    digest = sha256(source.encode()).hexdigest()
 
     def identity(which):
-        return chat.hint_identity(question.attempt_id, digest, which)
+        return chat.hint_identity(question.attempt_id, which)
 
     def replay():
         saved = chat.saved(db, sid, key)
@@ -150,22 +148,25 @@ def reveal_hint(db, uid, pid, key, problem, question, user, settings):
     if saved:
         return hint_response(saved, db, uid, pid, level)
 
-    example = visible_failure(db, uid, problem, question)
     if chat.saved_hint(db, sid, identity(level)):
         raise HTTPException(409, "Hint already revealed. Load chat history.")
     if level == 1:
-        source = redact(code_help.without_comments(source), user.display_name)
+        example = visible_failure(db, uid, problem, question)
         prepared = code_help.prepare(source)
         if not prepared:
             raise HTTPException(422, "C++ submission is unsupported for AI code help")
+        prepared = [(number, redact(text, user.display_name)) for number, text in prepared]
         tutor.next_quota_slot(db, uid, pid)
         chat.begin_call(db, uid, sid, key, identity(level), version="code-2")
         db.commit()
-        line = code_help.select_line({
-            "statement": problem["statement"],
-            "input": example,
-            "lines": [text for _, text in prepared],
-        }, settings)
+        try:
+            line = code_help.select_line({
+                "statement": problem["statement"],
+                "input": example,
+                "lines": [text for _, text in prepared],
+            }, settings)
+        except code_help.TooLong:
+            raise HTTPException(422, "C++ submission is too long for AI code help") from None
         if line is None:
             raise gemini.ChatUnavailable
         steps = code_help.build_steps(prepared, line - 1)
@@ -177,6 +178,7 @@ def reveal_hint(db, uid, pid, key, problem, question, user, settings):
             raise HTTPException(409, "Hint already revealed. Load chat history.")
         record = {"reply": steps[0], "steps": steps}
     else:
+        # The saved first step proves ownership and payment, so later steps need no code and do not expire.
         first = chat.saved_hint(db, sid, identity(1))
         if not first or not chat.saved_hint(db, sid, identity(level - 1)):
             raise HTTPException(409, "Request hint levels in order")
