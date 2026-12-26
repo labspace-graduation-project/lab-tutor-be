@@ -87,7 +87,7 @@ def test_run_and_submit_through_the_worker(client, tasks, db, monkeypatch, make_
     assert body.json() == {
         "id": submitted.json()["id"], "kind": "submission", "language": "cpp", "status": "accepted",
         "visible_results": [{"example": 1, "status": "accepted", "stdout": "3"}],
-        "hidden_summary": {"passed": 1, "total": 1}, "compile_output": None, "misconceptions": [],
+        "hidden_summary": {"passed": 1, "total": 1}, "compile_output": None, "misconceptions": [], "hints": [],
         "phase": "initial", "submissions_left": 4}
     assert client.get(ATTEMPT + run.json()["id"]).json()["hidden_summary"] is None
     assert "SECRET" not in body.text

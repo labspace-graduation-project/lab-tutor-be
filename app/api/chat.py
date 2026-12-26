@@ -108,8 +108,11 @@ def visible_failure(db, uid, problem, question):
     attempt = judging.code_help_submission(
         db, question.attempt_id, uid, problem["id"], question.source_code
     )
+    return failed_example(attempt, problem["visible_examples"])
+
+
+def failed_example(attempt, examples):
     if attempt and attempt.status not in ("accepted", "compile_error"):
-        examples = problem["visible_examples"]
         for row in public_feedback(attempt.visible_results or []):
             i = row["visible_example"] - 1
             if i < len(examples) and row["status"] in ("wrong_answer", "runtime_error", "time_limit"):

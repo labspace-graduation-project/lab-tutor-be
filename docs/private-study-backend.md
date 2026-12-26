@@ -1,6 +1,6 @@
 # Private C++ study backend proposal
 
-[Decision 043](043-february-v2-agreement.md) and the [study protocol](evaluation-plan.md#human-pilot) govern the proposed contract. Migration 0016 and the [synthetic rehearsal](v2-api.md#pilot-consent) cover server-assigned session timing and consent. Migration 0019 adds [task delivery, Run, Submit and results](#study-routes) for rehearsal. Study code help remains proposed.
+[Decision 043](043-february-v2-agreement.md) and the [study protocol](evaluation-plan.md#human-pilot) govern the proposed contract. Migration 0016 and the [synthetic rehearsal](v2-api.md#pilot-consent) cover server-assigned session timing and consent. Migration 0019 adds [task delivery, Run, Submit and results](#study-routes) and migration 0020 adds [code help](#study-code-help) for rehearsal.
 
 ## API and data boundaries
 
@@ -31,6 +31,7 @@ All routes need `PRACTICE_LOOP`, `STUDY_REHEARSAL`, current consent and an assig
 | `POST /study/{phase}/runs` | Visible examples only. Uses no submission |
 | `POST /study/{phase}/submissions` | Full judging. Five judged submissions per session |
 | `GET /study/attempts/{id}` | The participant's own result, also after the session closed |
+| `POST /study/attempts/{id}/hints` | [Code help](#study-code-help) for a failed initial submission |
 
 Run and Submit take `{"source_code", "request_id"}` and return 202 with `id`, `phase`, `kind`, `language`, `status`, `visible_results`, `hidden_summary`, `compile_output`, `misconceptions` and `submissions_left`. Session status also returns `submissions_left` and `latest` once started. `latest` holds the newest `run` and `submission` IDs, so a reloaded page can restore them. Poll the result route while `status` is `queued` or `running`.
 
@@ -45,6 +46,17 @@ Run and Submit take `{"source_code", "request_id"}` and return 202 with `id`, `p
 A published problem is refused, and Start returns 404 without using the timer. A task may have 12 cases, visible and hidden together. Judging stops after 90 seconds in total, and a slow program with more cases could be recorded as a judge failure and get its slot back. Assigning participants is still a manual step.
 
 **Known limits:** a participant can still open regular practice, including its hints, in another tab during a session. Recording an outage as `interrupted` has no route and is done by staff.
+
+## Study code help
+
+Needs `CODE_HELP_GO`, which stays off until the release gate passes. Only the open initial session has it. Status returns `code_help` so the page knows whether to offer it.
+
+Send `{"level": 1, "source_code"}` for a submission that failed a visible example, then level 2 and level 3. The code must be exactly what was submitted. The reply is `{"hints"}` with every step shown so far, and the result route returns the same list while the session is open. Repeating a level returns the saved steps without another model call. Nothing else limits help in a session: five submissions allow at most five sets of steps.
+
+- The model service receives the statement, the failed visible input and the cleaned code lines, as in regular code help. It never receives hidden tests or labels.
+- Consent, notice version and the open session are checked before the call and again after it. A reply that arrives too late is discarded.
+- When consent ends, the step text is erased and only the number of steps shown is kept.
+- 409 means a skipped level or a closed session. 422 means the code cannot get help. 429 is the shared model call limit. 503 can be retried.
 
 ## Judging after consent ends
 
@@ -61,8 +73,8 @@ A cancelled attempt is marked permanently. Accepting a new notice version covers
 
 The study is off unless `PRACTICE_LOOP` and `STUDY_REHEARSAL` are both set. While it is off, the worker refuses every study attempt. Public polling, history, Progress and recommendations leave study attempts out. So do regular hints, chat and code help, so no reply can be built from study results.
 
-**Rollback:** downgrading 0018 is refused while any linked attempt exists, because study attempts would then look like regular practice. Rolling back only the application has the same risk, since older code does not know the table. Stop public access or remove the study attempts first. Downgrading 0019 is refused for the same reason.
+**Rollback:** downgrading 0018 is refused while any linked attempt exists, because study attempts would then look like regular practice. Rolling back only the application has the same risk, since older code does not know the table. Stop public access or remove the study attempts first. Downgrading 0019 is refused for the same reason, and 0020 while any study hints exist.
 
-**Still open:** a separate, consent-checked way for study code help to use matched feedback. A case already sent, or sent in the instant between the consent check and the request, cannot be recalled from the judge. Whether results saved before withdrawal are kept or deleted needs advisor approval.
+**Still open:** a case already sent, or sent in the instant between the consent check and the request, cannot be recalled from the judge. Whether results saved before withdrawal are kept or deleted needs advisor approval.
 
 Study Run and Submit reject the public Judge0 CE host before enqueue. A worker pointed at that host also refuses private cases and returns the submission slot. Operators must verify the configured private provider and retention terms before use.

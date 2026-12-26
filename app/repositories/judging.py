@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, select, text, true, update
 from sqlalchemy.orm import Session, defer
 
 from app.models.catalog import VisibleExample
@@ -93,7 +93,8 @@ def tutor_visible_feedback(
     ) or []
 
 
-def code_help_submission(db, attempt_id, uid, pid, source):
+def code_help_submission(db, attempt_id, uid, pid, source, *, study=False):
+    """Only the study route, which has checked consent, may ask for a study attempt."""
     return db.execute(select(Attempt.id, Attempt.user_id, Attempt.problem_id, Attempt.status,
                              Attempt.visible_results).where(
         Attempt.id == attempt_id, Attempt.user_id == uid, Attempt.problem_id == pid,
@@ -101,7 +102,7 @@ def code_help_submission(db, attempt_id, uid, pid, source):
         Attempt.status.not_in((*ACTIVE_STATUSES, "judging_error")),
         Attempt.created_at > func.statement_timestamp() - TUTOR_FEEDBACK_TTL,
         Attempt.tutor_source_digest == sha256(source.encode()).hexdigest(),
-        REGULAR_PRACTICE,
+        true() if study else REGULAR_PRACTICE,
     )).one_or_none()
 
 

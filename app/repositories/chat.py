@@ -70,7 +70,8 @@ def saved_mode(db, sid, key):
     """), {"sid": sid, "key": key})
 
 
-def begin_call(db, uid, sid, key, message, mode="discuss", *, version=None):
+def count_call(db, uid):
+    """Apply the shared model call limits. Call with lock() held."""
     personal, total = db.execute(text("""
         SELECT count(*) FILTER (WHERE actor_user_id=:uid), count(*) FROM audit_events
         WHERE entity_type='tutor_model_call'
@@ -82,6 +83,10 @@ def begin_call(db, uid, sid, key, message, mode="discuss", *, version=None):
         INSERT INTO audit_events (actor_kind,actor_user_id,entity_type,action,changed_fields,created_at)
         VALUES ('user',:uid,'tutor_model_call','create','[]',clock_timestamp())
     """), {"uid": uid})
+
+
+def begin_call(db, uid, sid, key, message, mode="discuss", *, version=None):
+    count_call(db, uid)
     insert_request(db, sid, key, message, version or ("code-1" if mode == "code" else "chat-1"))
 
 
