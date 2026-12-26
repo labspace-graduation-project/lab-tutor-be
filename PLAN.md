@@ -1,5 +1,13 @@
 # Implementation checklist
 
+2026-12-20 · Local verification for the AI work below and [GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11). Four training workflow tests passed in lab-ai. The 22-row draft requires rights, execution and split review. FastAPI now gates C++ code help and uses matched Submit feedback. A Modal service and synthetic session runner are staged. 27 focused tests passed with disposable PostgreSQL and simulated providers. A validator missed a direct swap instruction in an initial test, now covered by regression. Live provider retention, selected adapter, adversarial testing, approved scoring and [GRA-42](https://linear.app/graduate-project-ai-tutor/issue/GRA-42) remain open. Student access and dependent pilot are no-go. See [verification notes](docs/code-help-verification.md).
+
+In Progress · [GRA-9](https://linear.app/graduate-project-ai-tutor/issue/GRA-9), [GRA-10](https://linear.app/graduate-project-ai-tutor/issue/GRA-10), [GRA-12](https://linear.app/graduate-project-ai-tutor/issue/GRA-12), [GRA-30](https://linear.app/graduate-project-ai-tutor/issue/GRA-30), [GRA-39](https://linear.app/graduate-project-ai-tutor/issue/GRA-39). Prepare sequential training and selection, private model serving and gated C++ help. Student access requires a recorded go.
+
+2026-12-20 · GRA-30 development regression passed. Full Submit with the saved Llama rehearsal reply returned a safe 503 without persisting the leak or charging the reply quota. The safe retry passed. Verified 14 focused tests with disposable PostgreSQL and simulated provider HTTP. Live verification stays open. See [code-help verification](docs/code-help-verification.md).
+
+In Progress · GRA-30 and GRA-10 · The server reply check rejects a Thai arithmetic replacement and code member calls. All 18 code-help tests passed with disposable PostgreSQL and simulated provider HTTP. The matched development rerun is uploaded. Colab denied GPU allocation under its usage limit. GPU results, blinded review, and live serving verification remain open. Student access stays off. The development pass marks are separate from URMF approval.
+
 ## Task tracking
 
 Use the [mandatory workflow and Definition of Done](AGENTS.md#mandatory-task-tracking) for every project task. Track the issue link, status, implementation details, verification results, decisions, blockers, remaining work, and next steps here. Update the same record and its Linear issue together whenever those details change. Record pending Linear updates here if synchronization fails, and reconcile them before marking the task Done.
@@ -56,6 +64,18 @@ In Progress. [Runbook](docs/030-v1-staging.md). Reviewed deployment, privacy and
 The branch recording these reviews only changes this plan. Its configured `python -m pytest` run passed 104 tests and skipped seven opt-in live Judge0 tests. No linter is configured.
 
 ### GRA-30 — AI tutor chat
+
+- 2026-12-26 · In Progress on feature/progressive-code-help. Backend Job 1 uses a line-only provider and three separately requested Thai hint levels. Successful level 1 charges one slot for the whole set. Keep live model integration and student access gated.
+  - Added `app/integrations/hint_steps.py` (which programs are supported, and the checked texts) and the line-only contract in `model_service/modal_tutor.py`. The provider read timeout was 5 s, shorter than one model answer; it now uses the full 30 s limit.
+  - Replaced the two free-text endpoint tests, whose flow no longer exists, with tests for steps, charging, retries, 16 bad provider answers, unsupported programs, ownership and data sent to the provider. Test results are in the commit message. The model service has not been loaded or deployed.
+  - An independent review found no double charge or cross-student access. Fixed: comments or dead code reaching the model through raw strings, digit separators, joined lines or preprocessor lines; hints about loops for names such as `formula`; loops without braces; paid steps expiring after 30 minutes; a provider 413 reported as retryable.
+  - A second review (ChatGPT) led to three fixes: a display name split over several strings, `%:` directives, and `std::` removed inside strings. Not changed:
+    - The catalog shows only revision 1 of a problem. If later revisions are enabled, look up paid hints by owner and problem, not by session.
+    - Gemini discussion on `develop` still sends editor code and attempt feedback, against `docs/v2-api.md`. Fix before enabling `TUTOR_CHAT`.
+    - The provider reader accepts duplicate JSON keys, but the line is still range-checked. `code-1` history never reached `develop`.
+  - Measure before release: a cold model start can exceed the 30 s limit, so the first request may fail.
+  - Open: The private study runner does not match this flow yet. Accuracy without line execution counts and on longer programs is not measured. See `lab-ai/docs/backend-integration-plan.md`.
+  - **Linear not synchronized:** its tools were unavailable in this session. Pending for GRA-30: the three points above, status In Progress.
 
 In Progress. Scoped V1 redaction to student text, editor context and visible feedback. Preserve larger code literals and identifiers while redacting emails and standalone display names. The chat and hint regression suite passed 25 tests. The V2 model host, mode isolation, privacy review and release checks remain open.
 
