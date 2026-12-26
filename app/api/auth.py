@@ -126,7 +126,7 @@ def require_regular_practice(db: Session, uid: int):
         # Serialize admission with study start, finish and withdrawal in other tabs.
         study.lock_participant(db, uid)
         if study.in_timed_session(db, uid):
-            raise HTTPException(409, "Regular practice unavailable during a study session")
+            raise HTTPException(423, "Regular practice unavailable during a study session")
 
 
 def verify_google(credential: str, settings: Settings) -> GoogleIdentity:

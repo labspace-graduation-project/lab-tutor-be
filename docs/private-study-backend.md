@@ -45,7 +45,7 @@ Run and Submit take `{"source_code", "request_id"}` and return 202 with `id`, `p
 
 A published problem is refused, and Start returns 404 without using the timer. A task may have 12 cases, visible and hidden together. Judging stops after 90 seconds in total, and a slow program with more cases could be recorded as a judge failure and get its slot back.
 
-During either timed session the participant's regular Run, Submit, result polling, checks, lessons, hints, chat and help history return 409, including requests from other tabs. The backend checks again when a regular discussion or line selection returns from the provider. Practice resumes after closure, expiry or explicit withdrawal. Public problem pages remain readable.
+During either timed session the participant's regular Run, Submit, result polling, checks, lessons, hints, chat and help history return 423, including requests from other tabs. The backend checks again when a regular discussion or line selection returns from the provider. Practice resumes after closure, expiry or explicit withdrawal. Public problem pages remain readable.
 
 **Assigning a participant:** after the team has checked that the person is an adult, run `python -m scripts.study_session assign <user-id> <initial-task-id> <follow-up-task-id> --adult-verified`. It checks the account, both tasks and any earlier withdrawal, then changes nothing until repeated with `--apply`. An existing assignment is never changed.
 
