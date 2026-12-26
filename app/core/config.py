@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     proxy_secret: SecretStr | None = None
     practice_loop: bool = False
     study_rehearsal: StudyRehearsal | None = None
+
+    @property
+    def study_versions(self) -> dict:
+        """Notice versions a participant must hold. Empty, so nobody qualifies, while the study is off."""
+        return self.study_rehearsal.versions if self.practice_loop and self.study_rehearsal else {}
+
     qwen_cpp_pilot: bool = False
     embedded_worker: bool = False
     tutor_chat: bool = False

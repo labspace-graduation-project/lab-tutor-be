@@ -14,6 +14,8 @@ QUEUE_TTL = timedelta(minutes=10)
 WORKER_LEASE = timedelta(minutes=2)
 TUTOR_FEEDBACK_TTL = timedelta(minutes=30)
 MAX_CASES = 20
+# Keeps study attempts out of public polling, history and progress. A study route must check consent itself.
+REGULAR_PRACTICE = text("NOT EXISTS (SELECT 1 FROM practice_study_attempts WHERE attempt_id = judging_attempts.id)")
 MAX_CASE_BYTES = 64 * 1024
 
 
@@ -68,7 +70,7 @@ def get_owned_attempt(db: Session, attempt_id: UUID, user_id: int) -> Attempt | 
     return db.scalar(
         select(Attempt)
         .options(defer(Attempt.source_code, raiseload=True))
-        .where(Attempt.id == attempt_id, Attempt.user_id == user_id)
+        .where(Attempt.id == attempt_id, Attempt.user_id == user_id, REGULAR_PRACTICE)
     )
 
 

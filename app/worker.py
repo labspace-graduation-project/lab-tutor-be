@@ -12,7 +12,7 @@ from app.core.config import get_settings
 from app.db.session import get_engine
 from app.integrations.judge0 import Judge0
 from app.models.auth import User
-from app.repositories import catalog, judging
+from app.repositories import catalog, judging, study
 from app.services.judging import Outcome, judge_cases
 
 
@@ -36,7 +36,8 @@ def take_work() -> Work | None:
             return None
         owner = db.get(User, attempt.user_id)
         if (attempt.source_code is None or owner is None or not owner.active
-                or not get_settings().may_judge(owner.email)):
+                or not get_settings().may_judge(owner.email)
+                or not study.may_judge(db, attempt.id, get_settings().study_versions)):
             attempt.source_code = None
             attempt.status = "judging_error"
             if get_settings().embedded_worker:
@@ -59,6 +60,15 @@ def execute(judge: Judge0, work: Work) -> Outcome:
             if not hidden:
                 return Outcome("judging_error", [])
     return judge_cases(judge, work.language, work.source, visible, hidden, patterns=patterns)
+
+
+def save_result(db: Session, work: Work, result: Outcome) -> None:
+    # Consent may have changed while the judge was running.
+    if study.may_judge(db, work.id, get_settings().study_versions):
+        judging.finish_attempt(
+            db, work.id, result.status, result.visible_results,
+            result.hidden_total, result.hidden_passed, result.diagnoses,
+        )
 
 
 wake = Event()
@@ -88,10 +98,7 @@ def main(stop: Event | None = None) -> None:
                     continue
                 result = execute(judge, work)
                 with Session(get_engine()) as db, db.begin():
-                    judging.finish_attempt(
-                        db, work.id, result.status, result.visible_results,
-                        result.hidden_total, result.hidden_passed, result.diagnoses,
-                    )
+                    save_result(db, work, result)
             except SQLAlchemyError:
                 logger.warning("Judging worker database operation failed")
                 sleep(3)

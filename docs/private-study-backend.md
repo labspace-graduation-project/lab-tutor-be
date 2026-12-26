@@ -20,3 +20,20 @@ Use a study attempt link to reuse the judging queue, worker and bounded result s
 Use synthetic C++ fixtures and a fake judge to exercise assignment and ownership, consent refresh and withdrawal, competing requests for the final Submit slot, provider failure, Finish or expiry during judging, exact follow-up boundaries, missed and interrupted outcomes, and the initial and follow-up feedback rules. Run these cases against disposable PostgreSQL. Rehearse provider integration with synthetic data separately.
 
 The approved task pair, session duration, outage rescheduling and analysis rules, and retention and withdrawal details are pending delivery. Real-participant verification also needs team provider approval and the recorded code-help go. Confirm the response schemas with the frontend before it implements the study workspace.
+
+## Judging after consent ends
+
+Migration 0018 adds `practice_study_attempts`, which ties a judging attempt to a participant's session. This depends on [PR #50](https://github.com/labspace-graduation-project/lab-tutor-be/pull/50) for sessions and consent, and must merge after it.
+
+| When consent ends | What happens |
+| --- | --- |
+| Attempt is queued | Withdrawal cancels it in the same transaction and clears its source. The judge never receives it |
+| Notice version changed while queued | The worker rechecks consent when it takes the attempt and cancels it |
+| Judge is already running | The worker finishes that run, then discards the result. No verdict, output or diagnosis is saved |
+| Withdrawal and saving happen together | The judging row lock decides. If withdrawal commits first, the result is discarded. If the result commits first, it stays stored, is marked invalid and cannot be read |
+
+A cancelled attempt is marked permanently, so accepting a new notice version never revives it. Withdrawing the optional `ai_training` consent does not stop the study. Regular practice attempts are unaffected.
+
+The study is off unless `PRACTICE_LOOP` and `STUDY_REHEARSAL` are both set. While it is off, the worker refuses every study attempt. Public polling, history, Progress and recommendations leave study attempts out.
+
+**Still open:** the study Run and Submit routes that create these rows, the route that lets a participant read results, and reuse of matched feedback by code help. A running attempt can send its remaining test cases to the judge after withdrawal. Whether results saved before withdrawal are kept or deleted needs advisor approval.
