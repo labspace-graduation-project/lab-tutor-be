@@ -8,24 +8,16 @@ from sqlalchemy import text
 from app import worker
 from app.core.config import get_settings
 from app.integrations.judge0 import JudgeUnavailable
-from app.repositories import study
+from app.repositories import judging, study
 from tests.test_study import FOLLOW, INITIAL, grant, participant, run_worker, withdraw_research  # noqa: F401
 
 ATTEMPT = "/api/v1/study/attempts/"
 
 
 @pytest.fixture
-def tasks(client, participant, db, make_problem):  # noqa: F811
-    """One private task per session. The initial session is open."""
-    ids = {}
-    for phase in ("initial", "follow_up"):
-        ids[phase] = make_problem(f"Private {phase}")
-        db.execute(text("UPDATE problems SET published = false WHERE id = :pid"), {"pid": ids[phase]})
-        db.execute(text("""
-            WITH task AS (INSERT INTO practice_study_tasks VALUES (gen_random_uuid(), :pid) RETURNING id)
-            UPDATE practice_study_sessions SET task_id = (SELECT id FROM task) WHERE phase = :phase
-        """), {"pid": ids[phase], "phase": phase})
-    db.commit()
+def tasks(client, participant, db):  # noqa: F811
+    """The private problem of each session. The initial session is open."""
+    ids = dict(db.execute(text("SELECT title, id FROM problems")).tuples().all())
     for kind in participant.versions:
         assert grant(client, kind).is_success
     assert client.post(INITIAL + "/start").is_success
@@ -66,7 +58,7 @@ def test_task_is_private_and_needs_an_open_session(client, tasks, db, make_user)
     task = client.get(INITIAL + "/task")
     assert task.headers["cache-control"] == "no-store"
     assert task.json() == {
-        "title": "Private initial", "statement": "s", "constraints": "c", "language": "cpp", "starter_code": "cpp",
+        "title": "initial", "statement": "s", "constraints": "c", "language": "cpp", "starter_code": "cpp",
         "visible_examples": [{"input": "1 2", "expected_output": "3"}]}
     pid = tasks["initial"]
     assert client.get(f"/api/v1/problems/{pid}").status_code == 404
@@ -138,6 +130,60 @@ def test_late_pass_keeps_the_earlier_close(client, tasks, db, monkeypatch, endin
     assert client.get(ATTEMPT + attempt_id).json()["status"] == "accepted"
 
 
+def test_later_submission_judged_first_does_not_move_the_close(client, tasks, db):
+    first, second = send(client).json()["id"], send(client).json()["id"]
+    works = {str(work.id): work for work in (worker.take_work(), worker.take_work())}
+    result = worker.Outcome("accepted", [{"example": 1, "status": "accepted", "stdout": "3"}], 1, 1)
+    for attempt_id in (second, first):
+        with worker.Session(worker.get_engine()) as session, session.begin():
+            worker.save_result(session, works[attempt_id], result)
+    assert db.scalar(text("""
+        SELECT closed_at = (SELECT received_at FROM practice_study_attempts WHERE attempt_id = :first)
+        FROM practice_study_sessions WHERE phase = 'initial'
+    """), {"first": first})
+
+
+def wait_for_lock(db):
+    for _ in range(100):
+        db.rollback()
+        if db.scalar(text("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'"
+                          " AND datname = current_database()")):
+            return
+        worker.sleep(0.05)
+    pytest.fail("Nothing waited for a lock")
+
+
+def test_overdue_attempt_being_claimed_keeps_its_slot(client, tasks, db, monkeypatch):
+    monkeypatch.setattr(study, "SUBMISSION_LIMIT", 1)
+    send(client)
+    db.execute(text("UPDATE judging_attempts SET deadline_at = clock_timestamp() + interval '400 milliseconds'"))
+    db.commit()
+    with ThreadPoolExecutor(1) as pool, worker.Session(worker.get_engine()) as session:
+        assert judging.claim_next(session)
+        session.flush()  # claimed with a new lease, but other connections still see an overdue queued row
+        worker.sleep(0.5)
+        second = pool.submit(send, client)
+        wait_for_lock(db)
+        session.commit()
+        assert second.result(10).json()["detail"] == "No submissions left"
+
+
+def test_start_without_a_task_does_not_use_up_the_round(client, tasks, db):
+    client.post(INITIAL + "/finish")
+    shift(db, 73)
+    db.execute(text("UPDATE problems SET published = true WHERE id = :pid"), {"pid": tasks["follow_up"]})
+    db.commit()
+    assert client.post(FOLLOW + "/start").status_code == 404
+    assert client.get(FOLLOW).json() == {"state": "ready"}
+
+
+def test_status_restores_the_latest_attempts(client, tasks):
+    assert client.get(INITIAL).json()["latest"] == {}
+    send(client)
+    run, submitted = send(client, "runs").json()["id"], send(client).json()["id"]
+    assert client.get(INITIAL).json()["latest"] == {"run": run, "submission": submitted}
+
+
 def test_finish_racing_a_pass_does_not_replace_it(client, tasks, db, monkeypatch):
     attempt_id = send(client).json()["id"]
     work = worker.take_work()
@@ -145,14 +191,7 @@ def test_finish_racing_a_pass_does_not_replace_it(client, tasks, db, monkeypatch
     with ThreadPoolExecutor(1) as pool, worker.Session(worker.get_engine()) as session:
         worker.save_result(session, work, result)  # holds the session row
         finishing = pool.submit(client.post, INITIAL + "/finish")
-        for _ in range(100):
-            db.rollback()
-            if db.scalar(text("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'"
-                              " AND datname = current_database()")):
-                break
-            worker.sleep(0.05)
-        else:
-            pytest.fail("Finish did not wait")
+        wait_for_lock(db)
         session.commit()
         assert finishing.result(10).json()["state"] == "passed"
     assert client.get(ATTEMPT + attempt_id).json()["status"] == "accepted"

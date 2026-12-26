@@ -152,6 +152,8 @@ def open_now(db, uid, phase):
 
 def session_result(db, uid, settings, phase, action):
     enter(db, uid, settings)
+    if action == "start" and study.session(db, uid, phase) and study.task(db, uid, phase) is None:
+        raise HTTPException(404, "Task unavailable")  # never spend the one-time timer on nothing
     result = study.transition(db, uid, phase, action, settings.study_rehearsal.minutes)
     if result is None:
         raise HTTPException(404, "Session not found")
@@ -159,7 +161,8 @@ def session_result(db, uid, settings, phase, action):
     if action != "status" and result["state"] in ("locked", "missed", "ready"):
         raise HTTPException(409, "Session unavailable")
     if "started_at" in result:
-        result["submissions_left"] = study.submissions_left(db, uid, phase)
+        result.update(submissions_left=study.submissions_left(db, uid, phase),
+                      latest=study.latest_attempts(db, uid, phase))
     return result
 
 
@@ -214,6 +217,7 @@ def judge_code(db, user, settings, phase, kind, body):
     task = study.task(db, uid, phase)
     if task is None:
         raise HTTPException(404, "Task unavailable")
+    study.expire(db, uid)
     if kind == "submission" and not study.submissions_left(db, uid, phase):
         raise HTTPException(409, "No submissions left")
     try:

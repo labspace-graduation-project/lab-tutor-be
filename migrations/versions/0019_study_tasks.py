@@ -25,6 +25,15 @@ def upgrade():
 
 
 def downgrade():
+    # Task links, receipt times and request keys of live attempts cannot be rebuilt.
+    op.execute("LOCK TABLE practice_study_attempts IN ACCESS EXCLUSIVE MODE")
+    op.execute("""
+        DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM practice_study_attempts) THEN
+                RAISE EXCEPTION 'Downgrade refused: study attempts exist';
+            END IF;
+        END $$
+    """)
     op.execute("""
         ALTER TABLE practice_study_attempts
             DROP COLUMN received_at, DROP COLUMN request_id, DROP COLUMN request_digest

@@ -69,6 +69,17 @@ def is_open(row, now):
     return bool(row and row.started_at and not row.closed_at and now < row.deadline_at)
 
 
+def expire(db, uid):
+    """End this participant's overdue attempts for good before their slots are counted as free.
+
+    It waits for a worker holding the row, so an attempt just claimed or saved keeps its slot.
+    """
+    db.execute(text("""
+        UPDATE judging_attempts SET status = 'judging_error', source_code = NULL
+        WHERE user_id = :uid AND status IN ('queued', 'running') AND deadline_at <= clock_timestamp()
+    """), {"uid": uid})
+
+
 def submissions_left(db, uid, phase):
     """A pending submission holds its slot. A judge failure gives it back."""
     used = db.scalar(text("""
@@ -80,15 +91,29 @@ def submissions_left(db, uid, phase):
 
 
 def close_if_passed(db, attempt_id):
-    """The first pass ends the session at the time it was submitted. An earlier Finish or expiry stands."""
+    """The first pass ends the session at the time it was submitted. An earlier Finish or expiry stands.
+
+    If a later submission was judged sooner, the earlier one still sets the time.
+    """
     db.execute(text("""
         UPDATE practice_study_sessions AS session SET closed_at = s.received_at, close_reason = 'passed'
         FROM practice_study_attempts s JOIN judging_attempts a ON a.id = s.attempt_id
         WHERE a.id = :aid AND a.kind = 'submission' AND a.status = 'accepted' AND s.invalidated_at IS NULL
-          AND session.user_id = s.user_id AND session.phase = s.phase AND session.closed_at IS NULL
-          AND session.deadline_at > clock_timestamp()
+          AND session.user_id = s.user_id AND session.phase = s.phase
+          AND ((session.closed_at IS NULL AND session.deadline_at > clock_timestamp())
+               OR (session.close_reason = 'passed' AND s.received_at < session.closed_at))
           AND s.received_at BETWEEN session.started_at AND session.deadline_at
     """), {"aid": attempt_id})
+
+
+def latest_attempts(db, uid, phase):
+    """The newest Run and Submit, so a reloaded page can show or keep polling them."""
+    return dict(db.execute(text("""
+        SELECT DISTINCT ON (a.kind) a.kind, a.id::text
+        FROM practice_study_attempts s JOIN judging_attempts a ON a.id = s.attempt_id
+        WHERE s.user_id = :uid AND s.phase = :phase AND s.invalidated_at IS NULL
+        ORDER BY a.kind, s.received_at DESC
+    """), {"uid": uid, "phase": phase}).tuples().all())
 
 
 def misconceptions(db, attempt_id):
@@ -113,7 +138,7 @@ def invalidate(db, uid, attempt_id=None):
         WHERE s.attempt_id = a.id AND s.user_id = :uid AND a.id = coalesce(:aid, a.id)
     """), params)
     db.execute(text("""
-        UPDATE practice_study_attempts SET invalidated_at = clock_timestamp()
+        UPDATE practice_study_attempts SET invalidated_at = clock_timestamp(), request_digest = ''
         WHERE user_id = :uid AND attempt_id = coalesce(:aid, attempt_id) AND invalidated_at IS NULL
     """), params)
 

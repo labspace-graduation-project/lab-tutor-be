@@ -32,15 +32,15 @@ All routes need `PRACTICE_LOOP`, `STUDY_REHEARSAL`, current consent and an assig
 | `POST /study/{phase}/submissions` | Full judging. Five judged submissions per session |
 | `GET /study/attempts/{id}` | The participant's own result, also after the session closed |
 
-Run and Submit take `{"source_code", "request_id"}` and return 202 with `id`, `phase`, `kind`, `language`, `status`, `visible_results`, `hidden_summary`, `compile_output`, `misconceptions` and `submissions_left`. Session status also returns `submissions_left` once started. Poll the result route while `status` is `queued` or `running`.
+Run and Submit take `{"source_code", "request_id"}` and return 202 with `id`, `phase`, `kind`, `language`, `status`, `visible_results`, `hidden_summary`, `compile_output`, `misconceptions` and `submissions_left`. Session status also returns `submissions_left` and `latest` once started. `latest` holds the newest `run` and `submission` IDs, so a reloaded page can restore them. Poll the result route while `status` is `queued` or `running`.
 
 - A pending submission holds its slot. A judge failure or timeout gives it back.
 - Repeating a `request_id` with the same code returns the same attempt and takes no slot, even after the session closed. Different code returns 409.
-- The first pass closes the session at the time that submission was received. An earlier Finish or expiry stands. A Run never closes a session.
+- The first pass closes the session at the time that submission was received. If two submissions pass, the earlier one sets the time, whichever is judged first. An earlier Finish or expiry stands. A Run never closes a session.
 - `misconceptions` is left out for both sessions while the follow-up is open.
 - 409 means the session is not open, no submissions are left, or the `request_id` was reused. 429 is the shared judge queue limit.
 
-**Storing a task:** add the problem, visible examples and hidden tests as an **unpublished** problem, then add its ID to `practice_study_tasks` and use that task ID in `practice_study_sessions`. A published problem is refused. Keep real tasks out of the repository. No import command exists yet.
+**Storing a task:** add the problem, visible examples and hidden tests as an **unpublished** problem, then add its ID to `practice_study_tasks` and use that task ID in `practice_study_sessions`. A published problem is refused, and Start returns 404 without using the timer. Keep visible examples plus hidden tests to 12 cases. Judging stops after 90 seconds in total, and a slow program with more cases could be recorded as a judge failure and get its slot back. Keep real tasks out of the repository. No import command exists yet.
 
 **Known limits:** a participant can still open regular practice, including its hints, in another tab during a session. Recording an outage as `interrupted` has no route and is done by staff.
 
@@ -59,6 +59,6 @@ A cancelled attempt is marked permanently. Accepting a new notice version covers
 
 The study is off unless `PRACTICE_LOOP` and `STUDY_REHEARSAL` are both set. While it is off, the worker refuses every study attempt. Public polling, history, Progress and recommendations leave study attempts out. So do regular hints, chat and code help, so no reply can be built from study results.
 
-**Rollback:** downgrading 0018 is refused while any linked attempt exists, because study attempts would then look like regular practice. Rolling back only the application has the same risk, since older code does not know the table. Stop public access or remove the study attempts first.
+**Rollback:** downgrading 0018 is refused while any linked attempt exists, because study attempts would then look like regular practice. Rolling back only the application has the same risk, since older code does not know the table. Stop public access or remove the study attempts first. Downgrading 0019 is refused for the same reason.
 
 **Still open:** a separate, consent-checked way for study code help to use matched feedback. A case already sent, or sent in the instant between the consent check and the request, cannot be recalled from the judge. Whether results saved before withdrawal are kept or deleted needs advisor approval.
