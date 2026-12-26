@@ -55,12 +55,18 @@ During either timed session the participant's regular Run, Submit, result pollin
 
 Needs `CODE_HELP_GO`, which stays off until the release gate passes. Only the open initial session has it. Status returns `code_help` so the page knows whether to offer it.
 
-Send `{"level": 1, "source_code"}` for a submission that failed a visible example, then level 2 and level 3. The code must be exactly what was submitted. The reply is `{"hints"}` with every step shown so far, and the result route returns the same list while the session is open. Repeating a level returns the saved steps without another model call. Nothing else limits help in a session: five submissions allow at most five sets of steps.
+Send `{"level": 1, "source_code"}` for a submission that failed a visible example, then level 2 and level 3. The code must be exactly what was submitted. The reply is `{"hints"}` with every step shown so far, and the result route returns the same list while the session is open. Repeating a level returns the saved steps without another model call. Five submissions allow at most five sets of steps. Level 1 must be asked for within 30 minutes of submitting, as in regular code help. If the approved session is longer than 30 minutes, revisit this limit first.
 
 - The model service receives the statement, the failed visible input and the cleaned code lines, as in regular code help. It never receives hidden tests or labels.
 - Consent, notice version and the open session are checked before the call and again after it. A reply that arrives too late is discarded.
 - When consent ends, the step text is erased and only the number of steps shown is kept.
 - 409 means a skipped level or a closed session. 422 means the code cannot get help. 429 is the shared model call limit. 503 can be retried.
+
+## Pilot totals
+
+`python -m scripts.study_report` prints totals for the descriptive report, without account IDs, names or code. Each session lists its outcomes (`not_started`, `open`, `passed`, `finish`, `expired`, `missed`, `interrupted`) apart from `correct`, the participants with an accepted submission. It also counts judged submissions, hint sets and hint steps shown. A follow-up that never opened, because the initial session was interrupted or unfinished, counts as `not_started`, not `missed`.
+
+People who withdrew are counted once in `withdrew` and left out of every other total. Whether that is the right rule needs advisor approval.
 
 ## Judging after consent ends
 
