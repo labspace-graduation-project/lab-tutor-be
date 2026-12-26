@@ -11,6 +11,20 @@ def lock_participant(db, uid):
     db.execute(text("SELECT id FROM users WHERE id=:uid FOR NO KEY UPDATE"), {"uid": uid})
 
 
+def in_timed_session(db, uid):
+    return db.scalar(text("""
+        SELECT EXISTS (
+            SELECT 1 FROM practice_study_sessions
+            WHERE user_id = :uid AND closed_at IS NULL
+              AND started_at <= statement_timestamp() AND deadline_at > statement_timestamp()
+        ) AND NOT EXISTS (
+            SELECT 1 FROM practice_consents
+            WHERE user_id = :uid AND consent_type IN ('terms', 'privacy', 'research')
+              AND withdrawn_at IS NOT NULL
+        )
+    """), {"uid": uid})
+
+
 def history(db, uid):
     return db.execute(text("""
         SELECT id, consent_type AS type, version, accepted_at, withdrawn_at

@@ -45,7 +45,9 @@ Run and Submit take `{"source_code", "request_id"}` and return 202 with `id`, `p
 
 A published problem is refused, and Start returns 404 without using the timer. A task may have 12 cases, visible and hidden together. Judging stops after 90 seconds in total, and a slow program with more cases could be recorded as a judge failure and get its slot back. Assigning participants is still a manual step.
 
-**Known limits:** a participant can still open regular practice, including its hints, in another tab during a session. Recording an outage as `interrupted` has no route and is done by staff.
+During either timed session the participant's regular Run, Submit, result polling, checks, lessons, hints, chat and help history return 409, including requests from other tabs. The backend checks again when a regular discussion or line selection returns from the provider. Practice resumes after closure, expiry or explicit withdrawal. Public problem pages remain readable.
+
+Recording an outage as `interrupted` has no route and is done by staff.
 
 ## Study code help
 

@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.api.auth import AuthSettings, CurrentUser, Database, require_frontend_origin
+from app.api.auth import AuthSettings, CurrentUser, Database, require_frontend_origin, require_regular_practice
 from app.api.catalog import CatalogId
 from app.api.tutor import public_feedback
 from app.integrations import gemini_tutor as gemini
@@ -66,6 +66,7 @@ def remaining(db, uid, pid):
 @router.get("")
 def history(problem_id: CatalogId, user: CurrentUser, db: Database, settings: AuthSettings, response: Response):
     published(db, problem_id, settings, response)
+    require_regular_practice(db, user.id)
     sid = chat.session_id(db, user.id, problem_id)
     messages = [dict(row) for row in chat.history(db, sid)] if sid else []
     messages = [m for m in messages if (m["mode"] == "code") == settings.code_help_go]
@@ -172,6 +173,7 @@ def reveal_hint(db, uid, pid, key, problem, question, user, settings):
             raise HTTPException(422, "C++ submission is too long for AI code help") from None
         if line is None:
             raise gemini.ChatUnavailable
+        require_regular_practice(db, uid)
         steps = code_help.build_steps(prepared, line - 1)
         chat.lock(db)
         saved = replay()
@@ -230,6 +232,7 @@ def ask(problem_id: CatalogId, user: CurrentUser, db: Database, settings: AuthSe
         question: Annotated[Question, Depends(read_question)]):
     pid, uid, key = problem_id, user.id, question.request_id
     problem = published(db, pid, settings, response)
+    require_regular_practice(db, uid)
     code = question.mode == "code"
     try:
         chat.lock(db)
@@ -257,6 +260,7 @@ def ask(problem_id: CatalogId, user: CurrentUser, db: Database, settings: AuthSe
         db.commit()
         reply = gemini.generate_reply(system, turns, api_key=settings.gemini_api_key.get_secret_value(),
                                       model=settings.gemini_model)
+        require_regular_practice(db, uid)
         gemini.validate_reply(reply)
         model = settings.gemini_model
         reply = chat.save_reply(db, uid, pid, sid, key, reply, model, question.mode)
