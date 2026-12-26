@@ -112,7 +112,7 @@ In Progress. Two Luna student personas completed the C and C++ regular practice 
 
 ### [GRA-48](https://linear.app/graduate-project-ai-tutor/issue/GRA-48) — Participant data removal rehearsal
 
-2026-12-26 · In Progress · Branch `feature/pilot-data-deletion`. Added an inventory and [draft procedure](docs/pilot-data-removal.md) with a preview-first command. The rehearsal compared every row on disposable PostgreSQL 18. Only the synthetic participant changed and all control rows were untouched. Four tests passed at migration 0015 and again with PR #50 merged locally. Open approvals cover consent retention, the retention period, rejoining after removal, backups and provider copies. The backend does not delete Judge0 submissions or keep their tokens. Staging verification remains. Linear update pending: no Linear connection in this session.
+2026-12-26 · In Progress · Branch `feature/pilot-data-deletion`. Added an inventory and [draft procedure](docs/pilot-data-removal.md) with a preview-first command. The rehearsal compared every row on disposable PostgreSQL 18. Only the synthetic participant changed and all control rows were untouched. After review, removal always deletes the account ID, so requests in progress cannot restore an email or add data. Reset codes of other accounts sharing the address are kept. Eleven tests passed. Open approvals cover consent retention, the retention period, rejoining after removal, backups and provider copies. The backend does not delete Judge0 submissions or keep their tokens. Staging verification remains. Linear update pending: no Linear connection in this session.
 
 ## V2 plan
 

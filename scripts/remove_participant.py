@@ -32,35 +32,41 @@ def linked_tables(db):
 
 
 def remove(db, uid, consents):
-    """Run inside the caller's transaction. `consents` is "delete", or "retain" to keep them on a scrubbed account."""
+    """Run inside the caller's transaction. `consents` is "delete", or "retain" to move them to a blank account."""
     if consents not in ("delete", "retain"):
         raise ValueError("Choose delete or retain")
     tables = linked_tables(db)
     if unknown := tables - HANDLED:
         raise Refused(f"Decide how to handle: {', '.join(sorted(unknown))}")
-    # New rows for this account wait on this lock, then fail once the account is gone.
+    # Same order as a password reset: its link first, then the account.
+    db.execute(text("SELECT 1 FROM email_auth_tokens WHERE user_id = :uid FOR UPDATE"), {"uid": uid})
+    # Requests already in progress wait here. Their late writes fail because this account ID is always deleted.
     user = db.execute(text("SELECT email FROM users WHERE id = :uid FOR UPDATE"), {"uid": uid}).one_or_none()
     if user is None:
         raise Refused("Account not found")
-    counts = {}
+    counts, kept = {}, None
 
     def run(name, sql):
-        counts[name] = db.execute(text(sql), {"uid": uid, "email": user.email, "gone": f"removed:{uuid4()}"}).rowcount
+        counts[name] = db.execute(text(sql), {"uid": uid, "email": user.email, "kept": kept}).rowcount
 
     for table in (*DELETE, *(CONSENTS if consents == "delete" else ())):
         if table in tables:
             run(table, f"DELETE FROM {table} WHERE user_id = :uid")
-    # Codes sent before sign-up carry an address and no account.
-    run("email_auth_tokens", "DELETE FROM email_auth_tokens WHERE user_id = :uid OR lower(email) = lower(:email)")
+    # Codes sent before sign-up carry an address and no account. Another account may share the address.
+    run("email_auth_tokens", """
+        DELETE FROM email_auth_tokens
+        WHERE user_id = :uid OR (user_id IS NULL AND lower(email) = lower(:email))
+    """)
     run("audit_events (unlinked)", "UPDATE audit_events SET actor_user_id = NULL WHERE actor_user_id = :uid")
-    if consents == "delete":
-        run("users", "DELETE FROM users WHERE id = :uid")
-    else:
-        run("users (scrubbed)", """
-            UPDATE users SET google_subject = :gone, username = NULL, password_hash = NULL, email = NULL,
-                email_verified_at = NULL, display_name = NULL, active = false WHERE id = :uid
-        """)
-    return counts
+    if consents == "retain":
+        kept = db.scalar(text("""
+            INSERT INTO users (google_subject, active) VALUES (:subject, false) RETURNING id
+        """), {"subject": f"removed:{uuid4()}"})
+        for table in CONSENTS:
+            if table in tables:
+                run(f"{table} (moved)", f"UPDATE {table} SET user_id = :kept WHERE user_id = :uid")
+    run("users", "DELETE FROM users WHERE id = :uid")
+    return counts, kept
 
 
 def main():
@@ -71,12 +77,13 @@ def main():
     args = parser.parse_args()
     with Session(get_engine()) as db:
         try:
-            counts = remove(db, args.user_id, args.consents)
+            counts, kept = remove(db, args.user_id, args.consents)
         except Refused as error:
             parser.error(str(error))
         if args.apply:
             db.commit()
-    print(json.dumps({"applied": args.apply, "rows": counts}, indent=2))
+    # The blank account exists only once applied. Record its ID to find the retained consents.
+    print(json.dumps({"applied": args.apply, "consent_account": kept if args.apply else None, "rows": counts}, indent=2))
 
 
 if __name__ == "__main__":

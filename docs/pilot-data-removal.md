@@ -6,13 +6,13 @@ Status: **draft, rehearsed on synthetic data only.** Do not use it on real accou
 
 | Data | Tables | On removal |
 | --- | --- | --- |
-| Account: Google ID, name, email, username, password hash | `users` | Deleted, or scrubbed if consents are retained |
-| Sign-in | `browser_sessions`, `email_auth_tokens` | Deleted, including codes sent to the address before an account existed |
+| Account: Google ID, name, email, username, password hash | `users` | Always deleted |
+| Sign-in | `browser_sessions`, `email_auth_tokens` | Deleted by account, plus codes sent to the address before any account existed. Another account that shares the address keeps its own codes |
 | Code and results | `judging_attempts`, `practice_attempts`, `attempt_check_results`, `practice_mistake_detections` | Deleted. Source is held in `judging_attempts` only until a worker takes the attempt or it expires |
 | Hints and chat | `hint_requests`, `code_hint_usage`, `tutoring_sessions`, `tutoring_messages`, `practice_chat_modes` | Deleted. Messages hold the student's own words |
 | Learning record | `learner_*`, other `practice_*` activity and assessment tables | Deleted |
 | Study timing and adult verification | `practice_study_sessions` ([PR #50](https://github.com/labspace-graduation-project/lab-tutor-be/pull/50)) | Deleted |
-| Consent and withdrawal | `practice_consents`, `practice_consent_receipts` (PR #50) | Deleted or retained, see decision 1 |
+| Consent and withdrawal | `practice_consents`, `practice_consent_receipts` (PR #50) | Deleted, or moved to a blank account, see decision 1 |
 | Model call counter | `audit_events` | Row kept, account link removed. It holds no message or code |
 
 `login_rate_counters` holds a hash of the client address with no account link. A row expires after a minute and the next sign-in attempt clears expired rows. It is left alone. Course content, problems, tests and settings are not personal data and stay.
@@ -28,10 +28,12 @@ Status: **draft, rehearsed on synthetic data only.** Do not use it on real accou
    ```
 
 4. Compare the counts with what is expected, then repeat with `--apply`. **This cannot be undone.**
-5. Run the preview again. With `delete` it must report `Account not found`. With `retain` only the scrubbed account and consent rows may be counted or left.
+5. Run the preview again. It must report `Account not found`. With `retain`, record the `consent_account` number that `--apply` printed.
 6. Handle backups and provider copies as decided below. Record the date, account ID, choice and row counts.
 
-`--consents` has no default because it is an open decision. `delete` removes everything. `retain` keeps consent rows attached to an account whose name, email and sign-in details are gone. That is pseudonymous, not anonymous.
+`--consents` has no default because it is an open decision. `delete` removes everything. `retain` moves consent rows to a new blank account that cannot sign in, then deletes the original. That is pseudonymous, not anonymous.
+
+**Requests already in progress:** the original account ID is always deleted, so a late sign-in, submission, chat message or reset request cannot write to it. A password reset that already holds its link finishes first, then removal continues. If the database reports a deadlock, nothing was changed. Run the command again.
 
 The command refuses to run if any table linked to accounts is missing from its list, so a later migration cannot add data that is silently left behind.
 
@@ -43,12 +45,12 @@ TEST_DATABASE_URL=<disposable PostgreSQL> python -m pytest tests/test_remove_par
 
 The test gives a participant and an unrelated control account rows in every table above, then compares every row of every table before and after. On PostgreSQL 18:
 
-- **Removed:** all participant rows, and with `retain` all except the consent rows and the scrubbed account.
+- **Removed:** all participant rows, and with `retain` all except the consent rows, now on a blank account.
 - **Retained:** course content, settings, and both audit rows, with the participant's link cleared.
 - **Untouched:** every control row.
 - Preview changed nothing, and its counts matched the applied run. Output contained no name or email.
 
-Four tests passed on `develop` at migration 0015, and again with PR #50 merged locally at 0017. Hosted databases, backups and providers were not touched.
+Tests also cover a reset request in progress before and after it takes its link, two accounts sharing one email, and a late write to a removed account. Hosted databases, backups and providers were not touched.
 
 ## Decisions still needed
 

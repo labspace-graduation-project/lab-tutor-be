@@ -2,10 +2,19 @@
 import json
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from secrets import token_urlsafe
+from threading import Event
+from time import sleep
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
+from app.api import password_auth
+from app.db.session import get_engine
+from app.repositories import auth
 from scripts import remove_participant
 from scripts.remove_participant import HANDLED, Refused, linked_tables, remove
 
@@ -110,7 +119,7 @@ def test_only_the_participant_changes(db, people, consents):
     uid = people["participant"]
     before = snapshot(db)
     kept_tables = {name for name in before if name.startswith("practice_consent")}
-    counts = remove(db, uid, consents)
+    counts, kept = remove(db, uid, consents)
     db.commit()
     after = snapshot(db)
 
@@ -126,19 +135,131 @@ def test_only_the_participant_changes(db, people, consents):
         for row in rows:
             owner = row["id"] if name == "users" else row.get("user_id", row.get("actor_user_id"))
             assert owner == uid or name in CHILDREN or (name == "email_auth_tokens" and owner is None), name
-        assert not new or name == "audit_events" or (name == "users" and consents == "retain"), name
+        if name in kept_tables and consents == "retain":
+            moved = [json.loads(row) for row in new]
+            assert moved == [{**row, "user_id": kept} for row in rows]
+        else:
+            assert not new or name == "audit_events" or (name == "users" and consents == "retain"), name
     assert "participant" not in str(after).lower()
     assert sum(after["audit_events"].values()) == 2
-    expected = linked_tables(db) | CHILDREN | {"users"}
-    assert changed == (expected if consents == "delete" else expected - kept_tables)
+    assert changed == linked_tables(db) | CHILDREN | {"users"}
     assert all(counts.values())
 
-    left = db.execute(text("SELECT * FROM users WHERE id = :uid"), {"uid": uid}).mappings().one_or_none()
+    assert db.scalar(text("SELECT count(*) FROM users WHERE id = :uid"), {"uid": uid}) == 0
     if consents == "delete":
-        assert left is None
+        assert kept is None
     else:
+        left = db.execute(text("SELECT * FROM users WHERE id = :uid"), {"uid": kept}).mappings().one()
         assert left["google_subject"].startswith("removed:") and not left["active"]
         assert not any(left[key] for key in ("email", "display_name", "username", "password_hash", "email_verified_at"))
+
+
+def old_email_rows(db):
+    db.rollback()
+    return db.scalar(text("""
+        SELECT (SELECT count(*) FROM users WHERE lower(email) = 'participant@example.com')
+             + (SELECT count(*) FROM email_auth_tokens WHERE lower(email) = 'participant@example.com')
+    """))
+
+
+def apply_removal(uid, consents):
+    with Session(get_engine()) as session, session.begin():
+        return remove(session, uid, consents)
+
+
+@pytest.fixture
+def password_account(db, people):
+    db.execute(text("""
+        UPDATE users SET username = 'participant', password_hash = 'x', email_verified_at = now() WHERE id = :uid
+    """), {"uid": people["participant"]})
+    db.execute(text("DELETE FROM email_auth_tokens"))
+    db.commit()
+    return people["participant"]
+
+
+@pytest.mark.parametrize("consents", ["delete", "retain"])
+def test_reset_request_in_flight_cannot_restore_the_email(client, db, password_account, monkeypatch, consents):
+    monkeypatch.setattr(password_auth, "send_password_reset", lambda *args: pytest.fail("Email sent"))
+    start, reached, release = auth.start_password_reset, Event(), Event()
+
+    def pause(*args):
+        reached.set()  # the request has already read the old email
+        assert release.wait(10)
+        return start(*args)
+
+    monkeypatch.setattr(auth, "start_password_reset", pause)
+    with ThreadPoolExecutor(1) as pool:
+        request = pool.submit(client.post, "/api/v1/auth/password/forgot", json={"username": "participant"})
+        try:
+            assert reached.wait(10)
+            apply_removal(password_account, consents)
+        finally:
+            release.set()
+        assert request.result(10).status_code == 202  # same answer as for an unknown username
+    assert old_email_rows(db) == 0
+
+
+@pytest.mark.parametrize("consents", ["delete", "retain"])
+def test_removal_waits_for_a_reset_that_holds_its_link(client, db, password_account, monkeypatch, consents):
+    code = token_urlsafe(32)
+    db.execute(text("""
+        INSERT INTO email_auth_tokens (token_hash, user_id, email, purpose, expires_at)
+        VALUES (:hash, :uid, 'participant@example.com', 'reset_password', now() + interval '5 minutes')
+    """), {"hash": password_auth.token_digest(code), "uid": password_account})
+    db.commit()
+    lock, reached, release = auth.lock_password_reset, Event(), Event()
+
+    def pause(*args):
+        row = lock(*args)
+        reached.set()
+        assert release.wait(10)
+        return row
+
+    monkeypatch.setattr(auth, "lock_password_reset", pause)
+    with ThreadPoolExecutor(2) as pool:
+        reset = pool.submit(client.post, "/api/v1/auth/password/reset",
+                            json={"token": code, "password": "synthetic-password"})
+        try:
+            assert reached.wait(10)
+            removal = pool.submit(apply_removal, password_account, consents)
+            for _ in range(100):
+                db.rollback()
+                if db.scalar(text("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'"
+                                  " AND datname = current_database()")):
+                    break
+                sleep(0.05)
+            else:
+                pytest.fail("Removal did not wait")
+        finally:
+            release.set()
+        assert reset.result(10).status_code == 204
+        assert removal.result(10)
+    assert old_email_rows(db) == 0
+
+
+@pytest.mark.parametrize("consents", ["delete", "retain"])
+def test_other_accounts_keep_tokens_for_a_shared_email(db, people, consents):
+    db.execute(text("UPDATE users SET email = 'Participant@example.com' WHERE id = :uid"), {"uid": people["control"]})
+    db.execute(text("""
+        INSERT INTO email_auth_tokens (token_hash, user_id, email, purpose, expires_at)
+        VALUES ('shared', :uid, 'Participant@example.com', 'reset_password', now())
+    """), {"uid": people["control"]})
+    db.commit()
+    apply_removal(people["participant"], consents)
+    assert db.scalar(text("SELECT user_id FROM email_auth_tokens WHERE token_hash = 'shared'")) == people["control"]
+    assert db.scalar(text("""
+        SELECT count(*) FROM email_auth_tokens WHERE user_id IS NULL AND lower(email) = 'participant@example.com'
+    """)) == 0
+
+
+def test_late_write_from_an_open_request_is_rejected(db, people, problem_id):
+    """Any request that read the account before removal must not add rows to it afterwards."""
+    apply_removal(people["participant"], "retain")
+    with pytest.raises(IntegrityError):
+        db.execute(text("""
+            INSERT INTO judging_attempts (id, user_id, problem_id, kind, language, source_code, status, deadline_at)
+            VALUES (gen_random_uuid(), :uid, :pid, 'run', 'c', 'late', 'queued', now())
+        """), {"uid": people["participant"], "pid": problem_id})
 
 
 def test_every_account_table_has_a_decision(db, people):
@@ -161,7 +282,7 @@ def test_command_previews_before_it_applies(db, people, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", [*command, "--apply"])
     remove_participant.main()
     result = capsys.readouterr().out
-    assert json.loads(result) == {"applied": True, "rows": preview["rows"]}
+    assert json.loads(result) == {"applied": True, "consent_account": None, "rows": preview["rows"]}
     assert "@" not in result and "participant" not in result
     with pytest.raises(SystemExit):
         remove_participant.main()
