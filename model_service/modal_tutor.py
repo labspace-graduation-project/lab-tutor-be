@@ -24,16 +24,16 @@ def read_request(raw, research):
     """The student contract (statement, input, lines), or a research-only plain prompt. None if malformed."""
     try:
         data = json.loads(raw)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
     if not isinstance(data, dict):
         return None
     if research and set(data) == {"prompt"} and isinstance(data["prompt"], str):
-        return data
+        return data if data["prompt"].strip() and "\x00" not in data["prompt"] else None
     if set(data) != {"statement", "input", "lines"} or not isinstance(data["lines"], list):
         return None
     texts = [data["statement"], data["input"], *data["lines"]]
-    if not all(isinstance(text, str) for text in texts) or not 1 <= len(data["lines"]) <= MAX_LINES:
+    if not all(isinstance(text, str) and "\x00" not in text for text in texts) or not 1 <= len(data["lines"]) <= MAX_LINES:
         return None
     return data if choices(data["lines"]) and not any("\n" in line for line in data["lines"]) else None
 
@@ -54,22 +54,10 @@ def before_answer(trace):
     return re.split(r"\**Faulty line\**\s*:", trace, maxsplit=1, flags=re.I)[0].rstrip() + "\nFaulty line: "
 
 
-@app.function(image=image, gpu="L4", volumes={"/selected": volume},
-              secrets=[modal.Secret.from_name("lab-tutor-inference")], timeout=300)
-@modal.asgi_app()
-def serve():
-    import torch
-    from fastapi import FastAPI, HTTPException, Request
-    from peft import PeftModel
-    from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig, Gemma3ForConditionalGeneration
-
-    root = Path("/selected")
-    if (not os.environ["TUTOR_TOKEN"].strip() or not os.environ["BASE_TOKEN"].strip()
-            or os.environ["TUTOR_TOKEN"] == os.environ["BASE_TOKEN"]):
-        raise RuntimeError("Use distinct service credentials")
+def verified_selection(root, expected):
     raw = (root/"selection.json").read_bytes()
     selection = hashlib.sha256(raw).hexdigest()
-    if selection != os.environ["SELECTION_SHA256"]:
+    if selection != expected:
         raise RuntimeError("Unpinned selection")
     report = json.loads(raw)
     target = report["selected"]
@@ -77,6 +65,66 @@ def serve():
         with (root/name).open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != target["files"][name]:
                 raise RuntimeError("Adapter mismatch")
+    return selection, report
+
+
+def validate_tokens(tutor_token, base_token):
+    if not tutor_token.strip() or not base_token.strip() or tutor_token.strip() == base_token.strip():
+        raise RuntimeError("Use distinct service credentials")
+
+
+def create_api(generate, selection, tutor_token, base_token):
+    from fastapi import FastAPI, HTTPException, Request
+
+    validate_tokens(tutor_token, base_token)
+    api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    @api.post("/")
+    async def infer(request: Request):
+        # A separate research token selects base weights. Public requests can only use the adapter.
+        header = request.headers.get("authorization", "")
+        base = secrets.compare_digest(header.encode(), ("Bearer "+base_token).encode())
+        if not base and not secrets.compare_digest(header.encode(), ("Bearer "+tutor_token).encode()):
+            raise HTTPException(401)
+        raw = bytearray()
+        async for chunk in request.stream():
+            if len(raw) + len(chunk) > 65536:
+                raise HTTPException(413)
+            raw.extend(chunk)
+        data = read_request(raw, base)
+        if data is None:
+            raise HTTPException(422)
+        try:
+            result = generate(data, base)
+        except HTTPException as error:
+            if error.status_code == 413:
+                raise HTTPException(413) from None
+            raise HTTPException(503, "Inference unavailable") from None
+        except Exception:
+            raise HTTPException(503, "Inference unavailable") from None
+        if "lines" in data:
+            if type(result) is int and result in choices(data["lines"]):
+                return {"line": result, "selection": selection}
+        elif base and isinstance(result, str) and result.strip():
+            return {"reply": result, "selection": selection}
+        raise HTTPException(503, "Inference unavailable")
+
+    return api
+
+
+@app.function(image=image, gpu="L4", volumes={"/selected": volume},
+              secrets=[modal.Secret.from_name("lab-tutor-inference")], timeout=300)
+@modal.asgi_app()
+def serve():
+    import torch
+    from fastapi import HTTPException
+    from peft import PeftModel
+    from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig, Gemma3ForConditionalGeneration
+
+    validate_tokens(os.environ["TUTOR_TOKEN"], os.environ["BASE_TOKEN"])
+    root = Path("/selected")
+    selection, report = verified_selection(root, os.environ["SELECTION_SHA256"])
+    target = report["selected"]
     kwargs = dict(revision=target["revision"], token=os.environ["HF_TOKEN"])
     tokenizer = AutoTokenizer.from_pretrained(target["base"], **kwargs)
     loader = Gemma3ForConditionalGeneration if report["winner"] == "gemma" else AutoModelForCausalLM
@@ -90,23 +138,8 @@ def serve():
     if any(len(token) != 1 for token in digits):
         raise RuntimeError("Line numbers must be single tokens")
     digits = [token[0] for token in digits]
-    api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
-    @api.post("/")
-    async def infer(request: Request):
-        # A separate research token selects base weights. Public requests can only use the adapter.
-        header = request.headers.get("authorization", "")
-        base = secrets.compare_digest(header.encode(), ("Bearer "+os.environ["BASE_TOKEN"]).encode())
-        if not base and not secrets.compare_digest(header.encode(), ("Bearer "+os.environ["TUTOR_TOKEN"]).encode()):
-            raise HTTPException(401)
-        raw = bytearray()
-        async for chunk in request.stream():
-            raw.extend(chunk)
-            if len(raw) > 65536:
-                raise HTTPException(413)
-        data = read_request(raw, base)
-        if data is None:
-            raise HTTPException(422)
+    def generate(data, base):
         lines = data.get("lines")
         text = tokenizer.apply_chat_template([dict(role="user", content=question(data) if lines else data["prompt"])],
                                              add_generation_prompt=True, tokenize=False)
@@ -126,7 +159,7 @@ def serve():
                     # The trace can contain the answer, so only the line number leaves this service.
                     scores = generator(input_ids=encode(text + before_answer(reply)), use_cache=False).logits[0, -1].float()
                     line = max(choices(lines), key=lambda n: float(scores[digits[n - 1]]))
-                    return {"line": line, "selection": selection}
-        return {"reply": reply, "selection": selection}
+                    return line
+        return reply
 
-    return api
+    return create_api(generate, selection, os.environ["TUTOR_TOKEN"], os.environ["BASE_TOKEN"])
