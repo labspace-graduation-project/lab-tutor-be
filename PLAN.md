@@ -146,6 +146,8 @@ Open approvals and design work include the scored protocol and numerical thresho
 
 In Progress pending reviewed content and frontend integration. Added published skill discovery plus checks and ordered lessons behind the default-off practice flag. Migration 0014 records student-scoped replay receipts. Review covered authentication, origin, first answers, rate limits, replay, and publication withdrawal. Twelve practice/publication tests passed. A disposable seeded database retained its five labs through upgrade, downgrade and re-upgrade.
 
+2026-12-26 · In Progress · Branch `feature/range-sum-proxy-check`. An opt-in test drives the [Range Sum API through the real Next.js proxy](docs/range-sum-proxy-check.md) with a synthetic pack and local password accounts. Discovery, first-answer grading, retries, diagnosis and lesson completion passed for C and C++. Guests wrote nothing and no response held an answer key. No backend gap was found. Reviewed content, the browser page and staging remain open. Linear update pending: no Linear connection in this session.
+
 ### [GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11) — Evaluation development rehearsal
 
 In Progress. Added the [offline planner](docs/urmf-rehearsal.md) and split-overlap validation. Four targeted tests passed. A one-case synthetic CLI run scheduled 36 sessions and at most 180 submissions. No provider call or held-out contents used. Private cases, simulated prompts and advisor-approved scoring remain open.
