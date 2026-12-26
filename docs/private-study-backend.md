@@ -40,7 +40,9 @@ Run and Submit take `{"source_code", "request_id"}` and return 202 with `id`, `p
 - `misconceptions` is left out for both sessions while the follow-up is open.
 - 409 means the session is not open, no submissions are left, or the `request_id` was reused. 429 is the shared judge queue limit.
 
-**Storing a task:** add the problem, visible examples and hidden tests as an **unpublished** problem, then add its ID to `practice_study_tasks` and use that task ID in `practice_study_sessions`. A published problem is refused, and Start returns 404 without using the timer. Keep visible examples plus hidden tests to 12 cases. Judging stops after 90 seconds in total, and a slow program with more cases could be recorded as a judge failure and get its slot back. Keep real tasks out of the repository. No import command exists yet.
+**Importing a task:** with an approved private Judge0 configured, run `python -m app.study_task <directory>`. Keep the directory outside both repositories. It holds `task.json` (the `Task` schema in `app/study_task.py`), `reference.cpp` and the buggy `starter.cpp`. The command checks that the reference passes, that the starter compiles and fails, and that it shows at least one labelled mistake if labels are given. It then stores an **unpublished** problem and prints only the task ID to use in `practice_study_sessions`. Repeating the same files returns the same ID.
+
+A published problem is refused, and Start returns 404 without using the timer. A task may have 12 cases, visible and hidden together. Judging stops after 90 seconds in total, and a slow program with more cases could be recorded as a judge failure and get its slot back. Assigning participants is still a manual step.
 
 **Known limits:** a participant can still open regular practice, including its hints, in another tab during a session. Recording an outage as `interrupted` has no route and is done by staff.
 
