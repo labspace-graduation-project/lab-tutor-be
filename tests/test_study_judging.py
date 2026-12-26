@@ -1,8 +1,10 @@
 """Study Run, Submit and results, with synthetic tasks and a fake judge."""
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
+from pydantic import AnyHttpUrl
 from sqlalchemy import text
 
 from app import worker
@@ -276,3 +278,25 @@ def test_bad_requests(client, tasks, monkeypatch):
                        headers={"Origin": "https://other.invalid"}).status_code == 403
     monkeypatch.setattr(get_settings(), "practice_loop", False)
     assert send(client).status_code == client.get(INITIAL + "/task").status_code == 404
+
+
+@pytest.mark.parametrize("kind", ["runs", "submissions"])
+def test_public_judge_rejected_before_enqueue(client, tasks, db, monkeypatch, kind):
+    monkeypatch.setattr(get_settings(), "judge0_base_url", AnyHttpUrl("https://ce.judge0.com./"))
+    assert send(client, kind).status_code == 503
+    assert db.scalar(text("SELECT count(*) FROM judging_attempts")) == 0
+
+
+def test_public_worker_cannot_send_private_cases(client, tasks, db):
+    from app.integrations.judge0 import Judge0
+
+    attempt = send(client).json()
+    work = worker.take_work()
+    settings = get_settings().model_copy(update={"judge0_base_url": AnyHttpUrl("https://ce.judge0.com")})
+    http = Mock()
+    result = worker.execute(Judge0(http, settings), work)
+    http.request.assert_not_called()
+    assert result.status == "judging_error"
+    worker.save_result(db, work, result)
+    db.commit()
+    assert client.get(ATTEMPT + attempt["id"]).json()["submissions_left"] == 5
