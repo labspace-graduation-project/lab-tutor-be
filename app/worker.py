@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import get_settings
 from app.db.session import get_engine
-from app.integrations.judge0 import Judge0
+from app.integrations.judge0 import Judge0, JudgeResult, JudgeUnavailable
 from app.models.auth import User
 from app.repositories import catalog, judging, study
 from app.services.judging import Outcome, judge_cases
@@ -48,6 +48,21 @@ def take_work() -> Work | None:
         return work
 
 
+class ConsentJudge:
+    """Recheck consent before each case leaves for the judge. No transaction stays open during the call."""
+
+    def __init__(self, judge: Judge0, attempt_id: UUID):
+        self.judge = judge
+        self.attempt_id = attempt_id
+
+    def run_case(self, *args, **kwargs) -> JudgeResult:
+        with Session(get_engine()) as db, db.begin():
+            allowed = study.may_judge(db, self.attempt_id, get_settings().study_versions)
+        if not allowed:
+            raise JudgeUnavailable
+        return self.judge.run_case(*args, **kwargs)
+
+
 def execute(judge: Judge0, work: Work) -> Outcome:
     with Session(get_engine()) as db:
         if catalog.get_problem(db, work.problem_id) is None:
@@ -59,7 +74,7 @@ def execute(judge: Judge0, work: Work) -> Outcome:
             hidden, patterns = judging.marked_cases(db, work.problem_id, get_settings().practice_loop)
             if not hidden:
                 return Outcome("judging_error", [])
-    return judge_cases(judge, work.language, work.source, visible, hidden, patterns=patterns)
+    return judge_cases(ConsentJudge(judge, work.id), work.language, work.source, visible, hidden, patterns=patterns)
 
 
 def save_result(db: Session, work: Work, result: Outcome) -> None:

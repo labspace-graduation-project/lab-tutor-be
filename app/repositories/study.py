@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from sqlalchemy import text
@@ -23,6 +24,16 @@ def eligible(records, versions):
     return bool(versions) and versions.items() <= active
 
 
+def link_attempt(db, attempt_id, uid, phase, versions):
+    """Tie a new attempt to the notices accepted for it. Call with the participant locked."""
+    if not eligible(history(db, uid), versions):
+        raise ValueError("Study consent required")
+    db.execute(text("""
+        INSERT INTO practice_study_attempts (attempt_id, user_id, phase, consent_versions)
+        VALUES (:aid, :uid, :phase, CAST(:versions AS jsonb))
+    """), {"aid": attempt_id, "uid": uid, "phase": phase, "versions": json.dumps(versions)})
+
+
 def invalidate(db, uid, attempt_id=None):
     """Stop this participant's study attempts for good. A later consent cannot revive them."""
     params = {"uid": uid, "aid": attempt_id}
@@ -42,13 +53,15 @@ def invalidate(db, uid, attempt_id=None):
 
 
 def may_judge(db, attempt_id, versions):
-    """Regular practice always may. A study attempt needs current consent, or it is stopped here."""
+    """Regular practice always may. A study attempt needs its original consent to be current, or it is stopped here."""
     row = db.execute(text("""
-        SELECT user_id, invalidated_at FROM practice_study_attempts WHERE attempt_id = :aid
+        SELECT user_id, consent_versions, invalidated_at FROM practice_study_attempts WHERE attempt_id = :aid
     """), {"aid": attempt_id}).one_or_none()
     if row is None:
         return True
-    if row.invalidated_at is None and eligible(history(db, row.user_id), versions):
+    # Accepting a newer notice covers new attempts only.
+    if (row.invalidated_at is None and row.consent_versions == versions
+            and eligible(history(db, row.user_id), versions)):
         return True
     invalidate(db, row.user_id, attempt_id)
     return False
