@@ -1,6 +1,6 @@
 # Private C++ study backend proposal
 
-[Decision 043](043-february-v2-agreement.md) and the [study protocol](evaluation-plan.md#human-pilot) govern the proposed contract. This is a design for GRA-35 and GRA-33. The routes and storage below are pending implementation.
+[Decision 043](043-february-v2-agreement.md) and the [study protocol](evaluation-plan.md#human-pilot) govern the proposed contract. Migration 0016 and the [synthetic rehearsal](v2-api.md#pilot-consent) cover server-assigned session timing and consent. Task delivery, judging and disclosure remain proposed.
 
 ## API and data boundaries
 
