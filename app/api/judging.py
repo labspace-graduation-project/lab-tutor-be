@@ -101,7 +101,9 @@ def submit_attempt(
     try:
         attempt = judging.enqueue(
             db, user.id, payload.problem_id, kind, payload.language, payload.source_code,
-            track_tutor_feedback=settings.tutor_chat or (settings.qwen_cpp_pilot and payload.language == "cpp"),
+            track_tutor_feedback=settings.tutor_chat or (
+                payload.language == "cpp" and (settings.qwen_cpp_pilot or (settings.code_help_go and kind == "submission"))
+            ),
         )
     except judging.QueueLimitExceeded:
         raise HTTPException(status_code=429, detail="Judging queue limit reached", headers={"Retry-After": "60"}) from None

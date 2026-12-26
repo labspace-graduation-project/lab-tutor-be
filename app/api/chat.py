@@ -10,6 +10,7 @@ from app.api.auth import AuthSettings, CurrentUser, Database, require_frontend_o
 from app.api.catalog import CatalogId
 from app.api.tutor import public_feedback
 from app.integrations import gemini_tutor as gemini
+from app.integrations import code_help
 from app.repositories import chat, judging, platform_catalog, tutor
 
 
@@ -26,9 +27,11 @@ class Question(BaseModel):
 
     message: str = Field(min_length=1, max_length=1000, repr=False)
     language: Literal["c", "cpp"]
+    mode: Literal["code", "discuss"] = "discuss"
     request_id: UUID
     source_code: str | None = Field(default=None, max_length=6000, repr=False)
     attempt_id: UUID | None = None
+    hint_level: Annotated[int, Field(strict=True, ge=1, le=3)] | None = None
 
 
 async def read_question(request: Request) -> Question:
@@ -50,7 +53,7 @@ async def read_question(request: Request) -> Question:
 
 def published(db, pid, settings, response):
     response.headers["Cache-Control"] = "no-store"
-    problem = settings.tutor_chat and platform_catalog.get_problem(db, pid)
+    problem = (settings.tutor_chat or settings.code_help_go) and platform_catalog.get_problem(db, pid)
     if not problem:
         raise HTTPException(404, "Chat unavailable")
     return problem
@@ -65,6 +68,22 @@ def history(problem_id: CatalogId, user: CurrentUser, db: Database, settings: Au
     published(db, problem_id, settings, response)
     sid = chat.session_id(db, user.id, problem_id)
     messages = [dict(row) for row in chat.history(db, sid)] if sid else []
+    messages = [m for m in messages if (m["mode"] == "code") == settings.code_help_go]
+    try:
+        for message in messages:
+            version = message.pop("prompt_version")
+            identity = message.pop("hint_request")
+            if version == "code-2":
+                meta = json.loads(identity)
+                message.update(attempt_id=meta["attempt_id"], hint_level=meta["hint_level"])
+                if message["role"] == "student":
+                    message["content"] = "ขอคำใบ้"
+                else:
+                    message["content"] = json.loads(message["content"])["reply"]
+            if settings.code_help_go and message["role"] == "tutor":
+                code_help.validate(message["content"])
+    except (gemini.ChatUnavailable, ValueError, TypeError, KeyError):
+        raise HTTPException(503, "Tutor history unavailable") from None
     return {"messages": messages, "quota_remaining": remaining(db, user.id, problem_id)}
 
 
@@ -85,15 +104,115 @@ def context(db, uid, problem, q, display_name):
     return INSTRUCTIONS + "\n" + json.dumps(data, ensure_ascii=False)
 
 
+def visible_failure(db, uid, problem, question):
+    attempt = judging.code_help_submission(
+        db, question.attempt_id, uid, problem["id"], question.source_code
+    )
+    if attempt and attempt.status not in ("accepted", "compile_error"):
+        examples = problem["visible_examples"]
+        for row in public_feedback(attempt.visible_results or []):
+            i = row["visible_example"] - 1
+            if i < len(examples) and row["status"] in ("wrong_answer", "runtime_error", "time_limit"):
+                return examples[i]["input"]
+    raise HTTPException(422, "Code help requires a failed visible example from your C++ submission")
+
+
+def hint_response(saved, db, uid, pid, level):
+    try:
+        reply = json.loads(saved)["reply"]
+        code_help.validate(reply)
+    except (ValueError, TypeError, KeyError):
+        raise gemini.ChatUnavailable from None
+    return {"reply": reply, "hint_level": level, "quota_remaining": remaining(db, uid, pid)}
+
+
+def reveal_hint(db, uid, pid, key, problem, question, user, settings):
+    source = question.source_code or ""
+    level = question.hint_level
+    if (not settings.code_help_go or question.language != "cpp"
+            or question.attempt_id is None or level is None or (level == 1 and not source.strip())):
+        raise HTTPException(422, "Code help requires a C++ submission and hint level")
+
+    sid = chat.session_id(db, uid, pid, create=True)
+
+    def identity(which):
+        return chat.hint_identity(question.attempt_id, which)
+
+    def replay():
+        saved = chat.saved(db, sid, key)
+        if saved and (saved.get("student") != identity(level) or chat.saved_mode(db, sid, key) != "code"):
+            raise HTTPException(409, "Request ID already used")
+        return saved.get("tutor")
+
+    saved = replay()
+    if saved:
+        return hint_response(saved, db, uid, pid, level)
+
+    if chat.saved_hint(db, sid, identity(level)):
+        raise HTTPException(409, "Hint already revealed. Load chat history.")
+    if level == 1:
+        example = visible_failure(db, uid, problem, question)
+        prepared = code_help.prepare(source)
+        if not prepared:
+            raise HTTPException(422, "C++ submission is unsupported for AI code help")
+        prepared = [(number, redact(text, user.display_name)) for number, text in prepared]
+        tutor.next_quota_slot(db, uid, pid)
+        chat.begin_call(db, uid, sid, key, identity(level), version="code-2")
+        db.commit()
+        try:
+            line = code_help.select_line({
+                "statement": problem["statement"],
+                "input": example,
+                "lines": [text for _, text in prepared],
+            }, settings)
+        except code_help.TooLong:
+            raise HTTPException(422, "C++ submission is too long for AI code help") from None
+        if line is None:
+            raise gemini.ChatUnavailable
+        steps = code_help.build_steps(prepared, line - 1)
+        chat.lock(db)
+        saved = replay()
+        if saved:
+            return hint_response(saved, db, uid, pid, level)
+        if chat.saved_hint(db, sid, identity(level)):
+            raise HTTPException(409, "Hint already revealed. Load chat history.")
+        record = {"reply": steps[0], "steps": steps}
+    else:
+        # The saved first step proves ownership and payment, so later steps need no code and do not expire.
+        first = chat.saved_hint(db, sid, identity(1))
+        if not first or not chat.saved_hint(db, sid, identity(level - 1)):
+            raise HTTPException(409, "Request hint levels in order")
+        try:
+            reply = json.loads(first)["steps"][level - 1]
+            code_help.validate(reply)
+        except (ValueError, TypeError, KeyError, IndexError):
+            raise gemini.ChatUnavailable from None
+        chat.insert_request(db, sid, key, identity(level), "code-2")
+        record = {"reply": reply}
+
+    saved = chat.save_reply(db, uid, pid, sid, key, json.dumps(record, ensure_ascii=False),
+                            settings.code_help_selection, version="code-2", charge=level == 1)
+    result = hint_response(saved, db, uid, pid, level)
+    db.commit()
+    return result
+
+
 def redact(value: str, name: str | None, *, free_text: bool = False) -> str:
     value = re.sub(r"[\w.+-]+@[\w.-]+", "[redacted]", value)
     if free_text:
         value = re.sub(r"\b\d{9,13}\b", "[redacted]", value)
     else:
         # Keep numerical constants in expressions, but scrub comments and string contents.
+        # A name can be split over several strings, so each of its words is scrubbed there.
+        words = "|".join(re.escape(word) for word in (name or "").split() if len(word) >= 2)
+
+        def scrub(token):
+            found = re.sub(r"\b\d{9,13}\b", "[redacted]", token.group())
+            return re.sub(rf"(?<!\w)(?:{words})(?!\w)", "[redacted]", found, flags=re.I) if words else found
+
         value = re.sub(
             r'//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?',
-            lambda token: re.sub(r"\b\d{9,13}\b", "[redacted]", token.group()),
+            scrub,
             value,
         )
     if name and len(name.strip()) >= 2:
@@ -108,12 +227,17 @@ def ask(problem_id: CatalogId, user: CurrentUser, db: Database, settings: AuthSe
         question: Annotated[Question, Depends(read_question)]):
     pid, uid, key = problem_id, user.id, question.request_id
     problem = published(db, pid, settings, response)
+    code = question.mode == "code"
     try:
         chat.lock(db)
+        if code:
+            return reveal_hint(db, uid, pid, key, problem, question, user, settings)
         sid = chat.session_id(db, uid, pid, create=True)
         saved = chat.saved(db, sid, key)
-        if saved and saved.get("student") != question.message:
+        if saved and (saved.get("student") != question.message or chat.saved_mode(db, sid, key) != question.mode):
             raise HTTPException(409, "Request ID already used")
+        if not settings.tutor_chat or question.hint_level is not None:
+            raise HTTPException(422, "Discussion disabled or invalid hint level")
         if "tutor" in saved:
             return {"reply": saved["tutor"], "quota_remaining": remaining(db, uid, pid)}
         tutor.next_quota_slot(db, uid, pid)
@@ -122,11 +246,11 @@ def ask(problem_id: CatalogId, user: CurrentUser, db: Database, settings: AuthSe
         system = context(db, uid, problem, question, user.display_name)
         turns = [(role, redact(value, user.display_name, free_text=True)) for role, value in turns]
         db.commit()
-
         reply = gemini.generate_reply(system, turns, api_key=settings.gemini_api_key.get_secret_value(),
                                       model=settings.gemini_model)
         gemini.validate_reply(reply)
-        reply = chat.save_reply(db, uid, pid, sid, key, reply, settings.gemini_model)
+        model = settings.gemini_model
+        reply = chat.save_reply(db, uid, pid, sid, key, reply, model, question.mode)
         left = remaining(db, uid, pid)
         db.commit()
         return {"reply": reply, "quota_remaining": left}
