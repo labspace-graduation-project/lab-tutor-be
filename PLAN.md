@@ -57,6 +57,10 @@ The branch recording these reviews only changes this plan. Its configured `pytho
 
 ### GRA-30 — AI tutor chat
 
+In Progress · fix/backend-rehearsal-checks · [GRA-30](https://linear.app/graduate-project-ai-tutor/issue/GRA-30) · Integrated the default-off C++ adapter from local development work. Reviewed selection checks, failed replies, history isolation, retries and quota charging. Model selection, adversarial review, provider approval and a recorded go remain open.
+
+In Progress · [GRA-39](https://linear.app/graduate-project-ai-tutor/issue/GRA-39) · Restricted C++ feedback to a matching recent owned Submit. Reviewed allowed fields, compiler excerpts, discussion isolation and identical B/C prompt construction. Live provider privacy checks remain open.
+
 In Progress. Scoped V1 redaction to student text, editor context and visible feedback. Preserve larger code literals and identifiers while redacting emails and standalone display names. The chat and hint regression suite passed 25 tests. The V2 model host, mode isolation, privacy review and release checks remain open.
 
 - **Status** — In Progress. Implemented opt-in Gemini chat, per-revision history, shared ten-reply quota, retries, rate limits and Thai reply checks. Reviewed ownership, visible feedback isolation and atomic charging. Fixed a test fixture for matching C diagnostics. Pytest passed 128 with seven live Judge0 tests skipped. Single and multi-turn synthetic Gemini probes passed. No lint command configured. The frontend panel and consent step are merged ([frontend PR #19](https://github.com/labspace-graduation-project/lab-tutor-fe/pull/19)). Chat was off on staging at the last check. Pending cross-device smoke, privacy and quota review and human evaluation of 20 prompts. Code checks cannot rule out prose solutions or all personal data. [Design](docs/028-tutor-chat-design.md) · [Linear issue](https://linear.app/graduate-project-ai-tutor/issue/GRA-30/build-the-ai-tutor-chat).
@@ -84,6 +88,8 @@ Reverified on disposable PostgreSQL 18. Migration 0013 passed on a fresh databas
 2026-12-20 · In Progress. [Private study backend proposal](docs/private-study-backend.md) covers admission, consent, storage, judge integration and result access. The study routes and migration remain pending. Real-participant access depends on the approved protocol, provider approval and the recorded code-help go.
 
 ### [GRA-5](https://linear.app/graduate-project-ai-tutor/issue/GRA-5) and [GRA-13](https://linear.app/graduate-project-ai-tutor/issue/GRA-13) — Synthetic judge rehearsal
+
+GRA-13 · In Progress · fix/backend-rehearsal-checks · Changed the worker result write to check the actual clock. Verified a stale transaction cannot save a late result or diagnostic evidence. Dedicated study lifecycle and hosted verification remain open.
 
 In Progress. Two Luna student personas completed the C and C++ regular practice paths against public Judge0 through the local API and worker. Each completed an optional activity, saw a safe diagnosis on Submit, used an authored hint, and recorded an accepted submission in V1 Progress. The rehearsal sent synthetic code and cases only. See [measured requests and February sizing](docs/judge0-trial.md#february-sizing-and-synthetic-rehearsal). Approved provider capacity, reviewed private content and dedicated study behavior remain pending.
 
@@ -122,11 +128,17 @@ In Progress pending reviewed content and frontend integration. Added published s
 
 ### [GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11) — Evaluation development rehearsal
 
+In Progress · fix/backend-rehearsal-checks · Adapted the local synthetic runner for development manifests. Verified 36 A/B/C sessions and 180 scored attempts plus independent bug verification, first-pass stopping, interruptions and rejection. Approved profiles, leakage review and scored evaluation remain open.
+
+Verification for GRA-47, GRA-13, GRA-39, GRA-30 and GRA-11 · 50 focused checks and 185 full-suite tests passed on disposable PostgreSQL 18. Nine live Judge0 tests skipped. Short fixture names resolved two initial pytest setup errors. Provider calls were simulated. No backend linter configured. Git whitespace checks passed. Student access remains disabled. PR review pending.
+
 In Progress. Added the [offline planner](docs/urmf-rehearsal.md) and split-overlap validation. Four targeted tests passed. A one-case synthetic CLI run scheduled 36 sessions and at most 180 submissions. No provider call or held-out contents used. Private cases, simulated prompts and advisor-approved scoring remain open.
 
 Full backend regression on disposable PostgreSQL 18: **145 passed, 9 opt-in live Judge0 tests skipped**. No backend linter configured. Review the five-task batch in [backend PR #44](https://github.com/labspace-graduation-project/lab-tutor-be/pull/44) after the February agreement review in [PR #43](https://github.com/labspace-graduation-project/lab-tutor-be/pull/43).
 
 ### Range Sum implementation
+
+In Progress · fix/backend-rehearsal-checks · [GRA-47](https://linear.app/graduate-project-ai-tutor/issue/GRA-47) · Bounded pack and program file reads, rejected invalid programs before dispatch and duplicate labels, and handled concurrent identical installs. Reviewed transaction boundaries and verified the competing install case. Private Judge0 validation and reviewed content remain open.
 
 In Progress on feature/range-sum-practice. [GRA-47](https://linear.app/graduate-project-ai-tutor/issue/GRA-47) validates the private pack for [GRA-34](https://linear.app/graduate-project-ai-tutor/issue/GRA-34). [GRA-37](https://linear.app/graduate-project-ai-tutor/issue/GRA-37) adds full-submit diagnoses and [GRA-41](https://linear.app/graduate-project-ai-tutor/issue/GRA-41) enforces authored practice hints. [GRA-40](https://linear.app/graduate-project-ai-tutor/issue/GRA-40) connects the existing frontend activities to the lab. Study admission remains separate. GRA-47 has a transactional importer with isolated program verification and a content digest for safe retries. The synthetic PostgreSQL import test passed, including rejection of incorrect mutations. Live private Judge0 validation is pending.
 
