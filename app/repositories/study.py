@@ -55,9 +55,13 @@ def invalidate(db, uid, attempt_id=None):
 def may_judge(db, attempt_id, versions):
     """Regular practice always may. A study attempt needs its original consent to be current, or it is stopped here."""
     row = db.execute(text("""
-        SELECT user_id, consent_versions, invalidated_at FROM practice_study_attempts WHERE attempt_id = :aid
+        SELECT s.user_id, s.consent_versions, s.invalidated_at
+        FROM judging_attempts a LEFT JOIN practice_study_attempts s ON s.attempt_id = a.id
+        WHERE a.id = :aid
     """), {"aid": attempt_id}).one_or_none()
-    if row is None:
+    if row is None:  # Participant removal also deletes the study link.
+        return False
+    if row.user_id is None:
         return True
     # Accepting a newer notice covers new attempts only.
     if (row.invalidated_at is None and row.consent_versions == versions

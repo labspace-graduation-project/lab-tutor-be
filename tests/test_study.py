@@ -261,6 +261,23 @@ def test_result_is_discarded_when_consent_ends_during_judging(
     assert row.visible_results is None and row.hidden_total is None
 
 
+@pytest.mark.parametrize("policy", ["retain", "delete"])
+def test_removal_after_claim_stops_dispatch(client, study_attempt, db, policy):
+    from scripts.remove_participant import remove
+
+    attempt_id = study_attempt()
+    work = worker.take_work()
+    uid = db.scalar(text("SELECT user_id FROM judging_attempts WHERE id=:id"), {"id": attempt_id})
+    assert withdraw_research(client).is_success
+    remove(db, uid, policy)
+    db.commit()
+
+    judge = Mock()
+    result = worker.execute(judge, work)
+    judge.run_case.assert_not_called()
+    assert result.status == "judging_error"
+
+
 def test_first_case_is_not_sent_when_consent_ends_after_the_claim(client, study_attempt, db):
     attempt_id = study_attempt()
     work = worker.take_work()
