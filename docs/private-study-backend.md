@@ -64,3 +64,5 @@ The study is off unless `PRACTICE_LOOP` and `STUDY_REHEARSAL` are both set. Whil
 **Rollback:** downgrading 0018 is refused while any linked attempt exists, because study attempts would then look like regular practice. Rolling back only the application has the same risk, since older code does not know the table. Stop public access or remove the study attempts first. Downgrading 0019 is refused for the same reason.
 
 **Still open:** a separate, consent-checked way for study code help to use matched feedback. A case already sent, or sent in the instant between the consent check and the request, cannot be recalled from the judge. Whether results saved before withdrawal are kept or deleted needs advisor approval.
+
+Study Run and Submit reject the public Judge0 CE host before enqueue. A worker pointed at that host also refuses private cases and returns the submission slot. Operators must verify the configured private provider and retention terms before use.

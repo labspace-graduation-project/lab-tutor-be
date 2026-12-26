@@ -143,7 +143,7 @@ def invalidate(db, uid, attempt_id=None):
     """), params)
 
 
-def may_judge(db, attempt_id, versions):
+def may_judge(db, attempt_id, versions, *, public_judge=False):
     """Regular practice always may. A study attempt needs its original consent to be current, or it is stopped here."""
     row = db.execute(text("""
         SELECT s.user_id, s.consent_versions, s.invalidated_at
@@ -154,6 +154,8 @@ def may_judge(db, attempt_id, versions):
         return False
     if row.user_id is None:
         return True
+    if public_judge:
+        return False
     # Accepting a newer notice covers new attempts only.
     if (row.invalidated_at is None and row.consent_versions == versions
             and eligible(history(db, row.user_id), versions)):

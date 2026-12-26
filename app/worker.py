@@ -57,7 +57,10 @@ class ConsentJudge:
 
     def run_case(self, *args, **kwargs) -> JudgeResult:
         with Session(get_engine()) as db, db.begin():
-            allowed = study.may_judge(db, self.attempt_id, get_settings().study_versions)
+            settings = get_settings()
+            # The worker may have a different endpoint from the API that admitted this attempt.
+            public = settings.public_judge0 or getattr(self.judge, "public_judge0", False) is True
+            allowed = study.may_judge(db, self.attempt_id, settings.study_versions, public_judge=public)
         if not allowed:
             raise JudgeUnavailable
         return self.judge.run_case(*args, **kwargs)
