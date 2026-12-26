@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.api.auth import AuthSettings, CurrentUser, Database, require_frontend_origin
+from app.api.auth import AuthSettings, CurrentUser, Database, require_frontend_origin, require_regular_practice
 from app.api.catalog import CatalogId
 from app.integrations import qwen_tutor
 from app.repositories import catalog, judging, tutor
@@ -95,6 +95,7 @@ def prepared_hint(db: Database, problem_id: int, level: int) -> tuple[str, str]:
 def hint_history(problem_id: CatalogId, user: CurrentUser, db: Database, response: Response, settings: AuthSettings) -> list[HintResponse]:
     if catalog.get_problem(db, problem_id) is None:
         raise HTTPException(status_code=404, detail="Problem not found")
+    require_regular_practice(db, user.id)
     rows = tutor.history(db, user.id, problem_id)
     remaining = None if settings.practice_loop else tutor.quota_left(tutor.last_slot(db, user.id, problem_id))
     hints = []
@@ -133,6 +134,7 @@ def request_hint(
     result = catalog.get_problem(db, problem_id)
     if result is None:
         raise HTTPException(status_code=404, detail="Problem not found")
+    require_regular_practice(db, user.id)
     if settings.practice_loop:
         if selection.language is None or selection.source_code is not None or selection.attempt_id is not None:
             raise HTTPException(422, "Choose a language and level without editor context")

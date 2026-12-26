@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.api.auth import AuthSettings, CurrentUser, Database, require_frontend_origin
+from app.api.auth import AuthSettings, CurrentUser, Database, require_frontend_origin, require_regular_practice
 from app.api.catalog import CatalogId
 from app.repositories import platform_catalog, practice
 
@@ -72,6 +72,7 @@ def require_public_skill(db, skill_id):
 
 def grade(db, user, skill_id, activity, body, grade_answer, item_id, answer):
     require_public_skill(db, skill_id)
+    require_regular_practice(db, user.id)
     uid, key = user.id, body.request_id
     digest = sha256(f"{activity}:{skill_id}:{item_id}:{answer}".encode()).hexdigest()
     previous = practice.activity_request(db, uid, key)
@@ -99,6 +100,7 @@ def list_skills(course_id: CatalogId, db: Database):
 @router.get("/skills/{skill_id}/check")
 def check_items(skill_id: CatalogId, db: Database, user: CurrentUser):
     require_public_skill(db, skill_id)
+    require_regular_practice(db, user.id)
     return {"items": [dict(item) for item in practice.check_items(db, skill_id)]}
 
 
@@ -114,6 +116,7 @@ def answer_check(skill_id: CatalogId, db: Database, user: CurrentUser,
 def lessons(skill_id: CatalogId, db: Database, user: CurrentUser,
             mistake: Annotated[str | None, Query(min_length=1, max_length=40)] = None):
     require_public_skill(db, skill_id)
+    require_regular_practice(db, user.id)
     return {"lessons": [dict(lesson) for lesson in practice.lessons(db, skill_id, mistake)]}
 
 

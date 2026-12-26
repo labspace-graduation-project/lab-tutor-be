@@ -20,7 +20,7 @@ from app.integrations.google import (
     verify_google_credential,
 )
 from app.models.auth import User
-from app.repositories import auth
+from app.repositories import auth, study
 
 
 router = APIRouter(tags=["Auth"])
@@ -119,6 +119,14 @@ def current_user(request: Request, db: Database) -> User:
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def require_regular_practice(db: Session, uid: int):
+    if get_settings().study_versions:
+        # Serialize admission with study start, finish and withdrawal in other tabs.
+        study.lock_participant(db, uid)
+        if study.in_timed_session(db, uid):
+            raise HTTPException(409, "Regular practice unavailable during a study session")
 
 
 def verify_google(credential: str, settings: Settings) -> GoogleIdentity:

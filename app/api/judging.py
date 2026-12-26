@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.api.auth import CurrentUser, Database, require_frontend_origin
+from app.api.auth import CurrentUser, Database, require_frontend_origin, require_regular_practice
 from app.core.config import get_settings
 from app.integrations.judge0 import Verdict
 from app.models.auth import User
@@ -97,6 +97,7 @@ def submit_attempt(
         raise HTTPException(status_code=403, detail="Judging is limited to team and demo accounts")
     if catalog.get_problem(db, payload.problem_id) is None:
         raise HTTPException(status_code=404, detail="Problem not found")
+    require_regular_practice(db, user.id)
     try:
         attempt = judging.enqueue(
             db, user.id, payload.problem_id, kind, payload.language, payload.source_code,
@@ -145,6 +146,7 @@ def get_attempt(attempt_id: UUID, response: Response, user: CurrentUser, db: Dat
     attempt = judging.get_owned_attempt(db, attempt_id, user.id)
     if attempt is None:
         raise HTTPException(status_code=404, detail="Attempt not found")
+    require_regular_practice(db, user.id)
     result = attempt_response(attempt)
     if get_settings().practice_loop and attempt.kind == "submission" and result.status not in judging.ACTIVE_STATUSES:
         result.diagnostics = [dict(row) for row in judging.detected_labels(db, attempt)]
