@@ -28,7 +28,7 @@ The test starts FastAPI and `next start` on free local ports and stops both. It 
 | `GET /skills/{id}/lesson`, general and for that mistake | Lesson with the exercise prompt only |
 | `POST /skills/{id}/lesson/complete`, then a retry | Correct with the explanation. One completion per lesson and student |
 
-Every response had `Cache-Control: private, no-store`. No response body contained an answer key, the answer field, a hidden test input or an undetected mistake code.
+Every response had `Cache-Control: private, no-store`. No response body contained an answer key, the answer field, a hidden test input, a hidden expected output, a diagnostic output or an undetected mistake code. A distinct expected-output marker was judged in both languages to test this.
 
 The check and lesson routes do not take a language. "Both languages" means one student per language, with that language's starter code and Submit diagnosis.
 

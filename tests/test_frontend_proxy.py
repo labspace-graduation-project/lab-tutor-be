@@ -29,6 +29,7 @@ from tests.test_practice_content import SyntheticJudge
 pytestmark = pytest.mark.skipif(not os.environ.get("FRONTEND_DIR"), reason="set FRONTEND_DIR to a built lab-tutor-fe")
 
 PASSWORD = "synthetic-password"
+EXPECTED_SENTINEL = "HIDDEN-EXPECTED-7f3a91"
 
 
 def free_port():
@@ -55,6 +56,10 @@ def pack(db, tmp_path):
         for program in ["reference", *(f"{code}-{n}" for code in CODES for n in (1, 2))]:
             (tmp_path / f"{program}.{language}").write_text(program)
     load_pack(db, tmp_path, SyntheticJudge())
+    db.execute(text("""
+        INSERT INTO hidden_tests (problem_id, position, input, expected_output)
+        SELECT lab.problem_id, 20001, :input, :expected FROM practice_skill_problems lab WHERE lab.role = 'lab'
+    """), {"input": "2\n60007 60008\n1\n0 1\n", "expected": EXPECTED_SENTINEL})
     for name in ("student_c", "student_cpp"):
         db.add(User(username=name, password_hash=hasher.hash(PASSWORD), email=f"{name}@example.com",
                     email_verified_at=text("now()"), display_name=name))
@@ -162,6 +167,10 @@ def test_range_sum_through_the_proxy(site, db):
             db.commit()
             attempt = student.get(f"/submissions/{sent.json()['id']}").json()
             assert attempt["status"] == "wrong_answer"
+            # The sentinel case was really judged, so a leak had its chance.
+            cases = judging.marked_cases(db, skill["lab_problem_id"], True)[0]
+            assert EXPECTED_SENTINEL in [expected for _, expected in cases]
+            assert attempt["hidden_summary"]["total"] == len(cases)
             assert [item["code"] for item in attempt["diagnostics"]] == ["left_end_excluded"]
             assert attempt["diagnostics"][0]["lesson_available"]
 
@@ -180,7 +189,13 @@ def test_range_sum_through_the_proxy(site, db):
     private = db.scalars(text("""
         SELECT input FROM hidden_tests UNION SELECT code FROM practice_mistake_types WHERE code = 'right_end_excluded'
     """)).all()
+    # The sentinel, then the probe's right answer and both diagnostic outputs.
+    outputs = [EXPECTED_SENTINEL, "240006", "150003", "170005"]
+    assert set(outputs) <= set(db.scalars(text("""
+        SELECT expected_output FROM hidden_tests UNION SELECT output FROM practice_diagnostic_patterns
+    """)))
     assert len(seen) > 40
     for body in seen:
         assert "KEY-" not in body and "exercise_answer" not in body
         assert not any(json.dumps(value)[1:-1] in body for value in private)
+        assert not any(value in body for value in outputs)
