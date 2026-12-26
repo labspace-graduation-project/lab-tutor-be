@@ -42,11 +42,22 @@ class Settings(BaseSettings):
     qwen_cpp_pilot: bool = False
     embedded_worker: bool = False
     tutor_chat: bool = False
+    code_help_go: bool = False
+    code_help_url: AnyHttpUrl | None = None
+    code_help_token: SecretStr | None = None
+    code_help_selection: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     gemini_api_key: SecretStr | None = None
     gemini_model: str = Field(default="gemini-3.5-flash-lite", pattern=r"^[A-Za-z0-9._-]{1,120}$")
 
     @model_validator(mode="after")
     def validate_chat(self) -> "Settings":
+        if self.code_help_go and (
+            not self.practice_loop or self.tutor_chat or not self.code_help_selection
+            or not self.code_help_url or self.code_help_url.scheme != "https"
+            or not (self.code_help_url.host or "").endswith(".modal.run")
+            or not self.code_help_token or not self.code_help_token.get_secret_value().strip()
+        ):
+            raise ValueError("Code help requires practice, a pinned Modal deployment and discussion disabled")
         if self.tutor_chat and not (self.gemini_api_key and self.gemini_api_key.get_secret_value().strip()):
             raise ValueError("TUTOR_CHAT requires GEMINI_API_KEY")
         return self
