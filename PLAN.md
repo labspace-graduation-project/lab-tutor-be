@@ -99,6 +99,8 @@ Reverified on disposable PostgreSQL 18. Migration 0013 passed on a fresh databas
 
 2026-12-20 · In Progress. On disposable PostgreSQL 18, 153 tests passed and nine live Judge0 tests were excluded. A separate upgrade from `0012_hint_replies` to `0015_content_digest` preserved all five seeded problem rows and left zero practice skills. Verify staging during the V1.1 or V2 deployment if that release includes these migrations.
 
+2026-12-26 · In Progress · Branch `feature/practice-upgrade-check`. The manual rehearsal is now an [automated check](docs/041-practice-storage.md#repeatable-upgrade-check) of upgrade, downgrade and re-upgrade from seeded `0012_hint_replies`, comparing every V1 row and reading labs and judging history through the API. Passed to 0015 and, with PR #50 merged locally, to 0017. A planted harmful migration made it fail. Staging rollout remains open. Linear update pending: no Linear connection in this session.
+
 ### [GRA-35](https://linear.app/graduate-project-ai-tutor/issue/GRA-35) — Private C++ study access
 
 In Progress · feature/study-admission · Migration 0016 stores server-assigned private task references and session times. Synthetic start, finish and status routes enforce ownership, adult verification, current consent and the follow-up window. Reviewed retries, expiry and missed windows. Migration rollback and re-upgrade passed. Private task delivery, Run, Submit, slot reservations, worker checks and real participant approval remain pending. See the [study design](docs/private-study-backend.md).
@@ -117,6 +119,10 @@ In Progress. Two Luna student personas completed the C and C++ regular practice 
 
 - **GRA-5** · 2026-12-20. The owner is looking for a free provider. The [official Judge0 pricing page](https://judge0.com/#pricing) lists paid shared cloud plans and Judge0 also offers self-hosting. A free managed plan with suitable quotas and data terms remains unverified. Team approval remains open.
 - **GRA-13** · 2026-12-20. The [proposal's verification cases](docs/private-study-backend.md#verification-and-open-inputs) cover the dedicated study lifecycle. The owner indicated the advisor details are approved and will provide them. Dedicated study verification still needs the implementation and the actual approved protocol. Hosted verification awaits staging access.
+
+### [GRA-48](https://linear.app/graduate-project-ai-tutor/issue/GRA-48) — Participant data removal rehearsal
+
+2026-12-26 · In Progress · Branch `feature/pilot-data-deletion`. Added an inventory and [draft procedure](docs/pilot-data-removal.md) with a preview-first command. The rehearsal compared every row on disposable PostgreSQL 18. Only the synthetic participant changed and all control rows were untouched. After review, removal always deletes the account ID, so requests in progress cannot restore an email or add data. Reset codes of other accounts sharing the address are kept. Eleven tests passed. Open approvals cover consent retention, the retention period, rejoining after removal, backups and provider copies. The backend does not delete Judge0 submissions or keep their tokens. Staging verification remains. Linear update pending: no Linear connection in this session.
 
 ## V2 plan
 
@@ -148,7 +154,11 @@ Open approvals and design work include the scored protocol and numerical thresho
 
 In Progress · feature/study-admission · Verified synthetic lesson retries across owners, answer privacy and conflicting request IDs across activities. Reviewed first-answer semantics and the per-user receipts from migration 0014. Reviewed content and frontend acceptance remain open.
 
+2026-12-26 · In Progress · Branch `feature/range-sum-proxy-check`. An opt-in test drives the [Range Sum API through the real Next.js proxy](docs/range-sum-proxy-check.md) with a synthetic pack and local password accounts. Discovery, first-answer grading, retries, diagnosis and lesson completion passed for C and C++. Guests wrote nothing and no response held an answer key. No backend gap was found. Reviewed content, the browser page and staging remain open. Linear update pending: no Linear connection in this session.
+
 ### [GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11) — Evaluation development rehearsal
+
+2026-12-26 · In Progress · Branch `feature/blinded-leakage-review`. Added an offline [blinded leakage review export](docs/leakage-review-export.md) covering every flagged or unchecked reply and a reproducible sample of cleared replies. Arm and model labels stay in a separate private key. After review, packet text is unchanged and explicit model or arm names stop the export until a coordinator checks them. Nine tests passed on synthetic development replies. Sample size, seed, stratification, reviewer count and disagreement rules need advisor approval. The held-out set is unopened. Linear update pending: no Linear connection in this session.
 
 In Progress. Added the [offline planner](docs/urmf-rehearsal.md) and split-overlap validation. Four targeted tests passed. A one-case synthetic CLI run scheduled 36 sessions and at most 180 submissions. No provider call or held-out contents used. Private cases, simulated prompts and advisor-approved scoring remain open.
 
