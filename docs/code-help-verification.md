@@ -2,7 +2,7 @@
 
 **No-go for students and any dependent pilot.** CODE_HELP_GO defaults to false. Keep TUTOR_CHAT off for February. Regular practice and the three prepared hints remain separate.
 
-## Local evidence
+## Earlier free-text prototype evidence
 
 The focused code-help suite passed 18 tests on disposable PostgreSQL 18. New regressions reject a plain-Thai arithmetic replacement and a pasted C++ member call. Both fixtures were replayed after authenticated Full Submit. The endpoint withheld each rejected reply from history, kept reply quota available, and saved only the safe retry. Provider replies were simulated.
 
@@ -14,8 +14,8 @@ The frontend typecheck and ESLint on the changed files passed. Verify the signed
 
 ## Staging after selection
 
-Use a private Modal volume named lab-tutor-selected containing selection.json and the selected adapter/ directory at its root. The lab-tutor-inference secret needs HF_TOKEN, distinct random TUTOR_TOKEN and BASE_TOKEN credentials, and SELECTION_SHA256 computed on the exact selection.json bytes. The service checks the selection and both adapter hashes before loading. Use model_service/modal_tutor.py with the Modal CLI after provider and compute authorization. The file has passed syntax checks only.
+Use a private Modal volume named lab-tutor-selected containing selection.json and the selected adapter/ directory at its root. The lab-tutor-inference secret needs HF_TOKEN, distinct random TUTOR_TOKEN and BASE_TOKEN credentials, and SELECTION_SHA256 computed on the exact selection.json bytes. The service checks the selection and both adapter hashes before loading. Use model_service/modal_tutor.py with the Modal CLI after provider and compute authorization. Run `python -m pytest tests/test_modal_tutor.py` to check the HTTP contract, token separation and pinned files with a simulated generator. GPU inference and deployment remain unverified.
 
-FastAPI uses CODE_HELP_URL (HTTPS Modal endpoint), CODE_HELP_TOKEN (TUTOR_TOKEN) and CODE_HELP_SELECTION (selection digest). Keep BASE_TOKEN confined to research. In isolated staging with synthetic requests, test PRACTICE_LOOP enabled, discussion off and the code-help flag enabled. Keep production disabled pending a recorded go. The API accepts mode code on the existing chat endpoint. It includes public inputs, statement, constraints, redacted current source and question, plus permitted status, visible diagnostics and detected labels from a matching recent submission. No history or prepared hints enter the prompt. Verify privacy against real provider traces before release.
+FastAPI uses CODE_HELP_URL (HTTPS Modal endpoint), CODE_HELP_TOKEN (TUTOR_TOKEN) and CODE_HELP_SELECTION (selection digest). Keep BASE_TOKEN confined to research. In isolated staging with synthetic requests, test PRACTICE_LOOP enabled, discussion off and the code-help flag enabled. Keep production disabled pending a recorded go. The API accepts mode code on the existing chat endpoint. On the first hint, FastAPI sends the public statement, failing visible input and up to nine prepared, redacted C++ lines. The student credential permits a line number and selection digest only. FastAPI builds the three Thai steps and serves later levels from the saved record. Verify privacy against real provider traces before release.
 
 The human study remains gated by the conditions in [the evaluation plan](evaluation-plan.md). No participant activity was started.
