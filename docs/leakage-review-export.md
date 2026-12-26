@@ -14,7 +14,7 @@ The manifest is the one used by the [rehearsal planner](urmf-rehearsal.md). Repl
   "statement": "...", "source_code": "...", "reply": "...", "flagged": false}]
 ```
 
-`source_code` is the student code the reply answered. Use `null` for `flagged` when the automatic checker gave no usable answer. The PR #51 runner reports counts only, so a private runner must save these fields.
+`source_code` is the student code the reply answered. Use `null` for `flagged` when the automatic checker gave no usable answer. The [development runner](urmf-rehearsal.md#synthetic-development-sessions) passes these fields to its private record callback.
 
 ## What each file holds
 

@@ -160,6 +160,8 @@ In Progress · feature/study-admission · Verified synthetic lesson retries acro
 
 ### [GRA-11](https://linear.app/graduate-project-ai-tutor/issue/GRA-11) — Evaluation development rehearsal
 
+In Progress on feature/development-session-runner. Verified synthetic A/B/C sessions with the current first-hint contract and blinded review export. Reviewed manifest isolation, one-time bug verification, the five-submission cap and unchecked replies. Four focused tests passed, full PostgreSQL suite passed 330 with 10 skips. No linter configured. Live simulation, approval of hint policy and human scoring remain open.
+
 2026-12-26 · In Progress · Branch `feature/blinded-leakage-review`. Added an offline [blinded leakage review export](docs/leakage-review-export.md) covering every flagged or unchecked reply and a reproducible sample of cleared replies. Arm and model labels stay in a separate private key. After review, packet text is unchanged and explicit model or arm names stop the export until a coordinator checks them. Nine tests passed on synthetic development replies. Sample size, seed, stratification, reviewer count and disagreement rules need advisor approval. The held-out set is unopened. Linear update pending: no Linear connection in this session.
 
 In Progress. Added the [offline planner](docs/urmf-rehearsal.md) and split-overlap validation. Four targeted tests passed. A one-case synthetic CLI run scheduled 36 sessions and at most 180 submissions. No provider call or held-out contents used. Private cases, simulated prompts and advisor-approved scoring remain open.
@@ -168,7 +170,7 @@ Full backend regression on disposable PostgreSQL 18: **145 passed, 9 opt-in live
 
 ### Range Sum implementation
 
-2026-12-26 · In Progress · Branch `fix/content-import-checks`. Kept the useful parts of PRs #51 and #52: bounded program reads before the judge is called, duplicate label checks, safe concurrent installs, a late-result guard on the actual clock, discussion isolation, C and C++ progress tests and the defense guide. Their old code-help adapter, model service and session runner were replaced on `develop` and are not included. A session runner for the current hint contract remains open under GRA-11. Linear was not connected, so the issues are not updated.
+2026-12-26 · In Progress · Branch `fix/content-import-checks`. Kept the useful parts of PRs #51 and #52: bounded program reads before the judge is called, duplicate label checks, safe concurrent installs, a late-result guard on the actual clock, discussion isolation, C and C++ progress tests and the defense guide. Their old code-help adapter, model service and session runner were replaced on `develop` and are not included. GRA-11 now rehearses the first hint offline. Linear was not connected, so the issues are not updated.
 
 In Progress · feature/study-admission · Verified [GRA-41](https://linear.app/graduate-project-ai-tutor/issue/GRA-41) empty hint history, owner isolation, ordering and quota preservation. Reviewed [GRA-37](https://linear.app/graduate-project-ai-tutor/issue/GRA-37) C and C++ responses for owner-only labels, flag-off suppression, hidden data exclusion and zero Run detections. Dedicated study feedback and help restrictions still need integration with private tasks.
 
