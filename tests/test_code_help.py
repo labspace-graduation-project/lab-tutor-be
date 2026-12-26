@@ -1,6 +1,8 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from io import BytesIO
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -188,6 +190,24 @@ def test_name_split_over_strings_is_not_sent(ask, monkeypatch):
     send = ask("Nora Smith", source='int main(){\nint smith=1;\ncout << "Nora " "Smith" << smith;\n}')
     assert send().status_code == 200
     assert sent[0]["json"]["lines"] == ["int smith=1;", 'cout << "[redacted] " "[redacted]" << smith;']
+
+
+@pytest.mark.parametrize("same_id", [True, False])
+def test_two_requests_at_once_are_charged_once(ask, monkeypatch, same_id):
+    both_waiting = Barrier(2, timeout=20)
+
+    def select(payload, settings):
+        both_waiting.wait()  # both requests are past the first checks before either is saved
+        return 1
+
+    monkeypatch.setattr(code_help, "select_line", select)
+    send, key = ask(), str(uuid4())
+    with ThreadPoolExecutor(2) as pool:
+        replies = list(pool.map(lambda k: send(1, k), [key, key if same_id else str(uuid4())]))
+    assert sorted(r.status_code for r in replies) == ([200, 200] if same_id else [200, 409])
+    history = send.history()
+    assert history["quota_remaining"] == 9
+    assert [m["hint_level"] for m in history["messages"] if m["role"] == "tutor"] == [1]
 
 
 def test_request_too_long_for_the_model_is_not_retryable(ask, monkeypatch):
