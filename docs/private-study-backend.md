@@ -58,6 +58,12 @@ Send `{"level": 1, "source_code"}` for a submission that failed a visible exampl
 - When consent ends, the step text is erased and only the number of steps shown is kept.
 - 409 means a skipped level or a closed session. 422 means the code cannot get help. 429 is the shared model call limit. 503 can be retried.
 
+## Pilot totals
+
+`python -m scripts.study_report` prints totals for the descriptive report, without account IDs, names or code. Each session lists its outcomes (`not_started`, `open`, `passed`, `finish`, `expired`, `missed`, `interrupted`) apart from `correct`, the participants with an accepted submission. It also counts judged submissions, hint sets and hint steps shown. A follow-up that never opened, because the initial session was interrupted or unfinished, counts as `not_started`, not `missed`.
+
+People who withdrew are counted once in `withdrew` and left out of every other total. Whether that is the right rule needs advisor approval.
+
 ## Judging after consent ends
 
 Migration 0018 adds `practice_study_attempts`, which ties a judging attempt to a participant's session and to the notice versions accepted for it. This depends on [PR #50](https://github.com/labspace-graduation-project/lab-tutor-be/pull/50) for sessions and consent, and must merge after it.
