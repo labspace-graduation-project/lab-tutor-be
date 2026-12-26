@@ -101,6 +101,9 @@ def test_submission_to_help(client, problem_id, make_user, db, monkeypatch):
     for _ in range(2):
         assert client.post(url, cookies=owner, json=payload).json() == {"reply": safe, "quota_remaining": 9}
     assert len(prompts) == 3 and "missing expression" in prompts[-1]
+    for changed in ({"source_code": "int changed;"}, {"attempt_id": str(uuid4())}):
+        assert client.post(url, cookies=owner, json={**payload, **changed}).status_code == 409
+    assert len(prompts) == 3
     assert client.post(url, cookies=owner, json=dict(payload, mode="discuss")).status_code == 409
     assert client.post(url, cookies=other, json=payload).is_success
     assert client.post(url, cookies=owner, json=dict(payload, request_id=str(uuid4()), source_code="int x;")).is_success

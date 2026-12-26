@@ -85,6 +85,7 @@ Prepared hints, as in V1 (decision 042). No model call.
 - `discuss` goes to Gemini. Return `422` when discussion is disabled. Strip editor code, attempt feedback and code-bearing history from provider context even when both modes share UI history.
 - `code` requires `source_code`. It returns `422` if the language is not in `code_help_languages`, and `503` if the main model is unavailable or its reply fails validation. The backend uses the main model chosen by the evaluation (R14); the student does not choose.
 - A `request_id` repeated with a different `mode` is a different body: `409`.
+- Code help stores a request digest in the practice receipt table. Changing the editor source, submission reference or problem revision requires a fresh key. Older code requests lacking a receipt also require a fresh key.
 - Every delivered reply counts toward the 10 AI replies per problem, shared by both modes; prepared hints are free (R16). `429` when the quota is used up. Response unchanged: `{"reply", "quota_remaining"}`.
 - History rows add `"mode"`.
 - `409` for a skill with an open assessment (**P3**).

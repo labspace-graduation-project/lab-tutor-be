@@ -1,5 +1,6 @@
 import json
 import re
+from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -11,7 +12,7 @@ from app.api.catalog import CatalogId
 from app.api.tutor import public_feedback
 from app.integrations import gemini_tutor as gemini
 from app.integrations import code_help
-from app.repositories import chat, judging, platform_catalog, tutor
+from app.repositories import chat, judging, platform_catalog, practice, tutor
 
 
 router = APIRouter(prefix="/problems/{problem_id}/chat", tags=["Tutor"])
@@ -146,6 +147,16 @@ def ask(problem_id: CatalogId, user: CurrentUser, db: Database, settings: AuthSe
             raise HTTPException(422, "C++ code help unavailable or missing source")
         if not code and not settings.tutor_chat:
             raise HTTPException(422, "Discussion disabled")
+        if code:
+            # Bind retries to this revision and exact editor context without retaining source.
+            digest = sha256(f"code:{sid}:{question.model_dump_json()}".encode()).hexdigest()
+            receipt = practice.activity_request(db, uid, key)
+            if receipt and receipt["body_digest"] != digest:
+                raise HTTPException(409, "Request ID already used")
+            if not receipt:
+                if saved:
+                    raise HTTPException(409, "Use a new request ID for this older conversation")
+                practice.save_request(db, uid, key, "code", digest, {})
         if "tutor" in saved:
             if code:
                 code_help.validate(saved["tutor"])

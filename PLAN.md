@@ -57,6 +57,8 @@ The branch recording these reviews only changes this plan. Its configured `pytho
 
 ### GRA-30 — AI tutor chat
 
+In Progress · PR #51 review · The old replay check compared only message and mode. Added a practice receipt digest binding code help to the revision, source and attempt. Verified changed source and attempt return 409 and identical retries reuse the reply. Reviewed import validation, worker expiry, synthetic rehearsal and provider isolation. Disposable PostgreSQL passed 185 tests with nine live skips. No linter configured. Pending owner review and the existing release gates.
+
 In Progress · fix/backend-rehearsal-checks · [GRA-30](https://linear.app/graduate-project-ai-tutor/issue/GRA-30) · Integrated the default-off C++ adapter from local development work. Reviewed selection checks, failed replies, history isolation, retries and quota charging. Model selection, adversarial review, provider approval and a recorded go remain open.
 
 In Progress · [GRA-39](https://linear.app/graduate-project-ai-tutor/issue/GRA-39) · Restricted C++ feedback to a matching recent owned Submit. Reviewed allowed fields, compiler excerpts, discussion isolation and identical B/C prompt construction. Live provider privacy checks remain open.
