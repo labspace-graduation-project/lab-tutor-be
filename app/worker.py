@@ -65,7 +65,8 @@ class ConsentJudge:
 
 def execute(judge: Judge0, work: Work) -> Outcome:
     with Session(get_engine()) as db:
-        if catalog.get_problem(db, work.problem_id) is None:
+        if (catalog.get_problem(db, work.problem_id) is None
+                and not study.is_private_task(db, work.id, work.problem_id)):
             return Outcome("judging_error", [])
         visible = [tuple(row) for row in judging.load_visible_cases(db, work.problem_id)]
         hidden = []
@@ -84,6 +85,7 @@ def save_result(db: Session, work: Work, result: Outcome) -> None:
             db, work.id, result.status, result.visible_results,
             result.hidden_total, result.hidden_passed, result.diagnoses,
         )
+        study.close_if_passed(db, work.id)
 
 
 wake = Event()
