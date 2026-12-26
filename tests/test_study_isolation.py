@@ -19,13 +19,13 @@ def test_other_tab_cannot_judge_or_request_help(client, tasks, db, problem_id, c
     problem = f"/api/v1/problems/{problem_id}"
     code = {"problem_id": problem_id, "language": "cpp", "source_code": "demo"}
     for route in ("runs", "submissions"):
-        assert client.post(f"/api/v1/{route}", json=code).status_code == 409
+        assert client.post(f"/api/v1/{route}", json=code).status_code == 423
     for route in ("chat", "hints"):
-        assert client.get(f"{problem}/{route}").status_code == 409
-    assert client.post(problem + "/hints", json={"level": 1, "language": "cpp"}).status_code == 409
+        assert client.get(f"{problem}/{route}").status_code == 423
+    assert client.post(problem + "/hints", json={"level": 1, "language": "cpp"}).status_code == 423
     for mode in ("discuss", "code"):
         question = {"mode": mode, "language": "cpp", "message": "help", "request_id": str(uuid4())}
-        assert client.post(problem + "/chat", json=question).status_code == 409
+        assert client.post(problem + "/chat", json=question).status_code == 423
     assert not chat
     assert db.scalar(text("SELECT count(*) FROM judging_attempts")) == 0
     assert client.get(phase + "/task").is_success
@@ -36,10 +36,10 @@ def test_other_tab_cannot_judge_or_request_help(client, tasks, db, problem_id, c
 @pytest.mark.parametrize("ending", ["finish", "expiry", "withdraw"])
 def test_practice_resumes_after_session(client, tasks, db, problem_id, practice_data, ending):
     skill = f"/api/v1/skills/{practice_data[1]}"
-    assert client.get(skill + "/lesson").status_code == 409
-    assert client.get(skill + "/check").status_code == 409
+    assert client.get(skill + "/lesson").status_code == 423
+    assert client.get(skill + "/check").status_code == 423
     body = {"item_id": practice_data[2][0], "answer": "x", "request_id": str(uuid4())}
-    assert client.post(skill + "/check/answers", json=body).status_code == 409
+    assert client.post(skill + "/check/answers", json=body).status_code == 423
     assert db.scalar(text("SELECT count(*) FROM practice_check_answers")) == 0
     if ending == "finish":
         assert client.post(INITIAL + "/finish").is_success
@@ -62,6 +62,6 @@ def test_session_start_during_discussion_discards_reply(client, participant, cha
     monkeypatch.setattr(gemini_tutor, "generate_reply", start_session)
     url = f"/api/v1/problems/{problem_id}/chat"
     question = {"language": "cpp", "message": "help", "request_id": str(uuid4())}
-    assert client.post(url, json=question).status_code == 409
+    assert client.post(url, json=question).status_code == 423
     assert client.post(INITIAL + "/finish").is_success
     assert ANSWER not in client.get(url).text
