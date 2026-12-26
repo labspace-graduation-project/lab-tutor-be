@@ -23,7 +23,8 @@ class SyntheticJudge:
         return JudgeResult("accepted", "\n".join(outputs).encode())
 
 
-def test_private_pack_validation_and_retry(db, tmp_path):
+@pytest.fixture
+def pack(db, tmp_path):
     seed_first_lab(db)
     db.commit()
     question = {"prompt": "Example", "answer": "x", "explanation": "Trace again"}
@@ -38,6 +39,11 @@ def test_private_pack_validation_and_retry(db, tmp_path):
     for language in ("c", "cpp"):
         for program in ["reference", *(f"{code}-{n}" for code in CODES for n in (1, 2))]:
             (tmp_path / f"{program}.{language}").write_text(program)
+    return path, data
+
+
+def test_private_pack_validation_and_retry(db, tmp_path, pack):
+    path, data = pack
     bad = tmp_path / "right_end_excluded-2.cpp"
     bad.write_text("left")
     with pytest.raises(ValueError, match="verification failed"):
@@ -51,3 +57,37 @@ def test_private_pack_validation_and_retry(db, tmp_path):
     path.write_text(json.dumps({**data, "labels": ["a", "b"]}))
     with pytest.raises(ValueError, match="differs"):
         load_pack(db, tmp_path, SyntheticJudge())
+
+
+@pytest.mark.parametrize("bad", [b" ", b"a\x00b", b"x" * 32769, b"\xff"],
+                         ids=["blank", "nul", "oversized", "invalid-utf8"])
+def test_invalid_last_program_fails_before_dispatch(db, tmp_path, pack, bad):
+    (tmp_path / "left_end_excluded-2.cpp").write_bytes(bad)
+    with pytest.raises(ValueError):
+        load_pack(db, tmp_path, None)
+    assert db.scalar(text("SELECT count(*) FROM practice_skills")) == 0
+
+
+def test_duplicate_labels_rejected_before_dispatch(db, tmp_path, pack):
+    path, data = pack
+    path.write_text(json.dumps({**data, "labels": ["same", " same "]}))
+    with pytest.raises(ValueError, match="Duplicate diagnostic label"):
+        load_pack(db, tmp_path, None)
+
+
+def test_concurrent_identical_install_is_a_noop(db, tmp_path, pack, monkeypatch):
+    from sqlalchemy.orm import Session
+    from app import practice_content
+
+    verify = practice_content.verify_programs
+
+    def install_between_verification_and_write(*args):
+        verify(*args)
+        monkeypatch.setattr(practice_content, "verify_programs", verify)
+        with Session(db.get_bind()) as competitor:
+            load_pack(competitor, tmp_path, SyntheticJudge())
+
+    monkeypatch.setattr(practice_content, "verify_programs", install_between_verification_and_write)
+    load_pack(db, tmp_path, SyntheticJudge())
+    assert db.scalar(text("SELECT count(*) FROM practice_skills")) == 1
+    assert db.scalar(text("SELECT count(*) FROM practice_diagnostic_patterns")) == 2
