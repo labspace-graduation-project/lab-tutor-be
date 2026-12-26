@@ -121,3 +121,52 @@ def test_recommendations_skip_solved_problems(client, lab, make_user, db):
     attempt(db, user_id_of(client, token), lab["easy"], "accepted")
     ids = [r["problem_id"] for r in get(client, "/api/v1/me/recommendations", token).json()]
     assert lab["easy"] not in ids and lab["medium"] == ids[0]
+
+
+@pytest.mark.parametrize("language", ["c", "cpp"])
+@pytest.mark.parametrize("failure", ["compile_error", "runtime_error", "time_limit", "wrong_answer"])
+def test_worker_verdict_to_progress_and_recommendations(client, lab, make_user, db, language, failure):
+    from app.integrations.judge0 import JudgeResult
+    from app.repositories import judging
+    from app.worker import execute, take_work
+
+    client.cookies.set(COOKIE, make_user("demo"))
+    problem = lab["easy"]
+
+    class SyntheticJudge:
+        def run_case(self, language, source, stdin, deadline, want_messages):
+            if source == "correct":
+                return JudgeResult("accepted", b"3" if stdin == "1 2" else b"SECRET-OUT")
+            if failure == "wrong_answer":
+                return JudgeResult("accepted", b"0")
+            if failure == "compile_error" and want_messages:
+                return JudgeResult(failure, compile_output=b"/tmp/build dir/main.cpp:2: error")
+            return JudgeResult(failure)
+
+    def submit(route, source):
+        created = client.post("/api/v1/" + route, json={
+            "problem_id": problem, "language": language, "source_code": source,
+        })
+        assert created.status_code == 202
+        work = take_work()
+        result = execute(SyntheticJudge(), work)
+        judging.finish_attempt(db, work.id, result.status, result.visible_results,
+                               result.hidden_total, result.hidden_passed)
+        db.commit()
+        response = client.get(created.headers["Location"])
+        assert response.status_code == 200 and "SECRET" not in response.text
+        return response.json()
+
+    failed = submit("submissions", "broken")
+    assert failed["status"] == failure
+    if failure == "compile_error":
+        assert failed["compile_output"] == "main.cpp:2: error"
+    assert submit("runs", "correct")["status"] == "accepted"
+    assert client.get("/api/v1/me/progress").json()["solved_problem_ids"] == []
+    before = client.get("/api/v1/me/recommendations").json()
+    assert any(item["problem_id"] == problem for item in before)
+    assert submit("submissions", "correct")["status"] == "accepted"
+    assert client.get("/api/v1/me/progress").json()["solved_problem_ids"] == [problem]
+    after = client.get("/api/v1/me/recommendations").json()
+    assert after[0]["problem_id"] == lab["medium"]
+    assert all(item["problem_id"] != problem and item["reason"] for item in after)

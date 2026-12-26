@@ -228,6 +228,8 @@ Use local-only secrets in `.env`. Store production secrets in the hosting provid
 
 ## Tests and checks
 
+The [defense rehearsal](docs/defense-rehearsal.md) lists the demo steps and a local backup that needs no judge or model.
+
 A small pytest suite covers the publication rule and the code-hint contract. It needs PostgreSQL: it starts a throwaway `postgres:18` container through Docker, or uses `TEST_DATABASE_URL` if set (point it at a disposable database; the suite truncates its tables).
 
 ```sh

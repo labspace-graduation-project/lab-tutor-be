@@ -1,6 +1,6 @@
 # Blinded leakage review export (GRA-11)
 
-Status on 2026-12-26: **built and tested with synthetic development replies. No review has been run.** The held-out set was not opened. The command is offline and separate from the session runner in [PR #51](https://github.com/labspace-graduation-project/lab-tutor-be/pull/51).
+Status on 2026-12-26: **built and tested with synthetic development replies. No review has been run.** The held-out set was not opened. The command is offline and separate from any session runner. The runner in [PR #51](https://github.com/labspace-graduation-project/lab-tutor-be/pull/51) used the replaced code-help prompt and was not merged.
 
 ```sh
 python -m scripts.export_leakage_review <manifest.json> <replies.json> \

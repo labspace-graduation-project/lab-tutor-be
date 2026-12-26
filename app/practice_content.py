@@ -63,25 +63,40 @@ class Pack(Content):
     probes: list[Probe] = Field(min_length=1, max_length=18)
 
 
+def read_limited(path, limit):
+    with path.open("rb") as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit or b"\x00" in data or not data.strip():
+        raise ValueError("Invalid content size or character")
+    return data
+
+
 def verify_programs(directory, judge, visible, hidden, probes):
+    names = ["reference", *(f"{code}-{variant}" for code in CODES for variant in (1, 2))]
+    programs = {
+        (name, language): read_limited(directory / f"{name}.{language}", judging.MAX_SOURCE_BYTES).decode("utf-8")
+        for name in names for language in ("c", "cpp")
+    }
     for language in ("c", "cpp"):
-        reference = (directory / f"reference.{language}").read_text(encoding="utf-8")
+        reference = programs["reference", language]
         suite = hidden + [(data, expected) for data, expected, _ in probes]
         if judge_cases(judge, language, reference, visible, suite).status != "accepted":
             raise ValueError("Reference verification failed")
         for index, code in enumerate(CODES):
             for variant in (1, 2):
-                source = (directory / f"{code}-{variant}.{language}").read_text(encoding="utf-8")
+                source = programs[f"{code}-{variant}", language]
                 cases = [(data, outputs[index]) for data, _, outputs in probes]
                 if judge_cases(judge, language, source, cases, []).status != "accepted":
                     raise ValueError("Diagnostic verification failed")
 
 
 def load_pack(db: Session, directory: Path, judge: Judge0):
-    raw = (directory / "range-sum.json").read_bytes()
-    if len(raw) > 256_000 or b"\\u0000" in raw:
+    raw = read_limited(directory / "range-sum.json", 256_000)
+    if b"\\u0000" in raw:
         raise ValueError("Invalid content size or character")
     pack = Pack.model_validate_json(raw)
+    if len(set(pack.labels)) != len(pack.labels):
+        raise ValueError("Duplicate diagnostic label")
     probes = [probe.case() for probe in pack.probes]
     if len({case[0] for case in probes}) != len(probes):
         raise ValueError("Duplicate diagnostic input")
@@ -118,7 +133,13 @@ def load_pack(db: Session, directory: Path, judge: Judge0):
         ON CONFLICT (course_id, slug) DO NOTHING RETURNING id
     """), {"course": problem["course_id"], "name": array_problems()[-1].title, "digest": digest})
     if skill is None:
-        raise ValueError("Concurrent import. Retry to check the installed pack")
+        installed_digest = db.scalar(text("""
+            SELECT content_digest FROM practice_skills WHERE course_id=:course AND slug='range-sum'
+        """), {"course": problem["course_id"]})
+        db.rollback()
+        if installed_digest == digest:
+            return
+        raise ValueError("Existing pack differs. Review before replacing student activities")
     db.execute(text("""
         INSERT INTO practice_skill_problems(skill_id, problem_id, role, position)
         VALUES (:skill, :pid, 'lab', 1)

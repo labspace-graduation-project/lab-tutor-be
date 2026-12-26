@@ -71,7 +71,7 @@ The branch recording these reviews only changes this plan. Its configured `pytho
   - An independent review found no double charge or cross-student access. Fixed: comments or dead code reaching the model through raw strings, digit separators, joined lines or preprocessor lines; hints about loops for names such as `formula`; loops without braces; paid steps expiring after 30 minutes; a provider 413 reported as retryable.
   - A second review (ChatGPT) led to three fixes: a display name split over several strings, `%:` directives, and `std::` removed inside strings. Not changed:
     - The catalog shows only revision 1 of a problem. If later revisions are enabled, look up paid hints by owner and problem, not by session.
-    - Gemini discussion on `develop` still sends editor code and attempt feedback, against `docs/v2-api.md`. Fix before enabling `TUTOR_CHAT`.
+    - Gemini discussion sent editor code and attempt feedback, against `docs/v2-api.md`. With practice enabled it now sends only the public problem, language and current question. A student can still paste code into the question.
     - The provider reader accepts duplicate JSON keys, but the line is still range-checked. `code-1` history never reached `develop`.
   - Measure before release: a cold model start can exceed the 30 s limit, so the first request may fail.
   - Open: The private study runner does not match this flow yet. Accuracy without line execution counts and on longer programs is not measured. See `lab-ai/docs/backend-integration-plan.md`.
@@ -165,6 +165,8 @@ In Progress. Added the [offline planner](docs/urmf-rehearsal.md) and split-overl
 Full backend regression on disposable PostgreSQL 18: **145 passed, 9 opt-in live Judge0 tests skipped**. No backend linter configured. Review the five-task batch in [backend PR #44](https://github.com/labspace-graduation-project/lab-tutor-be/pull/44) after the February agreement review in [PR #43](https://github.com/labspace-graduation-project/lab-tutor-be/pull/43).
 
 ### Range Sum implementation
+
+2026-12-26 · In Progress · Branch `fix/content-import-checks`. Kept the useful parts of PRs #51 and #52: bounded program reads before the judge is called, duplicate label checks, safe concurrent installs, a late-result guard on the actual clock, discussion isolation, C and C++ progress tests and the defense guide. Their old code-help adapter, model service and session runner were replaced on `develop` and are not included. A session runner for the current hint contract remains open under GRA-11. Linear was not connected, so the issues are not updated.
 
 In Progress · feature/study-admission · Verified [GRA-41](https://linear.app/graduate-project-ai-tutor/issue/GRA-41) empty hint history, owner isolation, ordering and quota preservation. Reviewed [GRA-37](https://linear.app/graduate-project-ai-tutor/issue/GRA-37) C and C++ responses for owner-only labels, flag-off suppression, hidden data exclusion and zero Run detections. Dedicated study feedback and help restrictions still need integration with private tasks.
 

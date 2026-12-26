@@ -242,8 +242,14 @@ def ask(problem_id: CatalogId, user: CurrentUser, db: Database, settings: AuthSe
             return {"reply": saved["tutor"], "quota_remaining": remaining(db, uid, pid)}
         tutor.next_quota_slot(db, uid, pid)
         chat.begin_call(db, uid, sid, key, question.message)
-        turns = chat.recent_pairs(db, sid) + [("student", question.message)]
-        system = context(db, uid, problem, question, user.display_name)
+        if settings.practice_loop:
+            # Discussion is for concepts, so editor code, results and earlier turns stay here.
+            turns = [("student", question.message)]
+            public_task = {field: problem[field] for field in ("statement", "constraints")}
+            system = INSTRUCTIONS + "\n" + json.dumps({**public_task, "language": question.language}, ensure_ascii=False)
+        else:
+            turns = chat.recent_pairs(db, sid) + [("student", question.message)]
+            system = context(db, uid, problem, question, user.display_name)
         turns = [(role, redact(value, user.display_name, free_text=True)) for role, value in turns]
         db.commit()
         reply = gemini.generate_reply(system, turns, api_key=settings.gemini_api_key.get_secret_value(),

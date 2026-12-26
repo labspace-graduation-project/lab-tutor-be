@@ -18,6 +18,7 @@ MAX_CASES = 20
 # A study route must check consent itself.
 REGULAR_PRACTICE = text("NOT EXISTS (SELECT 1 FROM practice_study_attempts WHERE attempt_id = judging_attempts.id)")
 MAX_CASE_BYTES = 64 * 1024
+MAX_SOURCE_BYTES = 32 * 1024
 
 
 class QueueLimitExceeded(Exception):
@@ -197,7 +198,7 @@ def finish_attempt(
 ) -> None:
     owner = db.scalar(
         update(Attempt)
-        .where(Attempt.id == attempt_id, Attempt.status == "running", Attempt.deadline_at > func.now())
+        .where(Attempt.id == attempt_id, Attempt.status == "running", Attempt.deadline_at > func.clock_timestamp())
         .values(
             status=status,
             visible_results=visible_results,
