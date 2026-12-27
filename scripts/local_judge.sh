@@ -3,7 +3,7 @@
 #   wsl -d judge0 -- bash -s < scripts/local_judge.sh
 # Keep that window open: Windows turns an unused WSL system off. Ctrl+C or closing the window stops the judge.
 # Only this computer can reach it, on 127.0.0.1:2358 with the key in /opt/lab-judge/judge0.conf.
-# Submissions live in memory and containers are removed, so stopping it deletes all student code and tests.
+# Stopping it removes the containers and with them all student code and tests. Logs are off, because Judge0 logs the code.
 set -euo pipefail
 dir=/opt/lab-judge
 names="lab-judge-server lab-judge-workers lab-judge-redis lab-judge-db"
@@ -44,12 +44,12 @@ docker run --rm --entrypoint cat "$judge" /api/db/languages/active.rb |
 grep -q 'g++ -std=gnu++17 %s' "$dir/active.rb"
 
 docker network inspect lab-judge >/dev/null 2>&1 || docker network create --internal lab-judge >/dev/null
-run() { docker run -d --rm --network lab-judge --env-file "$dir/judge0.conf" "$@" >/dev/null; }
+run() { docker run -d --rm --log-driver none --network lab-judge --env-file "$dir/judge0.conf" "$@" >/dev/null; }
 run --name lab-judge-db --memory 256m --tmpfs /var/lib/postgresql/data "$postgres"
 run --name lab-judge-redis --memory 128m --tmpfs /data "$redis" sh -c 'exec redis-server --save "" --appendonly no --requirepass "$REDIS_PASSWORD"'
 files=(-v "$dir/judge0.conf:/judge0.conf:ro" -v "$dir/active.rb:/api/db/languages/active.rb:ro")
 run --name lab-judge-workers --privileged --memory 1g --pids-limit 256 "${files[@]}" "$judge" ./scripts/workers
-docker create --rm --name lab-judge-server --privileged --memory 1g --env-file "$dir/judge0.conf" "${files[@]}" \
+docker create --rm --log-driver none --name lab-judge-server --privileged --memory 1g --env-file "$dir/judge0.conf" "${files[@]}" \
   -p 127.0.0.1:2358:2358 "$judge" >/dev/null
 docker network connect lab-judge lab-judge-server
 docker start lab-judge-server >/dev/null
