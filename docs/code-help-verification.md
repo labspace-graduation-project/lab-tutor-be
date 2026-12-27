@@ -49,6 +49,14 @@ Set `JUDGE0_BASE_URL=http://127.0.0.1:2358`, `JUDGE0_C_LANGUAGE_ID=50`, `JUDGE0_
 
 Checked on 2026-12-27 with `tests/test_live_judge0.py`: correct, wrong, crashing, endless and invalid programs, C17 and C++17, and that programs cannot use too much memory, start many processes, open a connection, read the judge's passwords or print without end. Judge0's containers run privileged, so keep nothing else in that Linux system.
 
+### One start file
+
+`scripts/study_laptop.py` starts the model, the judge, a separate PostgreSQL 18 database, the API and the website in that order, then prints the address and the sign-in of a new made-up participant with two made-up tasks. It is for practice only: it always uses the demo notices, and a real study needs approved texts, tasks and accounts first. Everything listens on 127.0.0.1. It waits until 5 GB of memory is free, keeps the computer awake, and refuses to start twice.
+
+It needs the backend's own Python packages, a website folder built with `NEXT_PUBLIC_API_BASE_URL=/` and `NEXT_PUBLIC_EMAIL_AUTH=off`, and the folders listed by `--help`. On the team laptop, `study-laptop\Start practice study.cmd` next to the repositories passes them. That folder has its own checkouts of both repositories, so update and rebuild it after a merge. The database and logs are in its `data` folder. The database password there protects against other Windows accounts only if they cannot read that folder.
+
+Checked on 2026-12-27: ready after 50 to 98 seconds, a round with a hint, a restart with the data kept, a refused second start, Ctrl+C, and that killing the start program ends every part.
+
 ### Full rehearsal
 
 On 2026-12-27 a synthetic participant completed one round in a real browser against the production website build, the API, PostgreSQL, this judge and the real model. A synthetic task was imported through the judge, the buggy starter failed, the first hint arrived after 15.7 seconds and named the faulty line, all three steps showed, and withdrawal removed the attempt. With everything running at least 4.6 GB of 15.8 GB memory stayed free, but loading the model left only 1.1 to 2.1 GB for a moment. Start the model first and close other programs. For a local site build the website with `NEXT_PUBLIC_API_BASE_URL=/` and start it with `FASTAPI_ORIGIN` set to the API.
