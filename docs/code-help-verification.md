@@ -51,11 +51,23 @@ Checked on 2026-12-27 with `tests/test_live_judge0.py`: correct, wrong, crashing
 
 ### One start file
 
-`scripts/study_laptop.py` starts the model, the judge, a separate PostgreSQL 18 database, the API and the website in that order, then prints the address and the sign-in of a new made-up participant with two made-up tasks. It is for practice only: it always uses the demo notices, and a real study needs approved texts, tasks and accounts first. Everything listens on 127.0.0.1. It waits until 5 GB of memory is free, keeps the computer awake, and refuses to start twice.
+`scripts/study_laptop.py` starts the model, the judge, a separate PostgreSQL 18 database, the API and the website in that order, then prints the address and the sign-in of a new made-up participant with two made-up tasks. It is for practice only: it always uses the demo notices, and a real study needs approved texts, tasks and accounts first. Everything listens on 127.0.0.1. The window saves a [backup](#backup-and-restore) by itself. It waits until 5 GB of memory is free, keeps the computer awake, and refuses to start twice.
 
 It needs the backend's own Python packages, a website folder built with `NEXT_PUBLIC_API_BASE_URL=/` and `NEXT_PUBLIC_EMAIL_AUTH=off`, and the folders listed by `--help`. On the team laptop, `study-laptop\Start practice study.cmd` next to the repositories passes them. That folder has its own checkouts of both repositories, so update and rebuild it after a merge. The database and logs are in its `data` folder, with every practice sign-in in `practice-sign-in.txt`: the follow-up round needs the same participant and opens three days after the first round closed. The database password there protects against other Windows accounts only if they cannot read that folder.
 
 Checked on 2026-12-27: ready after 50 to 98 seconds, a round with a hint, a restart with the data kept, a refused second start, Ctrl+C, and that killing the start program ends every part.
+
+### Backup and restore
+
+`--backup` names an existing folder, best on a USB drive that is used for nothing else. The window writes `study-backup.dump` there when it starts, every 10 minutes, and when Ctrl+C stops it. No round starts if that first backup fails. A later failure prints `BACKUP FAILED` and keeps the older file. Closing the window with X skips the last backup, so stop with Ctrl+C.
+
+- There is one file, and each backup replaces it only after the new file is complete and readable. Deleted data therefore leaves the backup with the next successful one. There are no older versions, so a mistaken deletion is copied too.
+- The file is **not encrypted** and holds accounts, consents, results and hints, and code waiting to be checked. Sign-in sessions and email codes are left out. Keep the drive locked away, and never use a synced folder: it would send participant data to another company and keep old versions.
+- A backup on the same drive as the data does not help when that drive breaks. The window warns about this. Use it for practice only.
+
+To restore, move a broken `data\database` folder away and start normally. The window finds the backup, asks for the word `RESTORE`, and builds the database again. Everyone signs in again. A withdrawal or removal after the time of the backup is lost, so repeat those before the next round. On a new computer the repositories, the model and the judge must be set up first.
+
+Checked on 2026-12-27 and 2026-12-28 with practice data: all 57 tables came back identical except the sign-in sessions left out on purpose, an old practice user signed in and saw the old round, a row written just before Ctrl+C was in the last backup, data deleted on withdrawal was gone from the next backup, and a missing folder, a half-written backup and an unconfirmed restore were refused. Not checked: a real USB drive, pulling it out during a round, and a different computer.
 
 ### Full rehearsal
 
