@@ -21,6 +21,12 @@ Use synthetic C++ fixtures and a fake judge to exercise assignment and ownership
 
 The approved task pair, session duration, outage rescheduling and analysis rules, and retention and withdrawal details are pending delivery. Real-participant verification also needs team provider approval and the recorded code-help go. Confirm the response schemas with the frontend before it implements the study workspace.
 
+## Notice texts
+
+`GET /me/consents` returns `notices`, the full text of each current notice, so the page can show it above its button. The texts are `app/notices/<type>-<version>.md`. The service does not start with `STUDY_REHEARSAL` set unless all three exist and are not empty.
+
+Never edit a text after someone has accepted it. Add a file with a new version instead, because consent records store only the version. Use level 3 headings, paragraphs and lists. The page does not render tables or links. The `demo` texts are for tests only. The real texts need advisor approval.
+
 ## Study routes
 
 All routes need `PRACTICE_LOOP`, `STUDY_REHEARSAL`, current consent and an assigned participant. Otherwise they return 404 or 403. The server picks the task from the session, so no request or response carries a task or problem ID.
@@ -59,7 +65,7 @@ Send `{"level": 1, "source_code"}` for a submission that failed a visible exampl
 
 - The model service receives the statement, the failed visible input and the cleaned code lines, as in regular code help. It never receives hidden tests or labels.
 - Consent, notice version and the open session are checked before the call and again after it. A reply that arrives too late is discarded.
-- When consent ends, the step text is erased and only the number of steps shown is kept.
+- Withdrawal deletes the hints. After a notice change, the step text is erased and only the number of steps shown is kept.
 - 409 means a skipped level or a closed session. 422 means the code cannot get help. 429 is the shared model call limit. 503 can be retried.
 
 ## Pilot totals
@@ -74,17 +80,19 @@ Migration 0018 adds `practice_study_attempts`, which ties a judging attempt to a
 
 | When consent ends | What happens |
 | --- | --- |
-| Attempt is queued | Withdrawal cancels it in the same transaction and clears its source. The judge never receives it |
+| Attempt is queued | Withdrawal deletes it in the same transaction. The judge never receives it |
 | Notice version changed while queued | The worker rechecks consent when it takes the attempt and cancels it |
 | Attempt is claimed or already running | The worker rechecks before every test case, including the first. No further case is sent, and no verdict, output or diagnosis is saved |
-| Withdrawal and saving happen together | The judging row lock decides. If withdrawal commits first, the result is discarded. If the result commits first, it stays stored, is marked invalid and cannot be read |
+| Withdrawal and saving happen together | The judging row lock decides. If withdrawal commits first, the result is discarded. If the result commits first, withdrawal deletes it |
 
-A cancelled attempt is marked permanently. Accepting a new notice version covers new attempts only, even if it is accepted before the worker notices the change. Withdrawing the optional `ai_training` consent does not stop the study. Regular practice attempts are unaffected.
+**What withdrawal deletes:** every study attempt with its result, program output, compiler messages, detected mistakes and hints, and the start, end and outcome of both sessions. This cannot be undone. The account, consent history, task assignment, adult check and model call times stay, so the person cannot rejoin with that account and is still counted in `withdrew`. Regular practice, backups and copies held by providers are not touched. The owner chose this on 2026-12-27. Advisor approval is pending.
+
+An attempt cancelled by a notice change is marked permanently. Accepting a new notice version covers new attempts only, even if it is accepted before the worker notices the change. Withdrawing the optional `ai_training` consent does not stop the study. Regular practice attempts are unaffected.
 
 The study is off unless `PRACTICE_LOOP` and `STUDY_REHEARSAL` are both set. While it is off, the worker refuses every study attempt. Public polling, history, Progress and recommendations leave study attempts out. So do regular hints, chat and code help, so no reply can be built from study results.
 
 **Rollback:** downgrading 0018 is refused while any linked attempt exists, because study attempts would then look like regular practice. Rolling back only the application has the same risk, since older code does not know the table. Stop public access or remove the study attempts first. Downgrading 0019 is refused for the same reason, and 0020 while any study hints exist.
 
-**Still open:** a case already sent, or sent in the instant between the consent check and the request, cannot be recalled from the judge. Whether results saved before withdrawal are kept or deleted needs advisor approval.
+**Still open:** a case already sent, or sent in the instant between the consent check and the request, cannot be recalled from the judge.
 
 Study Run and Submit reject the public Judge0 CE host before enqueue. A worker pointed at that host also refuses private cases and returns the submission slot. Operators must verify the configured private provider and retention terms before use.

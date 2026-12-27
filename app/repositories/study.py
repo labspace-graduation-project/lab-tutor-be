@@ -158,8 +158,8 @@ def reveal_hint(db, attempt_id, level):
     """), {"aid": attempt_id, "level": level})
 
 
-def invalidate(db, uid, attempt_id=None):
-    """Stop this participant's study attempts for good. A later consent cannot revive them."""
+def invalidate(db, uid, attempt_id):
+    """Stop a study attempt for good after a notice change. A later consent cannot revive it."""
     params = {"uid": uid, "aid": attempt_id}
     # Take the judging row first, as the worker does. This waits for a worker holding it,
     # then applies to whatever that worker committed.
@@ -168,17 +168,31 @@ def invalidate(db, uid, attempt_id=None):
         SET source_code = NULL, tutor_source_digest = NULL,
             status = CASE WHEN a.status IN ('queued', 'running') THEN 'judging_error' ELSE a.status END
         FROM practice_study_attempts AS s
-        WHERE s.attempt_id = a.id AND s.user_id = :uid AND a.id = coalesce(:aid, a.id)
+        WHERE s.attempt_id = a.id AND s.user_id = :uid AND a.id = :aid
     """), params)
     db.execute(text("""
         UPDATE practice_study_attempts SET invalidated_at = clock_timestamp(), request_digest = ''
-        WHERE user_id = :uid AND attempt_id = coalesce(:aid, attempt_id) AND invalidated_at IS NULL
+        WHERE user_id = :uid AND attempt_id = :aid AND invalidated_at IS NULL
     """), params)
     # Steps may name parts of the participant's code. The count of steps shown stays.
     db.execute(text("""
         UPDATE practice_study_hints AS h SET steps = '[]' FROM practice_study_attempts AS s
-        WHERE s.attempt_id = h.attempt_id AND s.user_id = :uid AND s.attempt_id = coalesce(:aid, s.attempt_id)
+        WHERE s.attempt_id = h.attempt_id AND s.user_id = :uid AND s.attempt_id = :aid
     """), params)
+
+
+def erase(db, uid):
+    """Delete a withdrawn participant's results. The assignment and consent history stay, so they cannot rejoin."""
+    # Judging rows go first, as in the worker. This waits for a worker saving a result, then deletes that too.
+    # Study links, hints and detected mistakes follow by cascade.
+    db.execute(text("""
+        DELETE FROM judging_attempts AS a USING practice_study_attempts AS s
+        WHERE s.attempt_id = a.id AND s.user_id = :uid
+    """), {"uid": uid})
+    db.execute(text("""
+        UPDATE practice_study_sessions
+        SET started_at = NULL, deadline_at = NULL, closed_at = NULL, close_reason = NULL WHERE user_id = :uid
+    """), {"uid": uid})
 
 
 def may_judge(db, attempt_id, versions, *, public_judge=False):
@@ -188,7 +202,7 @@ def may_judge(db, attempt_id, versions, *, public_judge=False):
         FROM judging_attempts a LEFT JOIN practice_study_attempts s ON s.attempt_id = a.id
         WHERE a.id = :aid
     """), {"aid": attempt_id}).one_or_none()
-    if row is None:  # Participant removal also deletes the study link.
+    if row is None:  # Withdrawal and participant removal delete the attempt.
         return False
     if row.user_id is None:
         return True

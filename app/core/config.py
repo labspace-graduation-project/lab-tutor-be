@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -8,17 +9,37 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
 
 
+NOTICES = Path(__file__).parents[1] / "notices"
+VERSION = Field(max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")  # part of a file name
+
+
 class StudyRehearsal(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    terms: str = Field(min_length=1, max_length=64)
-    privacy: str = Field(min_length=1, max_length=64)
-    research: str = Field(min_length=1, max_length=64)
+    terms: str = VERSION
+    privacy: str = VERSION
+    research: str = VERSION
     minutes: PositiveInt = Field(le=1440)
 
     @property
     def versions(self):
         return self.model_dump(exclude={"minutes"})
+
+    @property
+    def notices(self):
+        """The full text people agree to, by consent type."""
+        return {kind: (NOTICES / f"{kind}-{version}.md").read_text("utf-8") for kind, version in self.versions.items()}
+
+    @model_validator(mode="after")
+    def require_notice_texts(self) -> "StudyRehearsal":
+        # Nobody may be asked to accept a text the page cannot show.
+        try:
+            complete = all(notice.strip() for notice in self.notices.values())
+        except (OSError, UnicodeError):
+            complete = False
+        if not complete:
+            raise ValueError("Every STUDY_REHEARSAL notice version needs its text in app/notices.")
+        return self
 
 
 class Settings(BaseSettings):

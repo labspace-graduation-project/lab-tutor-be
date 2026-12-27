@@ -102,12 +102,12 @@ def test_two_requests_at_once_share_one_answer(client, failed, monkeypatch):
     assert [r.status_code for r in replies] == [200, 200] and replies[0].json() == replies[1].json()
 
 
-def test_withdrawal_erases_steps_but_keeps_the_count(client, failed, db, monkeypatch):
+def test_withdrawal_deletes_the_hints(client, failed, db, monkeypatch):
     provider(monkeypatch, 3)
     ask(client, failed)
     withdraw_research(client)
     assert ask(client, failed, 2).status_code == client.get(ATTEMPT + failed).status_code == 403
-    assert db.execute(text("SELECT steps, revealed FROM practice_study_hints")).one() == ([], 1)
+    assert db.scalar(text("SELECT count(*) FROM practice_study_hints")) == 0
 
 
 def test_steps_are_hidden_once_the_session_closes(client, failed, monkeypatch):

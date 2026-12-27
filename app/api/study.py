@@ -63,10 +63,11 @@ def read_consent(model, limit=1024):
 
 def summary(db, uid, settings):
     records = study.history(db, uid)
-    versions = settings.study_rehearsal.versions if settings.study_rehearsal else {}
+    config = settings.study_rehearsal
+    versions = config.versions if config else {}
     allowed = (settings.practice_loop and study.eligible(records, versions)
                and study.session(db, uid, "initial") is not None)
-    return {"versions": versions, "providers": [], "pilot_allowed": allowed,
+    return {"versions": versions, "notices": config.notices if config else {}, "providers": [], "pilot_allowed": allowed,
             "history": [dict(record) for record in records]}
 
 
@@ -139,7 +140,7 @@ def withdraw(grant_id: Annotated[int, Path(gt=0, le=2**63 - 1)], db: Database, u
         VALUES (:uid, :key, 'withdraw', :id) ON CONFLICT DO NOTHING
     """), params)
     if kind != "ai_training":  # not required for the study
-        study.invalidate(db, uid)
+        study.erase(db, uid)
     result = summary(db, uid, settings)
     db.commit()
     return result

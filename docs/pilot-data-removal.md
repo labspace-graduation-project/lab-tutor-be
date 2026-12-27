@@ -58,7 +58,7 @@ Tests also cover a reset request in progress before and after it takes its link,
 | # | Decision | Why it matters | Who |
 | --- | --- | --- | --- |
 | 1 | Delete or retain consent records, and for how long | They are proof of consent but keep a pseudonymous record | Advisor |
-| 2 | Retention period for study records, and what happens to data already collected when someone withdraws | No automatic deletion exists today | Advisor |
+| 2 | Retention period for study records, and what happens to data already collected when someone withdraws | Withdrawal deletes study results at once (owner decision on 2026-12-27, advisor approval pending). Nothing else is deleted automatically | Advisor |
 | 3 | How to stop a removed participant from rejoining | Withdrawal is stored on the account. After removal, the same person can sign in as a new account. A separate list would itself be personal data | Advisor and team |
 | 4 | Backup and restore-history lifetime | Removal does not reach backups. A restore brings the person back unless removals are replayed, so a replay list is needed | Team, once hosting is chosen |
 | 5 | **Judge copies** | Judge0 receives source code and inputs. The backend never asks Judge0 to delete a submission and does not keep its token, so one person's code cannot be found there later. Either the provider guarantees a short automatic deletion, or the worker must delete each submission after reading it | Team and provider |
