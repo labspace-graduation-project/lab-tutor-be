@@ -2,9 +2,11 @@ import hashlib
 import importlib
 import json
 import sys
+from threading import Thread
 from unittest.mock import MagicMock
 
 import pytest
+import requests
 from fastapi.testclient import TestClient
 
 
@@ -55,6 +57,37 @@ def test_line_choice_covers_two_digits(service):
     assert service.best_line(lines, digits, stop, after(_={2: -0.1}, _1={}, _2={0: -0.1, stop: -3.0})) == 20
     # Line 21 does not exist, however likely the model finds it.
     assert service.best_line(lines, digits, stop, after(_={2: -0.1}, _1={}, _2={1: 0.0, stop: -3.0})) == 2
+
+
+def test_local_server_follows_the_same_contract(service):
+    sys.modules.pop("model_service.local_tutor", None)
+    local = importlib.import_module("model_service.local_tutor")
+    generate = MagicMock(return_value=4)
+    with pytest.raises(RuntimeError):
+        local.create_server(0, generate, "digest", " ")
+    server = local.create_server(0, generate, "digest", "student")
+    assert server.server_address[0] == "127.0.0.1"
+    Thread(target=server.serve_forever, daemon=True).start()
+
+    def send(token="student", **body):
+        return requests.post(f"http://127.0.0.1:{server.server_port}/", timeout=5,
+                             headers={"Authorization": "Bearer " + token}, **body)
+
+    try:
+        assert send("other", json=GOOD).status_code == 401
+        assert send(json={"prompt": "test"}).status_code == 422
+        assert send(data=iter([b"{}"])).status_code == 411
+        generate.assert_not_called()
+        assert send(json=GOOD).json() == {"line": 4, "selection": "digest"}
+        generate.assert_called_once_with(GOOD, False)
+        generate.side_effect = RuntimeError("private-canary")
+        response = send(json=GOOD)
+        assert response.status_code == 503 and "private-canary" not in response.text
+        generate.side_effect = service.TooLong
+        assert send(json=GOOD).status_code == 413
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_selection_and_adapter_integrity(service, tmp_path):
