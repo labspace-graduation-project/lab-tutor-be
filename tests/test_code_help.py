@@ -166,7 +166,7 @@ def test_line_without_code_is_a_safe_503(ask, monkeypatch):
     dict(status="compile_error", example="compile_error"), dict(status="accepted", example="accepted"),
     dict(status="wrong_answer", example="accepted"), dict(language="c"),
     dict(source="int f(){return 1;}\nint main(){\ncout<<f();\n}"),
-    dict(source="int main(){\n" + "cout<<1;\n" * 10 + "}"),
+    dict(source="int main(){\n" + "cout<<1;\n" * 21 + "}"),
 ])
 def test_no_model_call_without_a_usable_failed_example(ask, monkeypatch, case):
     sent = provider(monkeypatch)

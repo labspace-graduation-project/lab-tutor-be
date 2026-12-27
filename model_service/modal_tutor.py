@@ -11,7 +11,7 @@ import modal
 ASK = ("Find the one faulty line in this numbered C++ main body. Trace the visible input against the task. Wrong answer. "
        "First trace the program on the input in at most 120 words: what each line does, the values it produces, "
        "and where they first differ from what the task needs. Then end with exactly: Faulty line: N\n")
-MAX_LINES = 9  # each choice is one digit token, as in training
+MAX_LINES = 20  # the longest programs measured, with Qwen only
 
 app = modal.App("lab-tutor-code")
 image = modal.Image.debian_slim(python_version="3.12").pip_install(
@@ -52,6 +52,25 @@ def question(data):
 def before_answer(trace):
     """The model's own reasoning up to its conclusion, ready for the forced line choice."""
     return re.split(r"\**Faulty line\**\s*:", trace, maxsplit=1, flags=re.I)[0].rstrip() + "\nFaulty line: "
+
+
+def best_line(lines, digits, stop, after):
+    """The likeliest line number. `digits` holds the tokens 0 to 9 and `stop` ends the turn.
+
+    `after(text)` returns next-token log probabilities once `text` follows the answer prefix. With at most
+    nine lines one digit decides. Beyond that, 1 is compared with 10 to 19 by what follows the first digit.
+    """
+    first, second, scores = after(""), {}, {}
+    for n in choices(lines):
+        head = n if n < 10 else n // 10
+        if head * 10 <= len(lines) and head not in second:
+            second[head] = after(str(head))
+        scores[n] = float(first[digits[head]])
+        if n > 9:
+            scores[n] += float(second[head][digits[n % 10]])
+        elif head in second:
+            scores[n] += float(second[head][stop])
+    return max(scores, key=scores.get)
 
 
 def verified_selection(root, expected):
@@ -134,9 +153,9 @@ def serve():
                                llm_int8_skip_modules=["vision_tower", "multi_modal_projector", "lm_head"])
     model = PeftModel.from_pretrained(loader.from_pretrained(target["base"], **kwargs, dtype=dtype,
                                       device_map={"": 0}, quantization_config=quant), root/"adapter").eval()
-    digits = [tokenizer.encode(str(n), add_special_tokens=False) for n in range(1, MAX_LINES + 1)]
+    digits = [tokenizer.encode(str(n), add_special_tokens=False) for n in range(10)]
     if any(len(token) != 1 for token in digits):
-        raise RuntimeError("Line numbers must be single tokens")
+        raise RuntimeError("Digits must be single tokens")
     digits = [token[0] for token in digits]
 
     def generate(data, base):
@@ -157,9 +176,10 @@ def serve():
                 reply = tokenizer.decode(output[0, ids.shape[1]:], skip_special_tokens=True).strip()
                 if lines:
                     # The trace can contain the answer, so only the line number leaves this service.
-                    scores = generator(input_ids=encode(text + before_answer(reply)), use_cache=False).logits[0, -1].float()
-                    line = max(choices(lines), key=lambda n: float(scores[digits[n - 1]]))
-                    return line
+                    prefix = text + before_answer(reply)
+                    after = lambda more: generator(input_ids=encode(prefix + more), use_cache=False,
+                                                   logits_to_keep=1).logits[0, -1].float().log_softmax(-1)
+                    return best_line(lines, digits, tokenizer.eos_token_id, after)
         return reply
 
     return create_api(generate, selection, os.environ["TUTOR_TOKEN"], os.environ["BASE_TOKEN"])

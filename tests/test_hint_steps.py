@@ -36,7 +36,7 @@ def test_prepare_keeps_editor_line_numbers():
     "#define N 5\nint main(){\ncout<<N;\n}",
     "int total;\nint main(){\ncout<<total;\n}",
     "int main(){\ncout<<1;\n}\nint f(){return 1;}",
-    "int main(){\n" + "cout<<1;\n" * 10 + "}",
+    "int main(){\n" + "cout<<1;\n" * 21 + "}",
     "int main(){\nint a=1;\n// note \\\na = 7;\ncout<<a;\n}",
     'int main(){\nint a=1;\ncout<<R"(")"<<a; // it"s private\n}',
     "int main(){\nint a=1'000; // it's private\ncout<<a;\n}",
