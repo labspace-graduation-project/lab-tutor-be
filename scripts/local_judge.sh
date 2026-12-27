@@ -58,8 +58,9 @@ token=$(sed -n 's/^AUTHN_TOKEN=//p' "$dir/judge0.conf")
 for _ in $(seq 60); do
   curl -fs -o /dev/null -H "X-Auth-Token: $token" http://127.0.0.1:2358/languages/54 && {
     echo "Ready on http://127.0.0.1:2358"
-    docker wait lab-judge-server lab-judge-workers lab-judge-redis lab-judge-db >/dev/null &
-    wait $!
+    for name in $names; do docker wait "$name" >/dev/null & done
+    wait -n  # one stopped part means the judge is broken
+    echo "A part of the judge stopped" >&2
     exit 1
   }
   sleep 1

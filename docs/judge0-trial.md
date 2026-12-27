@@ -1,5 +1,7 @@
 # Managed Judge0 CE trial sizing
 
+**2026-12-28: the study does not need a paid provider.** The owner chose to run it on the team laptop with [our own Judge0](code-help-verification.md#private-judge-on-the-same-computer). The [checklist](#own-judge-on-the-study-laptop) below records what was verified there. The rest of this page is kept for hosting the site for more people.
+
 February planning uses 5?15 adult pilot participants and a separate synthetic workload of 1,800 A/B/C sessions and up to 9,000 scored submissions. Prior estimates with 10?20 students describe the earlier plan. Rehearse current workload and provider limits on development cases before using held-out data. See [the protocol](evaluation-plan.md).
 
 Research snapshot 2026-12-14 · GRA-5 and GRA-48 · **No supplier selected or approved.** These are public offers, not measured service guarantees. Recheck checkout prices, taxes and terms before approval.
@@ -29,6 +31,24 @@ At 20 adults over seven days these scenarios average 315 and 2,500 executions/da
 2. Run synthetic C17 and C++17 live checks against each viable plan. Compare end-to-end median and p95 wait and completion time at 1, 10 and 20 simultaneous students, queue capacity, throttling, failures, timeout handling and recovery. Record region, worker count and daily peak. No benchmark has been run for this comparison.
 3. Obtain written evidence for sandbox resource limits, network and filesystem isolation, patch ownership, availability, incident support, subprocessors, source and private-input retention, logs, backups and deletion. Record use or reject in GRA-48.
 4. Present measured capacity, privacy findings and total trial cost to the owner. Approval precedes selection, procurement and student traffic. No public fallback.
+
+## Own judge on the study laptop
+
+Judge0 CE 1.13.1 from `scripts/local_judge.sh`, checked on 2026-12-27 and 2026-12-28 with synthetic programs. It covers one participant at a time on this laptop. It says nothing about a class or a public site.
+
+| Requirement | Result |
+| --- | --- |
+| Compilers and language IDs | C is ID 50, GCC 9.2 with C17. C++ is ID 54, GCC 9.2 with C++17 |
+| Correct, wrong, crashing, endless and invalid programs | Pass, `tests/test_live_judge0.py`, 14 of 14 |
+| Limits and isolation | Memory, processes, network, the judge's own passwords and endless output are contained |
+| Speed | 1.6 s for each case, 20 cases in 31 s |
+| Endless loop | 6.1 s for each case, because the 5-second wall limit ends it. A study task may have 12 cases, about 74 s of the 90 allowed. **20 cases run out of time and show a judge error instead of a time limit**, so give regular labs at most 12 cases if they ever use this judge |
+| Provider failure | Killing the judge during a case returned a judge failure after 3.6 s, not a wrong verdict |
+| A part of the judge dies | Found and fixed: the script kept waiting unless every part died. Now it ends, removes all containers, and the start window reports it |
+| Retention | Stopping it removes every submission. No program was found on disk after a normal stop, a hard kill or a crash |
+| Price and quota | Free, no quota, nothing leaves the laptop |
+
+Not verified: a worker restart while the judge is busy, more than one participant, and security updates. Judge0 1.13.1 runs privileged containers, so nothing else may live in that Linux system. Team approval for real participants remains open.
 
 ## February sizing and synthetic rehearsal
 
