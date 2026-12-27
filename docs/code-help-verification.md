@@ -29,7 +29,7 @@ The last result raised the limit from nine to 20 lines. Forty programs give a ro
 The study can run entirely on the laptop, with one participant at a time in front of it. Nothing is reachable from another computer. Install the packages listed for the image in `model_service/modal_tutor.py` (FastAPI and Modal are not needed), then:
 
 1. Put `selection.json` and `adapter/` in one folder outside the repositories.
-2. Set `TUTOR_TOKEN` to a new random value and `SELECTION_SHA256` to the digest of `selection.json`. Run `python -m model_service.local_tutor <folder>` and wait for `Ready`, about 30 seconds.
+2. Set `TUTOR_TOKEN` to a new random value and `SELECTION_SHA256` to the digest of `selection.json`. If the base model is already on this computer, also set `HF_HUB_CACHE` to its `hub` folder and `HF_HUB_OFFLINE=1`, so nothing is downloaded. Run `python -m model_service.local_tutor <folder>` and wait for `Ready`, about 30 seconds.
 3. Give the backend `CODE_HELP_URL=http://127.0.0.1:8001`, the same token as `CODE_HELP_TOKEN` and the digest as `CODE_HELP_SELECTION`. The backend accepts this address only when `FRONTEND_ORIGIN` is also a local HTTP address.
 
 Measured on 2026-12-27 on an RTX 3050 Laptop GPU with 4 GB, one request at a time, website prompt, programs already used in development:
