@@ -102,9 +102,21 @@ def practice_round(db, judge):
     return name, password
 
 
+def closing_job():
+    """A Windows job object. When this program ends for any reason, Windows also ends every program in the job."""
+    kernel = ctypes.windll.kernel32
+    kernel.CreateJobObjectW.restype = ctypes.c_void_p
+    job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
+    limits = (ctypes.c_uint32 * 36)()  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION on 64-bit Windows
+    limits[4] = 0x2000  # LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if not kernel.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
+        raise SystemExit("Windows refused the clean-up setting")
+    return job
+
+
 class Programs:
     def __init__(self, logs):
-        self.logs, self.running = logs, {}
+        self.logs, self.running, self.job = logs, {}, closing_job()
         logs.mkdir(parents=True, exist_ok=True)
 
     def start(self, name, command, ready, seconds, **options):
@@ -113,6 +125,8 @@ class Programs:
             process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
                                        **{"stdin": subprocess.DEVNULL, **options})
         self.running[name] = process
+        if not ctypes.windll.kernel32.AssignProcessToJobObject(self.job, ctypes.c_void_p(int(process._handle))):
+            raise SystemExit(f"Windows refused to group {name}")
         deadline = time.monotonic() + seconds
         while not ready():
             if process.poll() is not None or time.monotonic() > deadline:
