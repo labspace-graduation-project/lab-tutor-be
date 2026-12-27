@@ -43,7 +43,7 @@ The backend therefore waits up to 60 seconds and the page 75. Requests wait in l
 
 ### Private judge on the same computer
 
-`scripts/local_judge.sh` starts Judge0 CE 1.13.1 in a Linux system with Docker, on 127.0.0.1:2358. On Windows run `wsl -d judge0 -- bash -s < scripts/local_judge.sh` in Git Bash and keep that window open. The first start downloads about 3.5 GB and uses 15 GB of disk. Closing the window deletes all submissions, because they are kept in memory only.
+`scripts/local_judge.sh` starts Judge0 CE 1.13.1 in a Linux system with Docker, on 127.0.0.1:2358. On Windows run `wsl -d judge0 -- bash -s < scripts/local_judge.sh` in Git Bash and keep that window open. The first start downloads about 3.5 GB and uses 15 GB of disk. Closing the window removes the containers and all submissions with them. Judge0 writes submitted code to its log, so the script turns logs off; remove `--log-driver none` for a moment to debug a failed start.
 
 Set `JUDGE0_BASE_URL=http://127.0.0.1:2358`, `JUDGE0_C_LANGUAGE_ID=50`, `JUDGE0_CPP_LANGUAGE_ID=54` and `JUDGE0_API_KEY` to the `AUTHN_TOKEN` line of `/opt/lab-judge/judge0.conf` in that Linux system. The backend accepts this address only when the site is local too. C++ is GCC 9.2 with C++17; public Judge0 may use a newer compiler, so check every study program here.
 
@@ -53,7 +53,7 @@ Checked on 2026-12-27 with `tests/test_live_judge0.py`: correct, wrong, crashing
 
 `scripts/study_laptop.py` starts the model, the judge, a separate PostgreSQL 18 database, the API and the website in that order, then prints the address and the sign-in of a new made-up participant with two made-up tasks. It is for practice only: it always uses the demo notices, and a real study needs approved texts, tasks and accounts first. Everything listens on 127.0.0.1. It waits until 5 GB of memory is free, keeps the computer awake, and refuses to start twice.
 
-It needs the backend's own Python packages, a website folder built with `NEXT_PUBLIC_API_BASE_URL=/` and `NEXT_PUBLIC_EMAIL_AUTH=off`, and the folders listed by `--help`. On the team laptop, `study-laptop\Start practice study.cmd` next to the repositories passes them. That folder has its own checkouts of both repositories, so update and rebuild it after a merge. The database and logs are in its `data` folder. The database password there protects against other Windows accounts only if they cannot read that folder.
+It needs the backend's own Python packages, a website folder built with `NEXT_PUBLIC_API_BASE_URL=/` and `NEXT_PUBLIC_EMAIL_AUTH=off`, and the folders listed by `--help`. On the team laptop, `study-laptop\Start practice study.cmd` next to the repositories passes them. That folder has its own checkouts of both repositories, so update and rebuild it after a merge. The database and logs are in its `data` folder, with every practice sign-in in `practice-sign-in.txt`: the follow-up round needs the same participant and opens three days after the first round closed. The database password there protects against other Windows accounts only if they cannot read that folder.
 
 Checked on 2026-12-27: ready after 50 to 98 seconds, a round with a hint, a restart with the data kept, a refused second start, Ctrl+C, and that killing the start program ends every part.
 
