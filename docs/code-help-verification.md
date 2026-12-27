@@ -55,7 +55,7 @@ Running a round with a person: [study-day guide](study-day.md).
 
 `scripts/study_laptop.py` starts the model, the judge, a separate PostgreSQL 18 database, the API and the website in that order, then prints the address and the sign-in of a new made-up participant with two made-up tasks. It is for practice only: it always uses the demo notices, and a real study needs approved texts, tasks and accounts first. Everything listens on 127.0.0.1. The window saves a [backup](#backup-and-restore) by itself. It waits until 5 GB of memory is free, keeps the computer awake, and refuses to start twice.
 
-It needs the backend's own Python packages, a website folder built with `NEXT_PUBLIC_API_BASE_URL=/` and `NEXT_PUBLIC_EMAIL_AUTH=off`, and the folders listed by `--help`. On the team laptop, `study-laptop\Start practice study.cmd` next to the repositories passes them. That folder has its own checkouts of both repositories, so update and rebuild it after a merge. The database and logs are in its `data` folder, with every practice sign-in in `practice-sign-in.txt`: the follow-up round needs the same participant and opens three days after the first round closed. The database password there protects against other Windows accounts only if they cannot read that folder.
+It needs the backend's own Python packages, a website folder built with `NEXT_PUBLIC_API_BASE_URL=/` and `NEXT_PUBLIC_EMAIL_AUTH=off`, and the folders listed by `--help`. Build it in PowerShell: Git Bash turns `/` into a Windows folder, the pages still open, but nobody can sign in. Sign in once after every build. On the team laptop, `study-laptop\Start practice study.cmd` next to the repositories passes them. That folder has its own checkouts of both repositories, so update and rebuild it after a merge. The database and logs are in its `data` folder, with every practice sign-in in `practice-sign-in.txt`: the follow-up round needs the same participant and opens three days after the first round closed. The database password there protects against other Windows accounts only if they cannot read that folder.
 
 Checked on 2026-12-27: ready after 50 to 98 seconds, a round with a hint, a restart with the data kept, a refused second start, Ctrl+C, and that killing the start program ends every part.
 
@@ -75,7 +75,9 @@ Checked on 2026-12-27 and 2026-12-28 with practice data: all 57 tables came back
 
 On 2026-12-27 a synthetic participant completed one round in a real browser against the production website build, the API, PostgreSQL, this judge and the real model. A synthetic task was imported through the judge, the buggy starter failed, the first hint arrived after 15.7 seconds and named the faulty line, all three steps showed, and withdrawal removed the attempt. With everything running at least 4.6 GB of 15.8 GB memory stayed free, but loading the model left only 1.1 to 2.1 GB for a moment. Start the model first and close other programs. For a local site build the website with `NEXT_PUBLIC_API_BASE_URL=/` and start it with `FASTAPI_ORIGIN` set to the API.
 
-Not covered: a full 30-minute round, the follow-up round, several rounds in a row, and stopping a participant from opening other files on this computer.
+On 2026-12-27 eight made-up participants then did both rounds one after another, one with a full 30-minute first round. On 2026-12-28 a round up to the third hint worked with the keyboard only in the normal code editor, unsent code came back after the browser was closed, and the start window reported a judge that died.
+
+Not covered: a second round that uses its full 30 minutes, a real 72-hour wait, a screen reader, and stopping a participant from opening other files on this computer.
 
 ## Staging after selection
 
