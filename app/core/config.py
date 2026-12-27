@@ -117,7 +117,9 @@ class Settings(BaseSettings):
     def validate_judge_settings(self) -> "Settings":
         url = self.judge0_base_url
         if url is not None:
-            if url.scheme != "https" or any((url.username, url.password, url.query, url.fragment)):
+            # A judge on this computer may only serve a site on this computer (scripts/local_judge.sh).
+            local = url.scheme == "http" and url.host == "127.0.0.1" and self.local_site
+            if not (url.scheme == "https" or local) or any((url.username, url.password, url.query, url.fragment)):
                 raise ValueError("JUDGE0_BASE_URL must use HTTPS and contain no credentials, query or fragment.")
             if self.judge0_auth_mode == "rapidapi" and self.judge0_api_key is None:
                 raise ValueError("JUDGE0_API_KEY is required with RapidAPI authentication.")
