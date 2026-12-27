@@ -1,8 +1,8 @@
 """Three checked Thai hints for one selected C++ line. No model text is used."""
 import re
 
-# shortcut: accuracy was only measured on main bodies of up to nine lines; raise after longer programs are measured.
-MAX_LINES = 9
+# shortcut: accuracy was only measured on main bodies of up to 20 lines; raise after longer programs are measured.
+MAX_LINES = 20
 LITERAL = re.compile(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"")
 MAIN = re.compile(r"\s*int\s+main\s*\([^()]*\)(.*)")
 # Raw strings, digit separators, joined lines and lone carriage returns would break the simple comment and line parser.

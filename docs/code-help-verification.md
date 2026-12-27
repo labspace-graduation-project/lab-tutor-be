@@ -12,10 +12,22 @@ The FastAPI code-help suite passed 14 tests on disposable PostgreSQL 18. The new
 
 The frontend typecheck and ESLint on the changed files passed. Verify the signed-in browser flow after live selection. Confirm the approved provider's input, retention, failure behavior, timing and rate limits before access. Block any affected feature on a confirmed leak and verify the fix before reopening.
 
+## Offline accuracy of the Qwen adapter
+
+Measured on one laptop GPU with programs written by Claude agents, not reviewed by people. These figures cover choosing the faulty line, not hint quality.
+
+| Test | Exact faulty line |
+| --- | --- |
+| Locked test, at most nine lines, prompt with line execution counts | 355 of 480. The untuned model found 333 (p = 0.024) |
+| Prompt used by this service, without counts | 160 of 200, the same as with counts |
+| 14 to 20 lines, prompt used by this service | 30 of 40. The minimum set beforehand was 26 |
+
+The last result raised the limit from nine to 20 lines. Forty programs give a rough estimate only. Measure Llama or Gemma the same way before either replaces Qwen, because the limit was measured with Qwen alone. The Modal service itself has not run on a GPU.
+
 ## Staging after selection
 
 Use a private Modal volume named lab-tutor-selected containing selection.json and the selected adapter/ directory at its root. The lab-tutor-inference secret needs HF_TOKEN, distinct random TUTOR_TOKEN and BASE_TOKEN credentials, and SELECTION_SHA256 computed on the exact selection.json bytes. The service checks the selection and both adapter hashes before loading. Use model_service/modal_tutor.py with the Modal CLI after provider and compute authorization. Run `python -m pytest tests/test_modal_tutor.py` to check the HTTP contract, token separation and pinned files with a simulated generator. GPU inference and deployment remain unverified.
 
-FastAPI uses CODE_HELP_URL (HTTPS Modal endpoint), CODE_HELP_TOKEN (TUTOR_TOKEN) and CODE_HELP_SELECTION (selection digest). Keep BASE_TOKEN confined to research. In isolated staging with synthetic requests, test PRACTICE_LOOP enabled, discussion off and the code-help flag enabled. Keep production disabled pending a recorded go. The API accepts mode code on the existing chat endpoint. On the first hint, FastAPI sends the public statement, failing visible input and up to nine prepared, redacted C++ lines. The student credential permits a line number and selection digest only. FastAPI builds the three Thai steps and serves later levels from the saved record. Verify privacy against real provider traces before release.
+FastAPI uses CODE_HELP_URL (HTTPS Modal endpoint), CODE_HELP_TOKEN (TUTOR_TOKEN) and CODE_HELP_SELECTION (selection digest). Keep BASE_TOKEN confined to research. In isolated staging with synthetic requests, test PRACTICE_LOOP enabled, discussion off and the code-help flag enabled. Keep production disabled pending a recorded go. The API accepts mode code on the existing chat endpoint. On the first hint, FastAPI sends the public statement, failing visible input and up to 20 prepared, redacted C++ lines. The student credential permits a line number and selection digest only. FastAPI builds the three Thai steps and serves later levels from the saved record. Verify privacy against real provider traces before release.
 
 The human study remains gated by the conditions in [the evaluation plan](evaluation-plan.md). No participant activity was started.

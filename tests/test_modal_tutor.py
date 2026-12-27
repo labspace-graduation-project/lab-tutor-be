@@ -23,9 +23,10 @@ def test_request_contract(service):
     read = lambda value, research=False: service.read_request(json.dumps(value).encode(), research)
     assert read(GOOD) == GOOD and read(GOOD, True) == GOOD
     assert read({"prompt": "x"}, True) == {"prompt": "x"} and read({"prompt": "x"}) is None
-    for change in ({"lines": []}, {"lines": ["a;"] * 10}, {"lines": ["}", "{"]}, {"lines": ["a;\nb;"]}, {"lines": "a;"},
+    for change in ({"lines": []}, {"lines": ["a;"] * 21}, {"lines": ["}", "{"]}, {"lines": ["a;\nb;"]}, {"lines": "a;"},
                    {"lines": [1]}, {"input": None}, {"statement": 3}, {"source": "x"}):
         assert read({**GOOD, **change}) is None
+    assert read({**GOOD, "lines": ["a;"] * 20})
     assert read([1]) is None and service.read_request(b"{", False) is None and service.read_request(b"\xff", False) is None
 
 
@@ -34,6 +35,26 @@ def test_prompt_and_choices(service):
     assert service.choices(GOOD["lines"]) == [1, 2, 4]
     assert service.before_answer("a differs.\n**Faulty line**: 4") == "a differs.\nFaulty line: "
     assert service.before_answer("cut off") == "cut off\nFaulty line: "
+
+
+def test_line_choice_covers_two_digits(service):
+    digits, stop = list(range(10)), 10
+
+    def after(**scores):
+        table = {key[1:]: [value.get(token, -9.0) for token in range(11)] for key, value in scores.items()}
+        return MagicMock(side_effect=lambda text: table[text])
+
+    # Up to nine lines, one look decides and braces are never chosen.
+    look = after(_={3: 0.0, 2: -1.0})
+    assert service.best_line(["a;", "b;", "}"], digits, stop, look) == 2
+    look.assert_called_once_with("")
+    lines = ["a;"] * 20
+    one = {1: -0.1, 7: -2.0}
+    assert service.best_line(lines, digits, stop, after(_=one, _1={4: -0.1, stop: -3.0}, _2={})) == 14
+    assert service.best_line(lines, digits, stop, after(_=one, _1={4: -3.0, stop: -0.1}, _2={})) == 1
+    assert service.best_line(lines, digits, stop, after(_={2: -0.1}, _1={}, _2={0: -0.1, stop: -3.0})) == 20
+    # Line 21 does not exist, however likely the model finds it.
+    assert service.best_line(lines, digits, stop, after(_={2: -0.1}, _1={}, _2={1: 0.0, stop: -3.0})) == 2
 
 
 def test_selection_and_adapter_integrity(service, tmp_path):
