@@ -1,12 +1,13 @@
 """Opt-in checks against a real Judge0. Run with LIVE_JUDGE0=1; uses synthetic code and cases only.
 
 Defaults to the public Judge0 CE instance and language IDs from the README. Override with
-LIVE_JUDGE0_URL, LIVE_JUDGE0_C_ID and LIVE_JUDGE0_CPP_ID. Never point this at student data.
+LIVE_JUDGE0_URL, LIVE_JUDGE0_KEY, LIVE_JUDGE0_C_ID and LIVE_JUDGE0_CPP_ID. Never point this at student data.
 """
 import os
 from time import monotonic
 
 import pytest
+from pydantic import AnyHttpUrl, SecretStr
 from requests import Session
 
 from app.core.config import get_settings
@@ -24,7 +25,8 @@ ADD_CPP = "#include <iostream>\nint main(){int a,b;std::cin>>a>>b;std::cout<<a+b
 @pytest.fixture(scope="module")
 def judge():
     settings = get_settings().model_copy(update={
-        "judge0_base_url": os.environ.get("LIVE_JUDGE0_URL", "https://ce.judge0.com"),
+        "judge0_base_url": AnyHttpUrl(os.environ.get("LIVE_JUDGE0_URL", "https://ce.judge0.com")),
+        "judge0_api_key": SecretStr(os.environ["LIVE_JUDGE0_KEY"]) if "LIVE_JUDGE0_KEY" in os.environ else None,
         "judge0_c_language_id": int(os.environ.get("LIVE_JUDGE0_C_ID", "103")),
         "judge0_cpp_language_id": int(os.environ.get("LIVE_JUDGE0_CPP_ID", "105")),
     })
@@ -71,8 +73,27 @@ def test_infinite_loop_hits_the_time_limit(judge):
     assert monotonic() - started < 30
 
 
+@pytest.mark.skipif("LIVE_JUDGE0_URL" not in os.environ, reason="hostile programs run only on our own judge")
+@pytest.mark.parametrize("source, status", [
+    # Touches 400 MB with a 128 MB limit.
+    ("#include <vector>\nint main(){std::vector<char> v(400u<<20,1);return v[9]-1;}", "runtime_error"),
+    # Exits with 1 if more than 16 processes can live at once.
+    ("#include <unistd.h>\nint main(){int n=0;for(;n<40;n++){int p=fork();if(p<0)break;if(!p){sleep(1);_exit(0);}}return n>16;}", "accepted"),
+    # Exits with 1 if it can open a connection.
+    ("""#include <arpa/inet.h>
+int main(){sockaddr_in a{};a.sin_family=AF_INET;a.sin_port=htons(53);inet_pton(AF_INET,"1.1.1.1",&a.sin_addr);
+return connect(socket(AF_INET,SOCK_STREAM,0),(sockaddr*)&a,sizeof a)==0;}""", "accepted"),
+    # Exits with 1 if it can read the judge's passwords.
+    ('#include <cstdio>\nint main(){return fopen("/judge0.conf","r")||fopen("/api/environment","r")||fopen("/proc/1/environ","r");}', "accepted"),
+    # Prints without end.
+    ('#include <cstdio>\nint main(){for(;;)puts("0123456789");}', "runtime_error"),
+], ids=["memory", "processes", "network", "secrets", "output"])
+def test_own_judge_contains_a_hostile_program(judge, source, status):
+    assert run(judge, "cpp", source, expected="").status == status
+
+
 def test_unreachable_provider_is_a_judging_error_not_a_crash():
-    settings = get_settings().model_copy(update={"judge0_base_url": "https://judge0.invalid"})
+    settings = get_settings().model_copy(update={"judge0_base_url": AnyHttpUrl("https://judge0.invalid")})
     with Session() as http:
         assert run(Judge0(http, settings), "c", ADD_C).status == "judging_error"
 

@@ -247,3 +247,19 @@ def test_model_address_is_on_modal_or_this_computer(url, site, allowed):
     else:
         with pytest.raises(ValueError, match="Code help requires"):
             Settings(**values)
+
+
+@pytest.mark.parametrize("url, site, allowed", [
+    ("https://judge.example", "https://app.example", True),
+    ("http://127.0.0.1:2358", "http://localhost:3000", True),
+    ("http://127.0.0.1:2358", "https://app.example", False),
+    ("http://192.168.1.5:2358", "http://localhost:3000", False),
+    ("http://user:pass@127.0.0.1:2358", "http://localhost:3000", False),
+])
+def test_judge_address_is_secure_or_on_this_computer(url, site, allowed):
+    values = dict(_env_file=None, judge0_base_url=url, frontend_origin=site, session_cookie_secure=True)
+    if allowed:
+        assert Settings(**values).judge0_base_url
+    else:
+        with pytest.raises(ValueError, match="must use HTTPS"):
+            Settings(**values)

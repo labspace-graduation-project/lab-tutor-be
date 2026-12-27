@@ -39,7 +39,21 @@ Measured on 2026-12-27 on an RTX 3050 Laptop GPU with 4 GB, one request at a tim
 | 12 with at most nine lines | 25 s | 41 s |
 | 12 with 14 to 20 lines | 41 s | 42 s |
 
-The backend therefore waits up to 60 seconds and the page 75. Requests wait in line, so two participants at once can pass that limit. Five requests sent through `app/integrations/code_help.py` to the running service returned the same lines as the earlier batch measurement. The whole site has not been run against it yet, and a study still needs a private judge.
+The backend therefore waits up to 60 seconds and the page 75. Requests wait in line, so two participants at once can pass that limit. Five requests sent through `app/integrations/code_help.py` to the running service returned the same lines as the earlier batch measurement. 
+
+### Private judge on the same computer
+
+`scripts/local_judge.sh` starts Judge0 CE 1.13.1 in a Linux system with Docker, on 127.0.0.1:2358. On Windows run `wsl -d judge0 -- bash -s < scripts/local_judge.sh` in Git Bash and keep that window open. The first start downloads about 3.5 GB and uses 15 GB of disk. Closing the window deletes all submissions, because they are kept in memory only.
+
+Set `JUDGE0_BASE_URL=http://127.0.0.1:2358`, `JUDGE0_C_LANGUAGE_ID=50`, `JUDGE0_CPP_LANGUAGE_ID=54` and `JUDGE0_API_KEY` to the `AUTHN_TOKEN` line of `/opt/lab-judge/judge0.conf` in that Linux system. The backend accepts this address only when the site is local too. C++ is GCC 9.2 with C++17; public Judge0 may use a newer compiler, so check every study program here.
+
+Checked on 2026-12-27 with `tests/test_live_judge0.py`: correct, wrong, crashing, endless and invalid programs, C17 and C++17, and that programs cannot use too much memory, start many processes, open a connection, read the judge's passwords or print without end. Judge0's containers run privileged, so keep nothing else in that Linux system.
+
+### Full rehearsal
+
+On 2026-12-27 a synthetic participant completed one round in a real browser against the production website build, the API, PostgreSQL, this judge and the real model. A synthetic task was imported through the judge, the buggy starter failed, the first hint arrived after 15.7 seconds and named the faulty line, all three steps showed, and withdrawal removed the attempt. With everything running at least 4.6 GB of 15.8 GB memory stayed free, but loading the model left only 1.1 to 2.1 GB for a moment. Start the model first and close other programs. For a local site build the website with `NEXT_PUBLIC_API_BASE_URL=/` and start it with `FASTAPI_ORIGIN` set to the API.
+
+Not covered: a full 30-minute round, the follow-up round, several rounds in a row, and stopping a participant from opening other files on this computer.
 
 ## Staging after selection
 
