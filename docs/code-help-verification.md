@@ -51,6 +51,8 @@ Checked on 2026-12-27 with `tests/test_live_judge0.py`: correct, wrong, crashing
 
 ### One start file
 
+Running a round with a person: [study-day guide](study-day.md).
+
 `scripts/study_laptop.py` starts the model, the judge, a separate PostgreSQL 18 database, the API and the website in that order, then prints the address and the sign-in of a new made-up participant with two made-up tasks. It is for practice only: it always uses the demo notices, and a real study needs approved texts, tasks and accounts first. Everything listens on 127.0.0.1. The window saves a [backup](#backup-and-restore) by itself. It waits until 5 GB of memory is free, keeps the computer awake, and refuses to start twice.
 
 It needs the backend's own Python packages, a website folder built with `NEXT_PUBLIC_API_BASE_URL=/` and `NEXT_PUBLIC_EMAIL_AUTH=off`, and the folders listed by `--help`. On the team laptop, `study-laptop\Start practice study.cmd` next to the repositories passes them. That folder has its own checkouts of both repositories, so update and rebuild it after a merge. The database and logs are in its `data` folder, with every practice sign-in in `practice-sign-in.txt`: the follow-up round needs the same participant and opens three days after the first round closed. The database password there protects against other Windows accounts only if they cannot read that folder.

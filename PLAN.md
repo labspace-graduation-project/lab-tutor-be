@@ -132,6 +132,8 @@ In Progress · feature/study-admission · Added versioned grants and owner-only 
 In Progress. Two Luna student personas completed the C and C++ regular practice paths against public Judge0 through the local API and worker. Each completed an optional activity, saw a safe diagnosis on Submit, used an authored hint, and recorded an accepted submission in V1 Progress. The rehearsal sent synthetic code and cases only. See [measured requests and February sizing](docs/judge0-trial.md#february-sizing-and-synthetic-rehearsal). Approved provider capacity, reviewed private content and dedicated study behavior remain pending.
 
 - **GRA-5** · 2026-12-20. The owner is looking for a free provider. The [official Judge0 pricing page](https://judge0.com/#pricing) lists paid shared cloud plans and Judge0 also offers self-hosting. A free managed plan with suitable quotas and data terms remains unverified. Team approval remains open.
+- **GRA-5** · 2026-12-28 · Branch `docs/study-day`. The owner chose a private Judge0 on the study laptop, so no provider is needed for the pilot. [Checked](docs/judge0-trial.md#own-judge-on-the-study-laptop), and fixed the script so it ends when one part dies. Team approval for real participants remains open. **Linear not synchronized:** no connection in this session.
+- **GRA-13** · 2026-12-28 · Same branch. Added a [study-day guide](docs/study-day.md) for practice rounds. Eight made-up participants completed both rounds on the laptop, one with a full 30-minute first round. Advisor approval, real tasks and a separate Windows account remain open.
 - **GRA-13** · 2026-12-20. The [proposal's verification cases](docs/private-study-backend.md#verification-and-open-inputs) cover the dedicated study lifecycle. The owner indicated the advisor details are approved and will provide them. Dedicated study verification still needs the implementation and the actual approved protocol. Hosted verification awaits staging access.
 
 ### [GRA-48](https://linear.app/graduate-project-ai-tutor/issue/GRA-48) — Participant data removal rehearsal
@@ -257,13 +259,13 @@ A checked item is implemented in this backend repository or confirmed by the pro
 - [x] Add a server-side Judge0 adapter with explicit C and C++ language IDs, bounded polling, network disabled, and fixed CPU, wall time, memory, and file limits.
 - [x] Add a separate worker process that claims queued work, drops source from the queue upon claim, compares output against server-side answers, and expires interrupted attempts without automatic replay.
 - [x] Add owner-only `GET /api/v1/submissions/{attempt_id}` for both operation types. Return bounded visible stdout and aggregate hidden counts.
-- [ ] Provision the self-hosted Judge0 instance and confirm the C and C++ compiler versions, active language IDs, execution limits, quotas, isolation, and retention.
+- [x] For the study laptop only ([evidence](docs/judge0-trial.md#own-judge-on-the-study-laptop)); a judge for the public site stays open. Provision the self-hosted Judge0 instance and confirm the C and C++ compiler versions, active language IDs, execution limits, quotas, isolation, and retention.
 - [x] Load visible examples and private cases for the five development problems through a transactional import.
 - [ ] Review visible examples and hidden tests for release before loading them into the release database.
 - [x] Connect Monaco and the frontend Run, Submit, polling, and result views. Render stdout as plain text.
 - [x] Verify a C Run, a C++ full Submit, and a compile error through FastAPI, PostgreSQL, the standalone worker, and live Judge0 using synthetic development data.
 - [x] Verify that Run sends only visible examples using a sample program that would fail on every private fixture.
-- [ ] Verify runtime errors, timeouts, provider failures, and worker restarts on the selected instance. Done on public Judge0 CE with synthetic code (`tests/test_live_judge0.py`) and on the database queue (expired and interrupted attempts); repeat on the instance chosen for students.
+- [ ] Verify runtime errors, timeouts, provider failures, and worker restarts on the selected instance. Done on public Judge0 CE with synthetic code (`tests/test_live_judge0.py`) and on the database queue (expired and interrupted attempts); repeat on the instance chosen for students. Repeated on the study laptop on 2026-12-28 except a worker restart during judging.
 - [x] Verify that a second account cannot retrieve another account's attempt and that the API exposes aggregate hidden results for the owner.
 - [x] Verify [the browser judging lifecycle](docs/015-judge0-browser-lifecycle-verified.md) against real Judge0 with synthetic data. Observe queued, running, accepted, compile error, wrong answer, and expired attempts. Inspect browser payloads and routine logs for hidden case details, source, and credentials.
 
