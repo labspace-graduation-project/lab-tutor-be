@@ -103,14 +103,14 @@ The synthetic rehearsal uses only the three required versions. It returns an emp
 
 With practice and rehearsal enabled, `GET /study/{phase}` reports session state. Use `POST /study/{phase}/start` and `POST /study/{phase}/finish` with the configured Origin. The server resolves `initial` or `follow_up` for the signed-in user. These calls accept no task selection. States include `ready`, `locked`, `open`, `finish`, `expired` and `missed`. A started session includes C++ language and server timestamps. A retry preserves the original timer. Follow-up starts are permitted from 72 elapsed hours inclusive until 96 hours exclusive after initial closure. The rehearsal caps the timer at the end of that window. Task delivery, Run, Submit and results are described under [study routes](private-study-backend.md#study-routes). Study code help remains pending.
 
-`GET /me/consents` returns the current notice versions and actual providers plus owned records. Expose no other student identifiers.
+`GET /me/consents` returns the current notice versions, their [full texts](private-study-backend.md#notice-texts) and actual providers plus owned records. Expose no other student identifiers.
 
 ```json
-{"versions":{"terms":"1","privacy":"1","research":"1","ai_training":"1"},"providers":[],"pilot_allowed":false,"history":[{"id":1,"type":"terms","version":"1","accepted_at":"2027-01-01T00:00:00Z","withdrawn_at":null}]}
+{"versions":{"terms":"1","privacy":"1","research":"1","ai_training":"1"},"notices":{"terms":"...","privacy":"...","research":"..."},"providers":[],"pilot_allowed":false,"history":[{"id":1,"type":"terms","version":"1","accepted_at":"2027-01-01T00:00:00Z","withdrawn_at":null}]}
 ```
 
 - `POST /me/consents` takes `{"type":"research","version":"1","request_id":"uuid"}` per affirmative choice. Reject stale versions with 409. Record server time and deduplicate active grants.
-- `POST /me/consents/{id}/withdraw` takes `{"request_id":"uuid"}`. Set withdrawal once, preserve history and return 404 for foreign IDs. Both writes return the refreshed GET shape. Reacceptance creates a separate grant.
+- `POST /me/consents/{id}/withdraw` takes `{"request_id":"uuid"}`. Set withdrawal once, preserve history, [delete the study results](private-study-backend.md#judging-after-consent-ends) for a required consent and return 404 for foreign IDs. Both writes return the refreshed GET shape. Reacceptance creates a separate grant.
 - Require terms, privacy acknowledgement and research for adult pilot participation. Training is independent, optional and off until chosen. Revoking a required grant stops participation. Never send consent records to providers.
 
 ### Skills and status

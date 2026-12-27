@@ -8,10 +8,12 @@ from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app import worker
+from app.core import config as settings_module
 from app.core.config import StudyRehearsal, get_settings
 from app.integrations.judge0 import JudgeResult
 from app.repositories import judging, study
@@ -25,7 +27,11 @@ FOLLOW = "/api/v1/study/follow_up"
 
 
 @pytest.fixture
-def participant(client, db, make_user, make_problem, monkeypatch):
+def participant(client, db, make_user, make_problem, monkeypatch, tmp_path):
+    for kind in ("terms", "privacy", "research"):
+        for version in "12":
+            (tmp_path / f"{kind}-{version}.md").write_text(f"ข้อความ {kind} {version}", "utf-8")
+    monkeypatch.setattr(settings_module, "NOTICES", tmp_path)
     config = StudyRehearsal(terms="1", privacy="1", research="1", minutes=15)
     monkeypatch.setattr(get_settings(), "study_rehearsal", config)
     monkeypatch.setattr(get_settings(), "practice_loop", True)
@@ -140,6 +146,23 @@ def test_expired_session_and_missed_window_do_not_restart(client, participant, d
     assert client.post(FOLLOW + "/start").status_code == 409
 
 
+def test_notice_texts_are_shown_and_required(client, participant, monkeypatch):
+    assert client.get(URL).json()["notices"] == {
+        "terms": "ข้อความ terms 1", "privacy": "ข้อความ privacy 1", "research": "ข้อความ research 1"}
+    monkeypatch.setattr(participant, "privacy", "2")
+    assert client.get(URL).json()["notices"]["privacy"] == "ข้อความ privacy 2"
+    versions = {"terms": "1", "privacy": "1", "research": "1", "minutes": 30}
+    (settings_module.NOTICES / "terms-empty.md").write_text(" \n", "utf-8")
+    for bad in ("9", "empty", "../terms-1", ""):
+        with pytest.raises(ValidationError):
+            StudyRehearsal(**{**versions, "terms": bad})
+
+
+def test_demo_notices_are_included():
+    demo = StudyRehearsal(terms="demo", privacy="demo", research="demo", minutes=30)
+    assert all("ข้อความตัวอย่าง" in notice for notice in demo.notices.values())
+
+
 def test_rehearsal_disabled_and_invalid_grants(client, make_user):
     assert client.get(URL).status_code == 401
     client.cookies.set("lab_tutor_session", make_user("guest"))
@@ -147,7 +170,7 @@ def test_rehearsal_disabled_and_invalid_grants(client, make_user):
     assert grant(client, "terms").status_code == 403
     assert grant(client, "ai_training").status_code == 422
     assert grant(client, "privacy", "x" * 1025).status_code == 413
-    assert client.get(URL).json() == {"versions": {}, "providers": [], "pilot_allowed": False, "history": []}
+    assert client.get(URL).json() == {"versions": {}, "notices": {}, "providers": [], "pilot_allowed": False, "history": []}
 
 
 RESULT = Outcome("accepted", [{"example": 1, "status": "accepted", "stdout": "private-result"}], 1, 1,
@@ -177,6 +200,17 @@ def stored(db, attempt_id):
         SELECT a.status, a.source_code, a.visible_results, a.hidden_total, a.tutor_source_digest, s.invalidated_at
         FROM judging_attempts a LEFT JOIN practice_study_attempts s ON s.attempt_id = a.id WHERE a.id = :id
     """), {"id": attempt_id}).one()
+
+
+def erased(db, attempt_id):
+    """Nothing about the work is left, only the assignment."""
+    db.rollback()
+    assert not db.scalar(text("SELECT count(*) FROM judging_attempts WHERE id = :id"), {"id": attempt_id})
+    assert not db.scalar(text("SELECT count(*) FROM practice_study_attempts"))
+    assert not db.scalar(text("SELECT count(*) FROM practice_mistake_detections"))
+    rows = db.execute(text("SELECT started_at, deadline_at, closed_at, close_reason FROM practice_study_sessions")).all()
+    assert rows == [(None,) * 4] * 2
+    return True
 
 
 def withdraw_research(client):
@@ -213,15 +247,13 @@ def run_worker(monkeypatch, on_case=lambda: None, output=None):
     return sent
 
 
-def test_withdrawal_cancels_queued_study_work_only(client, study_attempt, db, monkeypatch):
+def test_withdrawal_deletes_queued_study_work_only(client, study_attempt, db, monkeypatch):
     study_id, regular_id = study_attempt(), study_attempt(linked=False)
     assert withdraw_research(client).is_success
-    row = stored(db, study_id)
-    assert row.status == "judging_error" and row.invalidated_at
-    assert row.source_code is None and row.tutor_source_digest is None
+    assert erased(db, study_id)
     assert not grant(client, "research").json()["pilot_allowed"]
     assert set(run_worker(monkeypatch)) == {"study-source"}  # the regular attempt still runs
-    assert stored(db, study_id).visible_results is None
+    assert erased(db, study_id)
     assert stored(db, regular_id).visible_results
 
 
@@ -259,6 +291,9 @@ def test_result_is_discarded_when_consent_ends_during_judging(
 
     # One case was already with the judge. The second case must not follow it.
     assert run_worker(monkeypatch, end_consent) == ["study-source"]
+    if change == "withdraw":
+        assert erased(db, attempt_id)
+        return
     row = stored(db, attempt_id)
     assert row.status == "judging_error" and row.invalidated_at
     assert row.visible_results is None and row.hidden_total is None
@@ -288,7 +323,7 @@ def test_first_case_is_not_sent_when_consent_ends_after_the_claim(client, study_
     judge = Mock()
     result = worker.execute(judge, work)
     judge.run_case.assert_not_called()
-    assert result.status == "judging_error" and stored(db, attempt_id).status == "judging_error"
+    assert result.status == "judging_error" and erased(db, attempt_id)
 
 
 @pytest.mark.parametrize("claimed", [False, True])
@@ -386,14 +421,14 @@ def wait_for_lock(db):
 def test_race_withdrawal_first_discards_the_result(client, study_attempt, db, monkeypatch):
     attempt_id = study_attempt()
     work = worker.take_work()
-    invalidate, reached, release = study.invalidate, Event(), Event()
+    erase, reached, release = study.erase, Event(), Event()
 
-    def pause_before_commit(session, uid, attempt=None):
-        invalidate(session, uid, attempt)
+    def pause_before_commit(session, uid):
+        erase(session, uid)
         reached.set()
         assert release.wait(10)
 
-    monkeypatch.setattr(study, "invalidate", pause_before_commit)
+    monkeypatch.setattr(study, "erase", pause_before_commit)
 
     def save():
         with worker.Session(worker.get_engine()) as session, session.begin():
@@ -410,11 +445,10 @@ def test_race_withdrawal_first_discards_the_result(client, study_attempt, db, mo
             release.set()
         saving.result(10)
         assert withdrawal.result(10).is_success
-    row = stored(db, attempt_id)
-    assert row.status == "judging_error" and row.visible_results is None and row.hidden_total is None
+    assert erased(db, attempt_id)
 
 
-def test_race_result_first_is_hidden_after_withdrawal(client, study_attempt, db):
+def test_race_result_first_is_deleted_by_the_withdrawal(client, study_attempt, db):
     attempt_id = study_attempt()
     work = worker.take_work()
     with ThreadPoolExecutor(1) as pool:
@@ -423,9 +457,7 @@ def test_race_result_first_is_hidden_after_withdrawal(client, study_attempt, db)
             withdrawal = pool.submit(withdraw_research, client)
             wait_for_lock(db)
         assert withdrawal.result(10).is_success
-    row = stored(db, attempt_id)
-    # Keeping or deleting data collected before withdrawal is an open advisor decision.
-    assert row.status == "accepted" and row.invalidated_at and row.tutor_source_digest is None
+    assert erased(db, attempt_id)
     assert client.get(f"/api/v1/submissions/{attempt_id}").status_code == 404
 
 
