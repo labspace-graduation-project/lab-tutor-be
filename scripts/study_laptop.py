@@ -225,7 +225,9 @@ def main():
         programs.start("website", ["node", "node_modules/next/dist/bin/next", "start", "-H", HOST, "-p", str(SITE)],
                        lambda: answers(f"http://{HOST}:{SITE}/api/v1/courses"), 60, cwd=args.website,
                        env={**site_env, "FASTAPI_ORIGIN": f"http://{HOST}:{API}", "NEXT_TELEMETRY_DISABLED": "1"})
-        (args.data / "practice-sign-in.txt").write_text(f"{name}\n{sign_in}\n", encoding="ascii")
+        # Kept for the follow-up round, which opens three days later.
+        with (args.data / "practice-sign-in.txt").open("a", encoding="ascii") as saved:
+            saved.write(f"{time.strftime('%Y-%m-%d %H:%M')} {name} {sign_in}\n")
         print(f"\nREADY - PRACTICE ONLY, not for real participants\n\n  Website:   http://{HOST}:{SITE}/\n"
               f"  Round:     http://{HOST}:{SITE}/study\n  Username:  {name}\n  Password:  {sign_in}\n\n"
               "Keep this window open. Close it, or press Ctrl+C, to stop everything.", flush=True)
