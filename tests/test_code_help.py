@@ -9,7 +9,7 @@ import pytest
 import requests
 from pydantic import SecretStr
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.integrations import code_help
 from app.main import app
 from app.repositories import judging
@@ -136,7 +136,7 @@ def test_three_steps_one_model_call_and_one_reply_charged(ask, client, monkeypat
     request = sent[0]
     assert request["json"] == {"statement": "s", "input": "1 2",
                                "lines": ["int a, b;", "cin >> a >> b;", "cout << a - b;"]}
-    assert request["timeout"][1] >= 30 and request["allow_redirects"] is False  # the model needs many silent seconds
+    assert request["timeout"][1] >= 60 and request["allow_redirects"] is False  # the model needs many silent seconds
     assert not any(word in str(request["json"]) for word in ("CANARY", "canary", "SECRET", "example.com"))
 
 
@@ -229,3 +229,21 @@ def test_requests_that_do_not_match_the_submission(ask, monkeypatch):
     key = str(uuid4())
     assert send(1, key).status_code == 200
     assert send(2, key).status_code == 409  # one request ID, one step
+
+
+@pytest.mark.parametrize("url, site, allowed", [
+    ("https://team--code.modal.run", "https://app.example", True),
+    ("http://127.0.0.1:8001", "http://localhost:3000", True),
+    ("http://127.0.0.1:8001", "https://app.example", False),
+    ("http://192.168.1.5:8001", "http://localhost:3000", False),
+    ("https://model.example", "http://localhost:3000", False),
+])
+def test_model_address_is_on_modal_or_this_computer(url, site, allowed):
+    values = dict(_env_file=None, practice_loop=True, code_help_go=True, code_help_selection=SELECTION,
+                  code_help_token="synthetic", code_help_url=url, frontend_origin=site,
+                  session_cookie_secure=True)
+    if allowed:
+        assert Settings(**values).code_help_go
+    else:
+        with pytest.raises(ValueError, match="Code help requires"):
+            Settings(**values)

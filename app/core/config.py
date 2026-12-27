@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     study_rehearsal: StudyRehearsal | None = None
 
     @property
+    def local_site(self) -> bool:
+        parsed = urlsplit(self.frontend_origin)
+        return parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+
+    @property
     def study_versions(self) -> dict:
         """Notice versions a participant must hold. Empty, so nobody qualifies, while the study is off."""
         return self.study_rehearsal.versions if self.practice_loop and self.study_rehearsal else {}
@@ -72,13 +77,16 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_chat(self) -> "Settings":
+        url = self.code_help_url
+        # A model on this computer may only serve a site on this computer (model_service/local_tutor.py).
+        on_modal = url and url.scheme == "https" and (url.host or "").endswith(".modal.run")
+        local = url and url.scheme == "http" and url.host == "127.0.0.1" and self.local_site
         if self.code_help_go and (
             not self.practice_loop or self.tutor_chat or not self.code_help_selection
-            or not self.code_help_url or self.code_help_url.scheme != "https"
-            or not (self.code_help_url.host or "").endswith(".modal.run")
+            or not (on_modal or local)
             or not self.code_help_token or not self.code_help_token.get_secret_value().strip()
         ):
-            raise ValueError("Code help requires practice, a pinned Modal deployment and discussion disabled")
+            raise ValueError("Code help requires practice, a pinned Modal or local model and discussion disabled")
         if self.tutor_chat and not (self.gemini_api_key and self.gemini_api_key.get_secret_value().strip()):
             raise ValueError("TUTOR_CHAT requires GEMINI_API_KEY")
         return self
@@ -144,7 +152,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_browser_settings(self) -> "Settings":
         parsed = urlsplit(self.frontend_origin)
-        local_http = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        local_http = self.local_site
         if (
             not parsed.hostname
             or parsed.username is not None

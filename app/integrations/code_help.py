@@ -25,7 +25,7 @@ DIRECT = re.compile(
 CHECK = re.compile("ตรวจ|เทียบ|ไล่|จด|ลองวาด|สังเกต|อธิบาย|แสดง|ช่วยบอก|อะไร|อย่างไร|ไหม")
 _line_workers = ThreadPoolExecutor(max_workers=8, thread_name_prefix="code-help")
 _line_slots = BoundedSemaphore(8)
-_line_timeout = 30
+_line_timeout = 60  # one hint takes 13 to 42 seconds on the study laptop
 
 
 class TooLong(Exception):
