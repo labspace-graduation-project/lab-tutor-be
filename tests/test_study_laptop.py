@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import text
 
 from app.integrations.judge0 import JudgeResult
+from app.models.auth import User
 from app.repositories import study
 from app.seed_first_lab import seed_first_lab
 from scripts import study_laptop
@@ -68,11 +69,12 @@ def test_real_accounts_need_the_adult_check_and_an_existing_one_is_kept(db, monk
     assert db.scalar(text("SELECT password_hash FROM users WHERE id = :u"), {"u": uid}) != before
 
 
-def test_password_reset_is_for_participants_only(db, make_user):
-    make_user("teacher")
-    db.execute(text("UPDATE users SET username = 'teacher', password_hash = 'unchanged'"))
+def test_password_reset_is_for_participants_only(db):
+    db.add(User(username="teacher", password_hash="unchanged", email="teacher@example.com",
+                email_verified_at=text("now()"), display_name="teacher"))
     db.commit()
     assert reset_password(db, "teacher") is None
+    assert db.scalar(text("SELECT password_hash FROM users")) == "unchanged"
 
 
 def test_practice_and_real_data_never_mix():
