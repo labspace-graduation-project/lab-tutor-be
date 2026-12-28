@@ -111,6 +111,11 @@ def reset_password(db, name):
 
 def real_participant(db, tasks):
     """Ask who takes part today. Returns new sign-in details, or None to go on with an existing account."""
+    def card(person):  # shown at once: if a later step fails, an account with an unknown name would be left behind
+        print(f"\n  Username:  {person[0]}\n  Password:  {person[1]}\n"
+              "  Write both on this person's card now. The password is not saved anywhere.\n", flush=True)
+        return person
+
     while True:
         answer = input("\nWho takes part now?\n  Enter  someone who already has an account\n  NEW    a new person\n"
                        "  RESET  someone who lost the password\n> ").strip().upper()
@@ -118,11 +123,11 @@ def real_participant(db, tasks):
             return None
         if answer == "NEW":
             if input("Did the team check that this person is an adult? Type ADULT: ").strip().upper() == "ADULT":
-                return add_participant(db, REAL, tasks)
+                return card(add_participant(db, REAL, tasks))
             print("No account was made.")
         elif answer == "RESET":
             if found := reset_password(db, input("Username: ").strip()):
-                return found
+                return card(found)
             print("No participant has this username.")
 
 
@@ -404,9 +409,7 @@ def main():
             raise SystemExit("No round starts without a working backup.")
         ready = True
         heading = "REAL STUDY" if approval else "PRACTICE ONLY, not for real participants"
-        sign_in = f"  Username:  {person[0]}\n  Password:  {person[1]}\n" if person else ""
-        if approval and person:
-            sign_in += "  Write both on this person's card now. The password is not saved anywhere.\n"
+        sign_in = "" if approval else f"  Username:  {person[0]}\n  Password:  {person[1]}\n"
         print(f"\nREADY - {heading}\n\n  Website:   http://{HOST}:{SITE}/\n"
               f"  Round:     http://{HOST}:{SITE}/study\n{sign_in}\n"
               "Keep this window open. Press Ctrl+C to save a last backup and stop everything.", flush=True)
