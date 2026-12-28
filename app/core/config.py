@@ -20,15 +20,16 @@ class StudyRehearsal(BaseModel):
     privacy: str = VERSION
     research: str = VERSION
     minutes: PositiveInt = Field(le=1440)
+    folder: Path | None = None  # approved texts may name contact people, so they stay outside this public repository
 
     @property
     def versions(self):
-        return self.model_dump(exclude={"minutes"})
+        return self.model_dump(include={"terms", "privacy", "research"})
 
     @property
     def notices(self):
         """The full text people agree to, by consent type."""
-        return {kind: (NOTICES / f"{kind}-{version}.md").read_text("utf-8") for kind, version in self.versions.items()}
+        return {kind: ((self.folder or NOTICES) / f"{kind}-{version}.md").read_text("utf-8") for kind, version in self.versions.items()}
 
     @model_validator(mode="after")
     def require_notice_texts(self) -> "StudyRehearsal":
@@ -38,7 +39,7 @@ class StudyRehearsal(BaseModel):
         except (OSError, UnicodeError):
             complete = False
         if not complete:
-            raise ValueError("Every STUDY_REHEARSAL notice version needs its text in app/notices.")
+            raise ValueError("Every STUDY_REHEARSAL notice version needs its text in the notice folder.")
         return self
 
 

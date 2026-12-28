@@ -158,6 +158,14 @@ def test_notice_texts_are_shown_and_required(client, participant, monkeypatch):
             StudyRehearsal(**{**versions, "terms": bad})
 
 
+def test_approved_texts_can_live_outside_the_repository(tmp_path):
+    for kind in ("terms", "privacy", "research"):
+        (tmp_path / f"{kind}-9.md").write_text(f"นอก {kind}", "utf-8")
+    config = StudyRehearsal(terms="9", privacy="9", research="9", minutes=30, folder=tmp_path)
+    assert config.notices["terms"] == "นอก terms"
+    assert config.versions == {"terms": "9", "privacy": "9", "research": "9"}
+
+
 def test_demo_notices_are_included():
     demo = StudyRehearsal(terms="demo", privacy="demo", research="demo", minutes=30)
     assert all("ข้อความตัวอย่าง" in notice for notice in demo.notices.values())

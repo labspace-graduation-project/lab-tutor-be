@@ -1,6 +1,7 @@
-"""Start everything for a PRACTICE study round on this Windows computer. Ctrl+C saves a last backup and stops it all.
+"""Start everything for a study round on this Windows computer. Ctrl+C saves a last backup and stops it all.
 
-Not for real participants: it uses the demo notices, two made-up tasks and a new made-up participant each time.
+Without --study it is PRACTICE ONLY: demo notices, two made-up tasks and a new made-up participant each time.
+With --study <folder> it runs the real study, and refuses to start unless every approved file is in place.
 See docs/code-help-verification.md, "One start file".
 """
 import argparse
@@ -24,6 +25,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 MODEL, JUDGE, DATABASE, API, SITE = 8001, 2358, 55434, 8100, 3100
 HOST = "127.0.0.1"
 BACKUP_MINUTES = 10
+PRACTICE, REAL = "practice_", "person_"  # start of every username
 FREE_GB = 5  # loading the model took up to 5.6 GB for a moment
 
 GOOD = """#include <iostream>
@@ -70,14 +72,75 @@ def answers(url):
         return False
 
 
-def practice_round(db, judge):
-    """Import both made-up tasks and assign them to a new made-up participant. Returns the sign-in details."""
+def add_participant(db, prefix, tasks):
+    """Create an account without a name or email and assign both rounds. Returns the sign-in details."""
     from sqlalchemy import text
 
     from app.api.password_auth import hasher
     from app.models.auth import User
-    from app.study_task import load_task
     from scripts.study_session import assign
+
+    name, password = f"{prefix}{secrets.token_hex(3)}", secrets.token_hex(8)
+    user = User(username=name, password_hash=hasher.hash(password), email=f"{name}@lab-tutor.invalid",
+                email_verified_at=text("now()"), display_name=name)
+    db.add(user)
+    db.flush()
+    assign(db, user.id, *tasks)
+    db.commit()
+    return name, password
+
+
+def reset_password(db, name):
+    """Give a participant a new password and end their open sign-ins. Returns None for an unknown name."""
+    from sqlalchemy import text
+
+    from app.api.password_auth import hasher
+
+    password = secrets.token_hex(8)
+    uid = db.scalar(text("""
+        UPDATE users SET password_hash = :hash WHERE username = :name
+            AND id IN (SELECT user_id FROM practice_study_sessions) RETURNING id
+    """), {"hash": hasher.hash(password), "name": name})
+    if uid is None:
+        db.rollback()
+        return None
+    db.execute(text("DELETE FROM browser_sessions WHERE user_id = :uid"), {"uid": uid})
+    db.commit()
+    return name, password
+
+
+def real_participant(db, tasks):
+    """Ask who takes part today. Returns new sign-in details, or None to go on with an existing account."""
+    while True:
+        answer = input("\nWho takes part now?\n  Enter  someone who already has an account\n  NEW    a new person\n"
+                       "  RESET  someone who lost the password\n> ").strip().upper()
+        if not answer:
+            return None
+        if answer == "NEW":
+            if input("Did the team check that this person is an adult? Type ADULT: ").strip().upper() == "ADULT":
+                return add_participant(db, REAL, tasks)
+            print("No account was made.")
+        elif answer == "RESET":
+            if found := reset_password(db, input("Username: ").strip()):
+                return found
+            print("No participant has this username.")
+
+
+def refuse_other_data(real, participants, tasks=None):
+    """Practice and real results never share a database, and everyone gets the same two tasks.
+
+    `participants` holds (username, phase, task ID) for every assigned round.
+    """
+    if any(name.startswith(PRACTICE) == real for name, _, _ in participants):
+        raise SystemExit("This data folder holds " + ("practice" if real else "REAL participant")
+                         + " data. Use another folder. Nothing was changed.")
+    if tasks and any(str(task) != str(tasks[phase == "follow_up"]) for _, phase, task in participants):
+        raise SystemExit("Earlier participants had other tasks. Ask the advisor before going on.")
+
+
+def practice_round(db, judge):
+    """Import both made-up tasks and assign them to a new made-up participant. Returns the sign-in details."""
+    from app.study_task import load_task
 
     tasks = []
     for title, (right, wrong) in TASKS.items():
@@ -93,14 +156,7 @@ def practice_round(db, judge):
             (folder / "reference.cpp").write_text(GOOD, encoding="utf-8")
             (folder / "starter.cpp").write_text(GOOD.replace(right, wrong), encoding="utf-8")
             tasks.append(load_task(db, folder, judge))
-    name, password = f"practice_{secrets.token_hex(3)}", secrets.token_hex(8)
-    user = User(username=name, password_hash=hasher.hash(password), email=f"{name}@lab-tutor.invalid",
-                email_verified_at=text("now()"), display_name=name)
-    db.add(user)
-    db.flush()
-    assign(db, user.id, *tasks)
-    db.commit()
-    return name, password
+    return add_participant(db, PRACTICE, tasks)
 
 
 def closing_job():
@@ -159,9 +215,9 @@ class Database:
     Keeping a single file means data deleted on withdrawal also leaves the backup within minutes.
     """
 
-    def __init__(self, tools, data, backup_folder):
+    def __init__(self, tools, data, backup_file):
         self.tools, self.cluster, self.data = tools, data / "database", data
-        self.backup_file = backup_folder / "study-backup.dump"
+        self.backup_file = backup_file
         password_file = data / "database-password.txt"
         if not password_file.exists():
             password_file.write_text(secrets.token_hex(24), encoding="ascii")
@@ -203,6 +259,15 @@ class Database:
                 raise SystemExit("The backup could not be restored. It was not changed.")
         unfinished.rename(self.cluster)
 
+    def participants(self):
+        import psycopg
+
+        with psycopg.connect(host=HOST, port=DATABASE, user="lab_tutor", password=self.password, dbname="postgres") as db:
+            if db.execute("SELECT to_regclass('practice_study_sessions')").fetchone()[0] is None:
+                return []
+            return db.execute("""SELECT u.username, s.phase, s.task_id
+                                 FROM practice_study_sessions s JOIN users u ON u.id = s.user_id""").fetchall()
+
     def backup(self):
         """Replace the backup only after the new file is complete and readable. Never stops a running round."""
         new = self.backup_file.with_suffix(".new")
@@ -233,9 +298,18 @@ def main():
     parser.add_argument("--model-python", type=Path, required=True, help="Python with the model packages")
     parser.add_argument("--model-cache", type=Path, required=True, help="Hugging Face hub folder with the base model")
     parser.add_argument("--postgres", type=Path, required=True, help="PostgreSQL 18 bin folder")
+    parser.add_argument("--study", type=Path, help="Folder with the approved files. Starts the REAL study")
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
 
+    approval = None
+    if args.study:
+        from scripts.study_approval import check
+        approval, problems = check(args.study, args.model)
+        if args.backup.resolve().drive == args.data.resolve().drive:
+            problems.append("The backup is on the same drive as the data. Use a USB drive")
+        if problems:
+            raise SystemExit("The real study cannot start:\n  " + "\n  ".join(problems))
     if busy := [port for port in (MODEL, JUDGE, DATABASE, API, SITE) if port_open(port)]:
         raise SystemExit(f"Already running, or another program uses port {busy}. Close the other window first.")
     while (free := free_gb()) < FREE_GB:
@@ -245,10 +319,11 @@ def main():
     args.data.mkdir(parents=True, exist_ok=True)
     if not args.backup.is_dir():
         raise SystemExit(f"The backup folder {args.backup} is missing. Plug in its drive or correct the folder.")
-    if args.backup.resolve().drive == args.data.resolve().drive:
+    if not args.study and args.backup.resolve().drive == args.data.resolve().drive:
         print("WARNING: the backup is on the same drive as the data. It is lost if this drive breaks.\n"
               "Practice only. Use a USB drive before any real round.\n", flush=True)
-    database = Database(args.postgres, args.data, args.backup)
+    database = Database(args.postgres, args.data,
+                        args.backup / ("study-backup.dump" if args.study else "practice-backup.dump"))
     restore = False
     if not (database.cluster / "PG_VERSION").exists():
         if database.cluster.exists():
@@ -277,6 +352,7 @@ def main():
         if new:
             database.create(programs, restore)
         database.start(programs)
+        refuse_other_data(bool(args.study), database.participants())  # before this data can replace a backup
         if not new and not database.backup():  # before any migration
             raise SystemExit("No round starts without a working backup.")
 
@@ -284,7 +360,10 @@ def main():
             "DATABASE_URL": f"postgresql+psycopg://lab_tutor:{database.password}@{HOST}:{DATABASE}/postgres",
             "FRONTEND_ORIGIN": f"http://{HOST}:{SITE}", "SESSION_COOKIE_SECURE": "false",
             "PRACTICE_LOOP": "true", "EMBEDDED_WORKER": "true", "TUTOR_CHAT": "false", "QWEN_CPP_PILOT": "false",
-            "STUDY_REHEARSAL": json.dumps({"terms": "demo", "privacy": "demo", "research": "demo", "minutes": 30}),
+            "STUDY_REHEARSAL": json.dumps(
+                {**{kind: notice.version for kind, notice in approval.notices}, "minutes": approval.minutes,
+                 "folder": str((args.study / "notices").resolve())} if approval else
+                {"terms": "demo", "privacy": "demo", "research": "demo", "minutes": 30}),
             "JUDGE0_BASE_URL": f"http://{HOST}:{JUDGE}", "JUDGE0_API_KEY": judge_key, "JUDGE0_AUTH_MODE": "judge0",
             "JUDGE0_C_LANGUAGE_ID": "50", "JUDGE0_CPP_LANGUAGE_ID": "54", "JUDGE0_DEMO_ONLY": "false",
             "CODE_HELP_GO": "true", "CODE_HELP_URL": f"http://{HOST}:{MODEL}",
@@ -300,7 +379,15 @@ def main():
         from app.db.session import get_engine
         from app.integrations.judge0 import Judge0
         with HTTP() as http, Session(get_engine()) as db:
-            name, sign_in = practice_round(db, Judge0(http, get_settings()))
+            judge = Judge0(http, get_settings())
+            if approval:
+                from app.study_task import load_task
+                tasks = [load_task(db, args.study / task.folder, judge)
+                         for task in (approval.initial_task, approval.follow_up_task)]
+                refuse_other_data(True, database.participants(), tasks)
+                person = real_participant(db, tasks)
+            else:
+                person = practice_round(db, judge)
         get_engine().dispose()
 
         programs.start("backend", [sys.executable, "-X", "utf8", "-m", "uvicorn", "app.main:app", "--host", HOST,
@@ -310,14 +397,18 @@ def main():
         programs.start("website", ["node", "node_modules/next/dist/bin/next", "start", "-H", HOST, "-p", str(SITE)],
                        lambda: answers(f"http://{HOST}:{SITE}/api/v1/courses"), 60, cwd=args.website,
                        env={**site_env, "FASTAPI_ORIGIN": f"http://{HOST}:{API}", "NEXT_TELEMETRY_DISABLED": "1"})
-        # Kept for the follow-up round, which opens three days later.
-        with (args.data / "practice-sign-in.txt").open("a", encoding="ascii") as saved:
-            saved.write(f"{time.strftime('%Y-%m-%d %H:%M')} {name} {sign_in}\n")
-        if new and not database.backup():
+        if not approval:  # kept for the follow-up round, which opens three days later
+            with (args.data / "practice-sign-in.txt").open("a", encoding="ascii") as saved:
+                saved.write(f"{time.strftime('%Y-%m-%d %H:%M')} {person[0]} {person[1]}\n")
+        if (new or approval and person) and not database.backup():
             raise SystemExit("No round starts without a working backup.")
         ready = True
-        print(f"\nREADY - PRACTICE ONLY, not for real participants\n\n  Website:   http://{HOST}:{SITE}/\n"
-              f"  Round:     http://{HOST}:{SITE}/study\n  Username:  {name}\n  Password:  {sign_in}\n\n"
+        heading = "REAL STUDY" if approval else "PRACTICE ONLY, not for real participants"
+        sign_in = f"  Username:  {person[0]}\n  Password:  {person[1]}\n" if person else ""
+        if approval and person:
+            sign_in += "  Write both on this person's card now. The password is not saved anywhere.\n"
+        print(f"\nREADY - {heading}\n\n  Website:   http://{HOST}:{SITE}/\n"
+              f"  Round:     http://{HOST}:{SITE}/study\n{sign_in}\n"
               "Keep this window open. Press Ctrl+C to save a last backup and stop everything.", flush=True)
         if not args.no_browser:
             webbrowser.open(f"http://{HOST}:{SITE}/")

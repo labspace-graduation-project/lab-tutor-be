@@ -53,7 +53,7 @@ Checked on 2026-12-27 with `tests/test_live_judge0.py`: correct, wrong, crashing
 
 Running a round with a person: [study-day guide](study-day.md).
 
-`scripts/study_laptop.py` starts the model, the judge, a separate PostgreSQL 18 database, the API and the website in that order, then prints the address and the sign-in of a new made-up participant with two made-up tasks. It is for practice only: it always uses the demo notices, and a real study needs approved texts, tasks and accounts first. Everything listens on 127.0.0.1. The window saves a [backup](#backup-and-restore) by itself. It waits until 5 GB of memory is free, keeps the computer awake, and refuses to start twice.
+`scripts/study_laptop.py` starts the model, the judge, a separate PostgreSQL 18 database, the API and the website in that order, then prints the address and the sign-in of a new made-up participant with two made-up tasks. Without `--study` it is for practice only: demo notices, made-up tasks and a made-up participant. With `--study` it runs [the real study](study-day.md#the-real-study) and refuses to start unless every approved file is in place. Everything listens on 127.0.0.1. The window saves a [backup](#backup-and-restore) by itself. It waits until 5 GB of memory is free, keeps the computer awake, and refuses to start twice.
 
 It needs the backend's own Python packages, a website folder built with `NEXT_PUBLIC_API_BASE_URL=/` and `NEXT_PUBLIC_EMAIL_AUTH=off`, and the folders listed by `--help`. Build it in PowerShell: Git Bash turns `/` into a Windows folder, the pages still open, but nobody can sign in. Sign in once after every build. On the team laptop, `study-laptop\Start practice study.cmd` next to the repositories passes them. That folder has its own checkouts of both repositories, so update and rebuild it after a merge. The database and logs are in its `data` folder, with every practice sign-in in `practice-sign-in.txt`: the follow-up round needs the same participant and opens three days after the first round closed. The database password there protects against other Windows accounts only if they cannot read that folder.
 
@@ -61,7 +61,7 @@ Checked on 2026-12-27: ready after 50 to 98 seconds, a round with a hint, a rest
 
 ### Backup and restore
 
-`--backup` names an existing folder, best on a USB drive that is used for nothing else. The window writes `study-backup.dump` there when it starts, every 10 minutes, and when Ctrl+C stops it. No round starts if that first backup fails. A later failure prints `BACKUP FAILED` and keeps the older file. Closing the window with X skips the last backup, so stop with Ctrl+C.
+`--backup` names an existing folder, best on a USB drive that is used for nothing else. The window writes `practice-backup.dump`, or `study-backup.dump` for the real study, there when it starts, every 10 minutes, and when Ctrl+C stops it. No round starts if that first backup fails. A later failure prints `BACKUP FAILED` and keeps the older file. Closing the window with X skips the last backup, so stop with Ctrl+C.
 
 - There is one file, and each backup replaces it only after the new file is complete and readable. Deleted data therefore leaves the backup with the next successful one. There are no older versions, so a mistaken deletion is copied too.
 - The file is **not encrypted** and holds accounts, consents, results and hints, and code waiting to be checked. Sign-in sessions and email codes are left out. Keep the drive locked away, and never use a synced folder: it would send participant data to another company and keep old versions.
@@ -77,7 +77,9 @@ On 2026-12-27 a synthetic participant completed one round in a real browser agai
 
 On 2026-12-27 eight made-up participants then did both rounds one after another, one with a full 30-minute first round. On 2026-12-28 a round up to the third hint worked with the keyboard only in the normal code editor, unsent code came back after the browser was closed, and the start window reported a judge that died.
 
-Not covered: a second round that uses its full 30 minutes, a real 72-hour wait, a screen reader, and stopping a participant from opening other files on this computer.
+A full 30-minute second round passed on 2026-12-28: it ended by itself at 30.01 minutes and offered no help. The real-study mode was tried the same day with made-up approval files: refusals, a new account, a round with a hint, a lost database restored with the same person going on, and practice mode refused on that data.
+
+Not covered: a real 72-hour wait, a screen reader, and stopping a participant from opening other files on this computer.
 
 ## Staging after selection
 
