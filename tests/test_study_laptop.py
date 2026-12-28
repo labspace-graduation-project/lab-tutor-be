@@ -50,7 +50,7 @@ def answer(monkeypatch, *lines):
     monkeypatch.setattr("builtins.input", lambda prompt: next(replies))
 
 
-def test_real_accounts_need_the_adult_check_and_an_existing_one_is_kept(db, monkeypatch):
+def test_real_accounts_need_the_adult_check_and_an_existing_one_is_kept(db, monkeypatch, capsys):
     seed_first_lab(db)
     db.commit()
     practice_round(db, FakeJudge())
@@ -60,12 +60,15 @@ def test_real_accounts_need_the_adult_check_and_an_existing_one_is_kept(db, monk
     assert real_participant(db, tasks) is None and not db.scalars(people).all()
     answer(monkeypatch, "maybe", "new", "adult")
     name, password = real_participant(db, tasks)
+    shown = capsys.readouterr().out  # before the remaining start steps, which can still fail
+    assert name in shown and password in shown
     assert db.scalars(people).all() == [name]
     uid, before = db.execute(text("SELECT id, password_hash FROM users WHERE username = :n"), {"n": name}).one()
     assert study.session(db, uid, "initial") and password not in before
     answer(monkeypatch, "RESET", "nobody", "RESET", name)
     again = real_participant(db, tasks)
     assert again[0] == name and again[1] != password
+    assert again[1] in capsys.readouterr().out
     assert db.scalar(text("SELECT password_hash FROM users WHERE id = :u"), {"u": uid}) != before
 
 
