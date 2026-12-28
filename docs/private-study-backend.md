@@ -23,7 +23,7 @@ The approved task pair, session duration, outage rescheduling and analysis rules
 
 ## Notice texts
 
-`GET /me/consents` returns `notices`, the full text of each current notice, so the page can show it above its button. The texts are `app/notices/<type>-<version>.md`. The service does not start with `STUDY_REHEARSAL` set unless all three exist and are not empty.
+`GET /me/consents` returns `notices`, the full text of each current notice, so the page can show it above its button. The texts are `app/notices/<type>-<version>.md`, or the same names in `folder` of `STUDY_REHEARSAL`: approved texts may name contact people and stay outside this public repository. The service does not start with `STUDY_REHEARSAL` set unless all three exist and are not empty.
 
 Never edit a text after someone has accepted it. Add a file with a new version instead, because consent records store only the version. Use level 3 headings, paragraphs and lists. The page does not render tables or links. The `demo` texts are for tests only. The real texts need advisor approval.
 
