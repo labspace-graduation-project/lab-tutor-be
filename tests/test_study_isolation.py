@@ -6,7 +6,7 @@ from sqlalchemy import text
 from app.integrations import gemini_tutor
 from tests.test_api_chat import ANSWER, chat
 from tests.test_api_practice import practice_data
-from tests.test_study import FOLLOW, INITIAL, grant, participant, withdraw_research
+from tests.test_study import FOLLOW, INITIAL, grant, participant, run_worker, withdraw_research
 from tests.test_study_judging import shift, tasks
 
 
@@ -65,3 +65,23 @@ def test_session_start_during_discussion_discards_reply(client, participant, cha
     assert client.post(url, json=question).status_code == 423
     assert client.post(INITIAL + "/finish").is_success
     assert ANSWER not in client.get(url).text
+
+
+def test_regular_result_polling_pauses_during_each_session(client, participant, db, problem_id, monkeypatch):
+    for kind in participant.versions:
+        assert grant(client, kind).is_success
+    code = {"problem_id": problem_id, "language": "cpp", "source_code": "synthetic"}
+    created = client.post("/api/v1/submissions", json=code)
+    assert created.status_code == 202
+    poll = created.headers["Location"]
+    assert client.post(INITIAL + "/start").is_success
+    run_worker(monkeypatch, output=b"regular-output")
+    for phase in (INITIAL, FOLLOW):
+        if phase == FOLLOW:
+            shift(db, 73)
+            assert client.post(FOLLOW + "/start").is_success
+        blocked = client.get(poll)
+        assert blocked.status_code == 423 and "regular-output" not in blocked.text
+        assert client.post(phase + "/finish").is_success
+        restored = client.get(poll)
+        assert restored.status_code == 200 and "regular-output" in restored.text
